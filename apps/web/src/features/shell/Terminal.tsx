@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import type { ExchangeId, MarketKind, Interval } from '@sentinel/core';
-import { Card, Pending } from '../../ui/Card.tsx';
 import { ChartCard } from '../chart/ChartCard.tsx';
 import { CardFrame } from '../layout/CardFrame.tsx';
 import { CARD_TITLES, type CardId, type CardLayout } from '../layout/layout.ts';
 import type { LayoutApi } from '../layout/useLayout.ts';
 import { DerivativesCard } from '../market/DerivativesCard.tsx';
 import { LongShortCard } from '../market/LongShortCard.tsx';
+import { EventCard } from '../macro/EventCard.tsx';
 import type { MarketState } from '../market/useMarket.ts';
 import { SessionsCard } from '../sessions/SessionsCard.tsx';
 import { ScannerCard } from '../scanner/ScannerCard.tsx';
@@ -33,14 +33,7 @@ export function Terminal(props: TerminalProps) {
   const render = (c: CardLayout): ReactNode => {
     const cards: Record<CardId, () => ReactNode> = {
       nyse: () => <SessionsCard now={now} />,
-      event: () => (
-        <Card title="Prochain événement">
-          <Pending>
-            Calendrier macro officiel (CPI, NFP, FOMC…) : branchement prévu dans une prochaine
-            étape.
-          </Pending>
-        </Card>
-      ),
+      event: () => <EventCard now={now} />,
       chart: () => (
         <ChartCard
           market={market}

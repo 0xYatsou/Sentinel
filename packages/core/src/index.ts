@@ -10,4 +10,5 @@ export * from './scanner.ts';
 export * from './tz.ts';
 export * from './nyse.ts';
 export * from './sessions.ts';
+export * from './macro.ts';
 export * from './funding.ts';

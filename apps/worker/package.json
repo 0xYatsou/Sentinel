@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@sentinel/adapters": "*",
     "@sentinel/core": "*",
     "hono": "^5.0.2"
   },

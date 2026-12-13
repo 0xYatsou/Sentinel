@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { APP_FULL_NAME } from '@sentinel/core';
 import type { Env } from './env.ts';
+import { macroCalendar } from './macro.ts';
 
 export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
@@ -59,6 +60,14 @@ app.get('/okx/ratios/:stat', async (c) => {
       'cache-control': 'public, max-age=30',
     },
   });
+});
+
+/** Calendrier macro officiel (BEA et Réserve fédérale), allégé et normalisé pour l'interface. */
+app.get('/macro/calendar', async (c) => {
+  const calendar = await macroCalendar(Date.now());
+  // Une réponse incomplète n'est pas gardée en cache : elle sera redemandée.
+  c.header('cache-control', calendar.failed.length > 0 ? 'no-store' : 'public, max-age=900');
+  return c.json(calendar);
 });
 
 app.notFound((c) => c.json({ error: 'Ressource introuvable' }, 404));

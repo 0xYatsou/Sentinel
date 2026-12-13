@@ -1,0 +1,102 @@
+{
+  "events": [
+    {
+      "description": "Hearing on Oversight of Prudential Regulators",
+      "live": "https://www.banking.senate.gov/",
+      "location": "Before the U.S. Senate Committee on Banking, Housing, and Urban Affairs",
+      "title": "Testimony - Vice Chair for Supervision Michelle W. Bowman",
+      "time": "10:00 a.m.",
+      "month": "2026-12",
+      "days": "15",
+      "type": "Testimony"
+    },
+    {
+      "description": "Monetary Policy and Supervision and Regulation",
+      "location": "At the Yale CEO Summit, New York, N.Y. ",
+      "title": "Speech - Vice Chair for Supervision Michelle W. Bowman",
+      "time": "9:00 a.m.",
+      "month": "2026-12",
+      "days": "16",
+      "type": "Speeches"
+    },
+    {
+      "description": "Opening Remarks (via pre-recorded video)",
+      "location": "At the Financial Stability Board Modernisation Virtual Outreach (Virtual)",
+      "title": "Speech - Vice Chair for Supervision Michelle W. Bowman",
+      "time": "7:00 a.m.",
+      "month": "2026-12",
+      "days": "15",
+      "type": "Speeches"
+    },
+    {
+      "link": "https://www.federalreserve.gov/aboutthefed/boardmeetings/20261210open.htm",
+      "title": "Open Board Meeting",
+      "time": "10:00 a.m.",
+      "month": "2026-12",
+      "days": "10",
+      "type": "Board"
+    },
+    {
+      "description": "Continuous Improvement in Financial Stability Analysis",
+      "location": "At A Conversation with Governor Lisa D. Cook hosted by the New York Association for Business Economics (NYABE), New York, N.Y.",
+      "title": "Speech - Governor Lisa D. Cook",
+      "time": "2:15 p.m.",
+      "month": "2026-12",
+      "days": "11",
+      "type": "Speeches"
+    },
+    {
+      "description": "Payments",
+      "live": "https://www.atlanticcouncil.org/event/2026-transatlantic-forum-on-geoeconomics/",
+      "location": "At the Atlantic Council&#39;s 2026 Transatlantic Forum on GeoEconomics, Miami, Fla.",
+      "title": "Discussion - Governor Christopher J. Waller",
+      "time": "2:00 p.m.",
+      "month": "2026-12",
+      "days": "11",
+      "type": "Speeches"
+    },
+    {
+      "description": "Hearing on Oversight of Prudential Regulators",
+      "live": "https://financialservices.house.gov/",
+      "location": "Before the U.S. House Financial Services Committee",
+      "title": "Testimony - Vice Chair for Supervision Michelle W. Bowman",
+      "time": "10:00 a.m.",
+      "month": "2026-12",
+      "days": "1",
+      "type": "Testimony"
+    },
+    {
+      "description": "Modernizing Banking Supervision: A Shared Agenda for the Americas (via pre-recorded video)",
+      "location": "At a meeting with the Association of Supervisors of Banks of the Americas, Basel Committee on Banking Supervision, and Financial Stability Institute",
+      "title": "Speech - Vice Chair for Supervision Michelle W. Bowman",
+      "time": "7:25 a.m.",
+      "month": "2026-11",
+      "days": "25",
+      "type": "Speeches"
+    },
+    {
+      "description": "&lt;p&gt;Meeting of December 8-9&lt;/p&gt;",
+      "title": "FOMC Minutes",
+      "time": "2:00 p.m.",
+      "month": "2026-12",
+      "days": "30",
+      "type": "FOMC"
+    },
+    {
+      "link": "https://www.federalreserve.gov/live-broadcast.htm",
+      "title": "FOMC Press Conference",
+      "time": "2:30 p.m.",
+      "month": "2026-12",
+      "days": "9",
+      "type": "FOMC"
+    },
+    {
+      "description": "&lt;p&gt;Two-day meeting, December 8 - 9&lt;/p&gt;&#10;&#10;&lt;p&gt;Press Conference&lt;/p&gt;",
+      "title": "FOMC Meeting",
+      "time": "2:00 p.m.",
+      "month": "2026-12",
+      "days": "9",
+      "type": "FOMC"
+    }
+  ]
+}

@@ -147,6 +147,15 @@ Limites connues :
 - Vérifié dans Chrome à 390, 1440 et 1920 px, à la date réelle et à deux dates simulées (pause de Tokyo, 24 décembre) : aucun débordement, aucune erreur.
 - Accessibilité des dessins et de la carte Sessions (revue WCAG 2.1 AA : clavier, contrastes, noms accessibles, zoom 200 %) : création, sélection, déplacement et suppression des dessins ajoutés au clavier, contraste des plages conventionnelles relevé, heure de chaque place annoncée. Non passés : audit automatique axe-core et lecteur d'écran réel (NVDA, VoiceOver).
 
+## Lot 3 : calendrier macro
+
+- Carte « Prochain événement » : compte à rebours, heure locale, source et lien officiel, cinq événements suivants, filtre « Fort impact / Tout » mémorisé. Couvre CPI, PPI, emploi (NFP et chômage), PCE, PIB, décisions, conférences de presse et minutes du FOMC, discours et auditions de la Fed.
+- En direct par le Worker (`/api/macro/calendar`, deux adresses fixes, cache de 30 min) : BEA (iCalendar) et Réserve fédérale (JSON). Analyse et validation Zod dans `packages/adapters/src/macro.ts`.
+- Intégrés dans `packages/core/src/macro.ts` : calendrier BLS jusqu'à fin 2027 et réunions 2027 du FOMC (provisoires selon la Fed, heure habituelle de 14 h). La version en direct l'emporte dès qu'elle existe.
+- Service ou source en panne : les dates intégrées restent affichées, avec un avertissement. Un événement sans heure précise est écarté, jamais deviné.
+- Limites : États-Unis seulement ; niveau d'impact attribué par SENTINEL ; ni consensus (aucune source officielle gratuite), ni valeurs précédentes et résultats (possibles ensuite avec une clé FRED gratuite) ; inscriptions hebdomadaires au chômage absentes.
+- Vérifié avec les sources réelles et dans Chrome à 390, 1440 et 1920 px, service disponible puis bloqué. Revue de sécurité : aucune vulnérabilité relevée. Non testé depuis Cloudflare en production.
+
 ## Prochaine action
 
-Suite du lot 3 : calendrier macro (carte « Prochain événement »), or, pétrole et indices, actualités, puis briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.
+Suite du lot 3 : or, pétrole et indices, actualités, puis briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.

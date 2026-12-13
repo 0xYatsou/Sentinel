@@ -5,7 +5,8 @@
   "description": "Adaptateurs d'exchanges : REST, WebSocket, schémas Zod, symboles et unités normalisés.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./macro": "./src/macro.ts"
   },
   "scripts": {
     "test": "vitest run"

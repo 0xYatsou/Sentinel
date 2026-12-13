@@ -180,7 +180,7 @@ Limites connues :
 - Un communiqué commun à plusieurs sources est regroupé ; deux avis proches d'une même source restent séparés.
 - Contenu externe non fiable : texte sans HTML, liens HTTPS du domaine attendu seulement, entrées sans date écartées.
 - **Presse absente par choix** : les conditions de CoinDesk, The Block, Cointelegraph, Decrypt, Al Jazeera et OilPrice interdisent ou restreignent la collecte automatique ; GDELT limite fortement les requêtes et n'a rien renvoyé. Tout le fil étant officiel, la séparation « confirmé / non confirmé » du cahier des charges n'a pas d'objet pour l'instant.
-- Traduction par le modèle intégré à Chrome sur ordinateur, sans envoi de texte ; titre original toujours visible. Testée avec le vrai modèle : environ 9 s de préparation au premier usage, puis titres en français ; traduction automatique parfois maladroite. Absente sur iPhone.
+- Traduction par le modèle intégré à Chrome sur ordinateur, sans envoi de texte ; titre original toujours visible. Testée avec le vrai modèle. Chrome le télécharge au premier usage : 9 à 12 s dans les essais réussis, mais refus ou attente de plus de 25 s dans d’autres (profils neufs) ; la carte l’indique et permet de réessayer ; traduction automatique parfois maladroite. Absente sur iPhone.
 - Non testé : réponse des sources depuis Cloudflare, temps de calcul du Worker en production.
 
 ## Prochaine action

@@ -105,13 +105,16 @@ export function NewsCard({ now }: { now: number }) {
             onClick={() => void translation.toggle()}
             className={`${BUTTON} ${tone(translation.status === 'on')}`}
           >
-            {translation.status === 'preparing' ? 'Préparation…' : 'Traduire en français'}
+            {translation.status === 'preparing'
+              ? 'Téléchargement du modèle…'
+              : 'Traduire en français'}
           </button>
         )}
       </div>
       {translation.status === 'error' && (
         <p role="status" className="mt-2 text-xs text-warn">
-          Le traducteur du navigateur n’a pas pu démarrer : titres originaux affichés.
+          Le traducteur du navigateur n’a pas pu démarrer. Réessayez dans un instant : Chrome
+          télécharge son modèle au premier usage.
         </p>
       )}
 

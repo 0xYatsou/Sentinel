@@ -121,6 +121,14 @@ Limites connues :
 - Quatre boutons à côté des indicateurs (Opens D/W/M, Veille H/B, Sem. préc. H/B, Mois préc. H/B), choix mémorisé. Aucune requête supplémentaire tant qu'aucun groupe n'est actif. Les lignes n'apparaissent que si leur prix est dans la zone visible (l'échelle ne s'élargit pas pour elles).
 - Pas encore faits : hauts et bas par session et Killzones configurables (viendront avec les sessions Sydney, Tokyo, Londres et New York du lot 3).
 
+## Dessins persistants : ligne, horizontale, rectangle
+
+- Moteur pur dans `packages/core/src/drawings.ts`, testé : ancrage heure (UTC) et prix, conversion heure ↔ position (bougies manquantes et zone future comprises), déplacement, détection du pointeur, validation de la sauvegarde.
+- Affichage par une primitive Lightweight Charts (`DrawingsPrimitive.ts`), gestes dans `drawingPointer.ts`. Création en deux clics ou en glissant ; déplacement du dessin ou de ses poignées ; Suppr efface, Échap annule. Au doigt, il faut d'abord toucher un dessin pour le sélectionner avant de le déplacer. Un rectangle se saisit par ses bords : le graphique reste déplaçable à l'intérieur.
+- Les points sont calés sur l'heure d'ouverture de la bougie la plus proche ; le prix est libre (pas d'aimantation sur les hauts et bas).
+- Sauvegarde dans le navigateur (`sentinel.drawings.v1`) par marché (exchange, perpétuel ou spot, actif), commune à tous les intervalles : les prix USDC et USDT ne sont jamais mélangés. Pas encore de synchronisation entre PC et iPhone.
+- Vérifié dans Chrome avec Hyperliquid en direct, souris à 1440 px et tactile émulé à 390 px : création, déplacement, suppression, rechargement, changement d'intervalle et de marché ; aucun débordement à 390, 1440 et 1920 px, aucune erreur console. Non testé sur un iPhone réel (Safari).
+
 ## Prochaine action
 
-Dessins persistants (lignes, rectangles, Fibonacci, mesure, risque/rendement), puis lot 3 : sessions, macro, actualités, briefing (Daily/Weekly/Monthly Open, hauts et bas précédents).
+Suite des dessins (Fibonacci, mesure, risque/rendement), puis lot 3 : sessions, macro, actualités, briefing (Daily/Weekly/Monthly Open, hauts et bas précédents).

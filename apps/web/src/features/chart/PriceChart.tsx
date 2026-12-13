@@ -22,6 +22,9 @@ import {
   type Levels,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
+import { attachDrawingPointer, type DrawingPointer } from './drawingPointer.ts';
+import { DrawingsPrimitive } from './DrawingsPrimitive.ts';
+import type { DrawingsApi } from './useDrawings.ts';
 import { INDICATOR_COLOR, INDICATORS, type IndicatorSet } from './useIndicators.ts';
 import {
   GROUP_LEVELS,
@@ -79,6 +82,8 @@ interface PriceChartProps {
   /** Niveaux (Opens, hauts et bas précédents) et groupes affichés. */
   levels: Levels | null;
   levelGroups: LevelGroupSet;
+  /** Dessins du marché affiché, outil actif et sélection. */
+  drawings: DrawingsApi;
   /** Change à chaque instrument/intervalle : force un rechargement complet. */
   seriesKey: string;
   /** Nombre de bougies de préchauffage à ne pas afficher. */
@@ -95,6 +100,7 @@ export function PriceChart({
   indicators,
   levels,
   levelGroups,
+  drawings,
   seriesKey,
   warmup,
 }: PriceChartProps) {
@@ -105,6 +111,9 @@ export function PriceChart({
   const loadedLen = useRef(0);
   const extra = useRef<Extra>({});
   const levelLines = useRef<IPriceLine[]>([]);
+  const layer = useRef<DrawingsPrimitive | null>(null);
+  const pointer = useRef<DrawingPointer | null>(null);
+  const latestDrawings = useRef(drawings);
   const groupsKey = LEVEL_GROUPS.filter((g) => levelGroups[g]).join(',');
   const indicatorsKey = INDICATORS.filter((id) => indicators[id]).join(',');
 
@@ -170,10 +179,18 @@ export function PriceChart({
       }),
     };
     c.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    const drawingLayer = new DrawingsPrimitive();
+    s.candles.attachPrimitive(drawingLayer);
+    const drawingPointer = attachDrawingPointer(el, drawingLayer, () => latestDrawings.current);
     chart.current = c;
     series.current = s;
+    layer.current = drawingLayer;
+    pointer.current = drawingPointer;
     return () => {
+      drawingPointer.detach();
       c.remove();
+      layer.current = null;
+      pointer.current = null;
       chart.current = null;
       series.current = null;
       loadedKey.current = null;
@@ -360,7 +377,21 @@ export function PriceChart({
     }
     loadedKey.current = fullKey;
     loadedLen.current = candles.length;
+    // Les dessins se repèrent sur les bougies réellement affichées.
+    const last = candles.at(-1);
+    layer.current?.setAxis({
+      times: s.candles.data().map((b) => Number(b.time) * 1000),
+      step: last ? last.closeTime + 1 - last.openTime : 0,
+    });
   }, [candles, seriesKey, warmup, indicatorsKey]);
+
+  useEffect(() => {
+    latestDrawings.current = drawings;
+    layer.current?.setState(drawings.list, drawings.selected, drawings.tool !== null);
+  }, [drawings]);
+
+  // Outil, marché ou intervalle changé : le dessin en cours est abandonné.
+  useEffect(() => () => pointer.current?.cancel(), [drawings.tool, seriesKey]);
 
   return <div ref={container} className="h-full min-h-[320px] w-full" />;
 }

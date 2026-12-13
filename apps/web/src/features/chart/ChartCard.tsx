@@ -13,6 +13,7 @@ import { FEED_LABEL } from '../market/feedLabel.ts';
 import { EXCHANGE_LABEL, EXCHANGE_ORDER, KIND_LABEL, KIND_ORDER } from '../market/sources.ts';
 import type { MarketState } from '../market/useMarket.ts';
 import { PriceChart } from './PriceChart.tsx';
+import { DRAWING_HINT, DRAWING_LABEL, DRAWING_TOOLS, useDrawings } from './useDrawings.ts';
 import {
   INDICATORS,
   INDICATOR_COLOR,
@@ -34,6 +35,9 @@ const HEIGHTS_WITH_PANES: Record<number, string> = {
   2: 'h-[520px] md:h-[600px]',
   3: 'h-[580px] md:h-[760px]',
 };
+
+const DRAWING_ACTION =
+  'min-h-8 rounded-md border border-line px-2 text-[11px] font-medium text-muted transition-colors enabled:hover:text-text disabled:opacity-40';
 
 export function ChartCard({
   market,
@@ -57,6 +61,9 @@ export function ChartCard({
   const { candles, interval, coin, source } = market;
   const indicators = useIndicators();
   const groups = useLevelGroups();
+  const marketKey = `${source.exchange}:${source.kind}:${coin}`;
+  const drawings = useDrawings(marketKey);
+  const { tool, selected } = drawings;
   const levels = useLevels(
     source,
     coin,
@@ -170,9 +177,59 @@ export function ChartCard({
           </button>
         ))}
       </div>
+      <div role="group" aria-label="Dessins" className="mb-2 flex flex-wrap gap-1.5">
+        {DRAWING_TOOLS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tool === t}
+            onClick={() => drawings.setTool(tool === t ? null : t)}
+            className={`min-h-8 rounded-md border px-2 text-[11px] font-medium transition-colors ${
+              tool === t
+                ? 'border-mint/60 bg-mint/15 text-mint'
+                : 'border-line text-muted hover:text-text'
+            }`}
+          >
+            {DRAWING_LABEL[t]}
+          </button>
+        ))}
+        <span aria-hidden="true" className="mx-1 w-px self-stretch bg-line" />
+        <button
+          type="button"
+          disabled={!selected}
+          title="Supprimer le dessin sélectionné (touche Suppr)"
+          onClick={() => selected && drawings.remove(selected)}
+          className={DRAWING_ACTION}
+        >
+          Supprimer
+        </button>
+        <button
+          type="button"
+          disabled={drawings.list.length === 0}
+          onClick={() => {
+            const n = drawings.list.length;
+            const what = n > 1 ? `les ${n} dessins` : 'le dessin';
+            const market = `${coin} ${KIND_LABEL[source.kind]} ${EXCHANGE_LABEL[source.exchange]}`;
+            if (window.confirm(`Effacer ${what} de ${market} ?`)) drawings.clear();
+          }}
+          className={DRAWING_ACTION}
+        >
+          Tout effacer
+        </button>
+      </div>
       <div
-        className={(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}
+        className={`relative ${(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}`}
       >
+        <p
+          role="status"
+          className={
+            tool
+              ? 'pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-line bg-bg/90 px-2 py-1 text-[11px] text-text'
+              : 'sr-only'
+          }
+        >
+          {tool && DRAWING_HINT[tool]}
+        </p>
         {market.feed === 'error' && candles.length === 0 ? (
           <Pending>
             Source {source.label} indisponible : {market.error} Les autres cartes restent actives.
@@ -183,7 +240,8 @@ export function ChartCard({
             indicators={shown}
             levels={levels}
             levelGroups={groups.set}
-            seriesKey={`${source.exchange}:${coin}:${interval}`}
+            drawings={drawings}
+            seriesKey={`${marketKey}:${interval}`}
             warmup={EMA_WARMUP_BARS}
           />
         )}

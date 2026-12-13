@@ -43,6 +43,17 @@ describe('API /api/okx/ratios', () => {
     );
   });
 
+  it('relaie l’historique d’Open Interest avec une page bornée', async () => {
+    const upstream = vi.fn(async () => Response.json({ code: '0', data: [] }));
+    vi.stubGlobal('fetch', upstream);
+    const path =
+      '/api/okx/open-interest?instId=BTC-USDT-SWAP&period=4H&end=1797181200000&limit=9999';
+    expect((await app.request(path, {}, env)).status).toBe(200);
+    expect(String(upstream.mock.calls[0]?.[0 as never])).toBe(
+      'https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=4H&limit=100&end=1797181200000',
+    );
+  });
+
   it('refuse toute autre statistique ou paramètre', async () => {
     const upstream = vi.fn();
     vi.stubGlobal('fetch', upstream);
@@ -50,6 +61,9 @@ describe('API /api/okx/ratios', () => {
       '/api/okx/ratios/taker-volume?instId=BTC-USDT-SWAP&period=1H',
       '/api/okx/ratios/long-short-account-ratio-contract?instId=BTC-USDT-SWAP%26x=1&period=1H',
       '/api/okx/ratios/long-short-account-ratio-contract?instId=BTC-USDT-SWAP&period=2H',
+      '/api/okx/open-interest?instId=BTC-USDT-SWAP&period=5m',
+      '/api/okx/open-interest?instId=BTC-USDT-SWAP&period=1H&end=1%26x=2',
+      '/api/okx/open-interest?instId=../x&period=1H',
     ]) {
       expect((await app.request(path, {}, env)).status).toBe(400);
     }

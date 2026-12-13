@@ -69,8 +69,8 @@ const schemas = {
       fundingRate: numStr,
       nextFundingTime: msStr,
       fundingIntervalHour: numStr.optional(),
-      /** Open Interest en actif de base. */
       openInterest: numStr,
+      singleOpenInterest: numStr.optional(),
       /** Variation sur 24 h (fraction). */
       price24hPcnt: numStr,
       /** Volume 24 h en devise de cotation. */
@@ -81,6 +81,17 @@ const schemas = {
     z.object({ symbol: z.string(), fundingRate: numStr, fundingRateTimestamp: msStr }),
   ),
 };
+
+/**
+ * Bybit publie `openInterest` en comptant les deux côtés de chaque contrat. Les autres plateformes
+ * n'en comptent qu'un : on retient `singleOpenInterest`, ou la moitié s'il est absent.
+ */
+export function oneSidedOi(t: {
+  openInterest?: number | undefined;
+  singleOpenInterest?: number | undefined;
+}): number | undefined {
+  return t.singleOpenInterest ?? (t.openInterest === undefined ? undefined : t.openInterest / 2);
+}
 
 async function call<T>(
   path: string,
@@ -166,7 +177,7 @@ export async function fetchSnapshot(
     fundingRate: t.fundingRate,
     fundingIntervalHours: t.fundingIntervalHour ?? 8,
     nextFundingTime: t.nextFundingTime,
-    openInterest: t.openInterest,
+    openInterest: oneSidedOi(t) ?? null,
     change24h: t.price24hPcnt,
     change24hBasis: 'dernier prix comparé à celui d’il y a 24 h',
     volume24hQuote: t.turnover24h,
@@ -210,6 +221,7 @@ const wsTicker = z.object({
     nextFundingTime: msStr.optional(),
     fundingIntervalHour: numStr.optional(),
     openInterest: numStr.optional(),
+    singleOpenInterest: numStr.optional(),
     price24hPcnt: numStr.optional(),
     turnover24h: numStr.optional(),
   }),
@@ -287,7 +299,8 @@ export class BybitStream {
     if (d.fundingRate != null) patch.fundingRate = d.fundingRate;
     if (d.nextFundingTime != null) patch.nextFundingTime = d.nextFundingTime;
     if (d.fundingIntervalHour != null) patch.fundingIntervalHours = d.fundingIntervalHour;
-    if (d.openInterest != null) patch.openInterest = d.openInterest;
+    const oi = oneSidedOi(d);
+    if (oi !== undefined) patch.openInterest = oi;
     if (d.price24hPcnt != null) patch.change24h = d.price24hPcnt;
     if (d.turnover24h != null) patch.volume24hQuote = d.turnover24h;
     if (Object.keys(patch).length > 0) this.snapshot(patch);

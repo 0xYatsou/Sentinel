@@ -119,7 +119,7 @@ Limites connues :
 - Calcul pur dans `packages/core/src/levels.ts`, testé : Daily, Weekly et Monthly Open, haut et bas de la veille, de la semaine précédente et du mois précédent.
 - Conventions : jour 00:00 UTC, semaine du lundi 00:00 UTC, mois du 1er 00:00 UTC. Calcul sur les bougies 1d de la plateforme affichée (100 jours chargés). Un niveau dont la période n'est pas couverte en entier n'est jamais estimé : il n'est pas affiché.
 - Quatre boutons à côté des indicateurs (Opens D/W/M, Veille H/B, Sem. préc. H/B, Mois préc. H/B), choix mémorisé. Aucune requête supplémentaire tant qu'aucun groupe n'est actif. Les lignes n'apparaissent que si leur prix est dans la zone visible (l'échelle ne s'élargit pas pour elles).
-- Pas encore faits : hauts et bas par session et Killzones configurables (viendront avec les sessions Sydney, Tokyo, Londres et New York du lot 3).
+- Hauts et bas par session et Killzones : voir « Fin du lot 2 ».
 
 ## Dessins persistants : ligne, horizontale, rectangle
 
@@ -192,6 +192,16 @@ Limites connues :
 - **Limite** : tant que SENTINEL n'est pas déployé, c'est le navigateur qui le produit ; la page doit être ouverte pendant la séance et chaque appareil a sa propre archive. Open Interest et or sont comparés au briefing automatique précédent, donc sans variation la première fois.
 - Vérifié dans Chrome avec les données réelles à 390, 1440 et 1920 px ; ouverture, rattrapage, double page, clôture et jour férié vérifiés avec une horloge simulée. Non testé : une vraie ouverture (première le 14/12/2026), iPhone, lecteur d'écran, Telegram (non configuré, aucun envoi codé).
 
+## Fin du lot 2 : zones horaires, funding et Open Interest
+
+- « Sessions H/B » : haut et bas de la dernière plage conventionnelle de Sydney, Tokyo, Londres et New York (en cours ou terminée), sur les bougies de 15 min de la plateforme affichée, recalculés chaque minute. Une plage aux bougies incomplètes est signalée et non tracée. Le jour est ajouté quand la plage n'est pas du jour.
+- « Killzones » : Asie, Londres, New York et clôture de Londres, en bandes derrière les bougies, jusqu'aux bougies de 1 h. Heures de New York réglables, heure d'été suivie, aucune zone le week-end. Ce sont des usages de traders, sans définition officielle. Réglages gardés sur l'appareil (`sentinel.zones.v1`).
+- Carte Dérivés, « Historique du funding » : taux réalisés sur 7 ou 30 jours, cumul, moyenne ramenée à 8 h, extrêmes, part des paiements par les longs. Cinq plateformes.
+- Carte Dérivés, « Prix et Open Interest » : variations en %, relevés associés à la même heure sur la même plateforme, couverture affichée. Binance, Bybit et OKX seulement ; pour Hyperliquid et Bitget, une autre plateforme est proposée avec un avertissement.
+- **Erreur corrigée** : l'Open Interest de Bybit était affiché en double, car Bybit compte les deux côtés de chaque contrat.
+- Vérifié dans Chrome avec les cinq plateformes réelles, à 390, 1440 et 1920 px. Non testé : iPhone réel, lecteur d'écran, relais depuis Cloudflare, plage en cours affichée un jour de semaine (testée seulement par les calculs).
+- Reste du lot 2 : liquidations, si une source gratuite et honnête sur sa couverture existe.
+
 ## Prochaine action
 
-Finir le lot 2 : hauts et bas par session et Killzones configurables, historique du funding, comparaison prix / Open Interest. Ensuite, lot 4 (centre d'alertes), avec l'envoi du briefing sur Telegram après accord de l'utilisateur.
+Lot 4 : centre d'alertes (règles, transitions, historique, pauses, sons et notifications du navigateur sur action volontaire). Telegram ensuite, après accord de l'utilisateur.

@@ -1,16 +1,8 @@
 import { useEffect, useRef } from 'react';
-import {
-  AreaSeries,
-  ColorType,
-  CrosshairMode,
-  LineStyle,
-  createChart,
-  type IChartApi,
-  type UTCTimestamp,
-} from 'lightweight-charts';
+import { AreaSeries, type IChartApi } from 'lightweight-charts';
 import type { HistoryPoint } from '@sentinel/core';
+import { MINI_COLORS, chartTime, createMiniChart } from '../../ui/miniChart.ts';
 
-const COLORS = { grid: '#1B2A2C', text: '#94A3A6', mint: '#50D2C1', panel: '#131F21' };
 const SLIDE_MS = 420;
 
 const ease = (t: number) => 1 - (1 - t) ** 3;
@@ -40,55 +32,20 @@ export function HistoryChart({
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    // Une valeur journalière garde sa date (UTC) ; un relevé s'affiche à l'heure locale.
-    const zone = intraday ? {} : { timeZone: 'UTC' };
-    const month = new Intl.DateTimeFormat('fr-FR', { month: 'short', ...zone });
-    const year = new Intl.DateTimeFormat('fr-FR', { year: 'numeric', ...zone });
-    const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', ...zone });
-    const hour = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', ...zone });
-    const ticks = [year, month, day, hour, hour];
-    const c = createChart(el, {
-      autoSize: true,
-      handleScroll: false,
-      handleScale: false,
-      layout: {
-        background: { type: ColorType.Solid, color: COLORS.panel },
-        textColor: COLORS.text,
-        fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
-        attributionLogo: true,
-      },
-      grid: { vertLines: { visible: false }, horzLines: { color: COLORS.grid } },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.1 } },
-      timeScale: {
-        borderVisible: false,
-        timeVisible: intraday,
-        // Cinq ans de valeurs journalières doivent tenir sur la largeur d'un iPhone.
-        minBarSpacing: 0.01,
-        tickMarkFormatter: (t: UTCTimestamp, type: number) =>
-          (ticks[type] ?? day).format(Number(t) * 1000),
-      },
-      crosshair: {
-        mode: CrosshairMode.Magnet,
-        horzLine: { visible: false, labelVisible: false },
-        vertLine: { color: COLORS.text, style: LineStyle.Solid, labelVisible: false },
-      },
-      localization: { locale: 'fr-FR' },
-    });
+    const c = createMiniChart(el, intraday);
     const series = c.addSeries(AreaSeries, {
-      lineColor: COLORS.mint,
+      lineColor: MINI_COLORS.mint,
       lineWidth: 2,
       topColor: 'rgba(80, 210, 193, 0.18)',
       bottomColor: 'rgba(80, 210, 193, 0)',
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerRadius: 5,
-      crosshairMarkerBorderColor: COLORS.panel,
+      crosshairMarkerBorderColor: MINI_COLORS.panel,
       crosshairMarkerBorderWidth: 2,
       priceFormat: { type: 'custom', minMove: 1e-4, formatter: format },
     });
-    series.setData(
-      points.map((p) => ({ time: Math.floor(p.time / 1000) as UTCTimestamp, value: p.value })),
-    );
+    series.setData(points.map((p) => ({ time: chartTime(p.time), value: p.value })));
     c.subscribeCrosshairMove((e) => {
       const i = e.point && e.logical !== undefined ? Math.round(e.logical) : -1;
       onHover(points[i] ?? null);

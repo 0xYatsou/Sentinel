@@ -1,0 +1,94 @@
+import type {
+  IChartApi,
+  IPrimitivePaneView,
+  ISeriesPrimitive,
+  SeriesAttachedParameter,
+  Time,
+} from 'lightweight-charts';
+import { timeToLogical, type TimeAxis } from '@sentinel/core';
+import { barGeometry } from './barGeometry.ts';
+
+export interface Band {
+  start: number;
+  end: number;
+  label: string;
+  /** Couleur « r, g, b ». */
+  rgb: string;
+}
+
+/** Bandes verticales derrière les bougies, repérées dans le temps. */
+export class BandsPrimitive implements ISeriesPrimitive<Time> {
+  private axis: TimeAxis = { times: [], step: 0 };
+  private bands: readonly Band[] = [];
+  private chart: IChartApi | null = null;
+  private requestUpdate: (() => void) | null = null;
+  /** Fond sous la grille, nom au-dessus : la grille ne doit pas le barrer. */
+  private readonly views = [this.view('bottom'), this.view('normal')];
+
+  private view(layer: 'bottom' | 'normal'): IPrimitivePaneView {
+    return {
+      zOrder: () => layer,
+      renderer: () => ({
+        draw: (target) =>
+          target.useMediaCoordinateSpace(({ context, mediaSize }) =>
+            this.draw(context, mediaSize.width, mediaSize.height, layer),
+          ),
+      }),
+    };
+  }
+
+  attached(p: SeriesAttachedParameter<Time>) {
+    this.chart = p.chart as IChartApi;
+    this.requestUpdate = p.requestUpdate;
+  }
+
+  detached() {
+    this.chart = null;
+    this.requestUpdate = null;
+  }
+
+  setAxis(axis: TimeAxis) {
+    this.axis = axis;
+    this.requestUpdate?.();
+  }
+
+  setBands(bands: readonly Band[]) {
+    this.bands = bands;
+    this.requestUpdate?.();
+  }
+
+  paneViews() {
+    return this.views;
+  }
+
+  private draw(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    layer: 'bottom' | 'normal',
+  ) {
+    const g = this.chart && barGeometry(this.chart);
+    if (!g) return;
+    // Une bande commence au bord gauche de la bougie qui s'ouvre à cette heure.
+    const x = (t: number) => {
+      const logical = timeToLogical(this.axis, t);
+      return logical === null ? null : g.origin + (logical - 0.5) * g.spacing;
+    };
+    ctx.save();
+    ctx.font = '10px Inter, ui-sans-serif, system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    for (const b of this.bands) {
+      const from = x(b.start);
+      const to = x(b.end);
+      if (from === null || to === null || to < 0 || from > width) continue;
+      if (layer === 'bottom') {
+        ctx.fillStyle = `rgba(${b.rgb}, 0.1)`;
+        ctx.fillRect(from, 0, to - from, height);
+      } else if (ctx.measureText(b.label).width + 8 < to - from) {
+        ctx.fillStyle = `rgb(${b.rgb})`;
+        ctx.fillText(b.label, from + 4, 4);
+      }
+    }
+    ctx.restore();
+  }
+}

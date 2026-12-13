@@ -45,6 +45,13 @@ export const LEVEL_COLOR: Record<LevelId, string> = {
   prevMonthLow: '#F06B78',
 };
 
+/** Ligne de prix à tracer sur les bougies. */
+export interface LevelLine {
+  price: number;
+  color: string;
+  title: string;
+}
+
 const KEY = 'sentinel.levels.v1';
 const NONE: LevelGroupSet = { opens: false, prevDay: false, prevWeek: false, prevMonth: false };
 

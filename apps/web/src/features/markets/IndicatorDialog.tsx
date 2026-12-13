@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   HISTORY_RANGES,
   changeBetween,
@@ -9,20 +9,16 @@ import {
   type HistoryRange,
 } from '@sentinel/core';
 import { Segmented } from '../../ui/Segmented.tsx';
+import { CloseButton, Sheet } from '../../ui/Sheet.tsx';
+import { useSettled, type Origin } from '../../ui/sheetTools.ts';
 import { formatDateTime } from '../market/format.ts';
 import { HistoryChart } from './HistoryChart.tsx';
 import { formatChange, indicator, type IndicatorId } from './indicators.ts';
 import { useHistory } from './useHistory.ts';
 
-export interface Selection {
+export interface Selection extends Origin {
   id: IndicatorId;
-  /** Centre de la tuile à l'écran : point de départ de l'ouverture. */
-  x: number;
-  y: number;
 }
-
-/** Durée d'ouverture de la fenêtre (`.sheet` dans index.css). */
-const OPENING_MS = 280;
 
 const RANGE_LABEL: Record<HistoryRange, string> = {
   '1m': '1 mois',
@@ -45,35 +41,10 @@ export const IndicatorDialog = memo(function IndicatorDialog({
   selection: Selection | null;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  // Le contenu reste en place pendant l'animation de fermeture.
-  const [shown, setShown] = useState<Selection | null>(selection);
-  if (selection && selection !== shown) setShown(selection);
-
-  useEffect(() => {
-    const el = dialog.current;
-    if (!el) return;
-    if (selection && !el.open) {
-      // Origine de l'agrandissement, relative à la fenêtre centrée.
-      el.style.setProperty('--from-x', `calc(50% + ${selection.x - innerWidth / 2}px)`);
-      el.style.setProperty('--from-y', `calc(50% + ${selection.y - innerHeight / 2}px)`);
-      el.showModal();
-    } else if (!selection && el.open) el.close();
-  }, [selection]);
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="indicator-title"
-      onClose={onClose}
-      onClick={(e) => {
-        // Le contenu couvre toute la fenêtre : un clic sur l'élément même vise l'arrière-plan.
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="sheet mx-auto mt-auto mb-0 w-full max-w-none overscroll-contain rounded-t-2xl border border-line bg-panel p-0 text-text sm:my-auto sm:w-[min(880px,calc(100vw-48px))] sm:rounded-2xl"
-    >
-      {shown && <Detail key={shown.id} id={shown.id} onClose={onClose} />}
-    </dialog>
+    <Sheet selection={selection} labelledBy="indicator-title" onClose={onClose}>
+      {(s) => <Detail key={s.id} id={s.id} onClose={onClose} />}
+    </Sheet>
   );
 });
 
@@ -82,12 +53,7 @@ function Detail({ id, onClose }: { id: IndicatorId; onClose: () => void }) {
   const { status, points, stale, retry } = useHistory(id);
   const [range, setRange] = useState<HistoryRange>('1y');
   const [hover, setHover] = useState<HistoryPoint | null>(null);
-  // Créer le graphique occupe le navigateur : on attend la fin de l'ouverture, qui reste fluide.
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(true), OPENING_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const settled = useSettled();
 
   const ranges = HISTORY_RANGES.filter((r) => hasRange(points, r));
   const active = ranges.includes(range) ? range : 'all';
@@ -126,22 +92,7 @@ function Detail({ id, onClose }: { id: IndicatorId; onClose: () => void }) {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fermer le graphique"
-          className="-mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-line/60 hover:text-text"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-4 fill-none stroke-current"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          >
-            <path d="m3 3 10 10M13 3 3 13" />
-          </svg>
-        </button>
+        <CloseButton onClose={onClose} />
       </header>
 
       <div className="mt-4 h-[min(46dvh,380px)] min-h-52">

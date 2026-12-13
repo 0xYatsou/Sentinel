@@ -1,5 +1,8 @@
+import { useCallback, useState } from 'react';
 import { fundingView } from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
+import { originOf } from '../../ui/sheetTools.ts';
+import { DerivativesDialog, type DerivativesSelection } from './DerivativesDialog.tsx';
 import type { MarketState } from './useMarket.ts';
 import {
   formatAmount,
@@ -39,6 +42,10 @@ const hours = (h: number) => `${h} h`;
 
 export function DerivativesCard({ market, now }: { market: MarketState; now: number }) {
   const { snapshot: s, coin, realizedFunding, source } = market;
+  const [selection, setSelection] = useState<DerivativesSelection | null>(null);
+  const close = useCallback(() => setSelection(null), []);
+  const open = (view: DerivativesSelection['view'], el: HTMLElement) =>
+    setSelection({ view, source, coin, ...originOf(el) });
   const title = `Dérivés · ${source.label}`;
   const q = source.quote;
   if (!source.derivatives) {
@@ -121,10 +128,36 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
           <Row label="Volume 24 h" value={`${formatCompact(s.volume24hQuote)} ${q}`} />
         )}
       </dl>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <HistoryButton onClick={(el) => open('funding', el)}>Historique du funding</HistoryButton>
+        <HistoryButton onClick={(el) => open('openInterest', el)}>
+          Prix et Open Interest
+        </HistoryButton>
+      </div>
       <p className="mt-3 text-[11px] text-muted">
         Source : API publique {source.label} · {source.instrument(coin).symbol} perpétuel ({q})
         {market.lastUpdate ? ` · mis à jour à ${formatTime(market.lastUpdate)}` : ''}
       </p>
+      <DerivativesDialog selection={selection} onClose={close} />
     </Card>
+  );
+}
+
+function HistoryButton({
+  onClick,
+  children,
+}: {
+  onClick: (el: HTMLElement) => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={(e) => onClick(e.currentTarget)}
+      className="min-h-9 rounded-lg border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-mint hover:text-text"
+    >
+      {children}
+    </button>
   );
 }

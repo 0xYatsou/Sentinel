@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { APP_FULL_NAME, HISTORY_IDS } from '@sentinel/core';
 import type { Env } from './env.ts';
@@ -47,7 +47,31 @@ app.get('/okx/ratios/:stat', async (c) => {
   if (!OKX_RATIO_STATS.has(stat) || !OKX_INST.test(instId) || !OKX_PERIODS.has(period)) {
     return c.json({ error: 'Paramètres refusés' }, 400);
   }
-  const url = `https://www.okx.com/api/v5/rubik/stat/contracts/${stat}?instId=${instId}&period=${period}&limit=1`;
+  return relayOkx(c, `${stat}?instId=${instId}&period=${period}&limit=1`);
+});
+
+/** Historique d'Open Interest d'OKX, même liste blanche : 100 relevés par page au plus. */
+const OKX_OI_PERIODS = new Set(['1H', '4H']);
+const OKX_END = /^\d{13}$/;
+
+app.get('/okx/open-interest', async (c) => {
+  const instId = c.req.query('instId') ?? '';
+  const period = c.req.query('period') ?? '';
+  const end = c.req.query('end');
+  if (
+    !OKX_INST.test(instId) ||
+    !OKX_OI_PERIODS.has(period) ||
+    (end !== undefined && !OKX_END.test(end))
+  ) {
+    return c.json({ error: 'Paramètres refusés' }, 400);
+  }
+  const page = end === undefined ? '' : `&end=${end}`;
+  const query = `instId=${instId}&period=${period}&limit=100${page}`;
+  return relayOkx(c, `open-interest-history?${query}`);
+});
+
+async function relayOkx(c: Context, path: string): Promise<Response> {
+  const url = `https://www.okx.com/api/v5/rubik/stat/contracts/${path}`;
   let res: Response;
   try {
     res = await fetch(url, { headers: { accept: 'application/json' } });
@@ -62,7 +86,7 @@ app.get('/okx/ratios/:stat', async (c) => {
       'cache-control': 'public, max-age=30',
     },
   });
-});
+}
 
 /** Calendrier macro officiel (BEA et Réserve fédérale), allégé et normalisé pour l'interface. */
 app.get('/macro/calendar', async (c) => {

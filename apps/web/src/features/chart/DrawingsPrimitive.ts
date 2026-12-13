@@ -4,7 +4,6 @@ import type {
   ISeriesApi,
   ISeriesPrimitive,
   ISeriesPrimitiveAxisView,
-  Logical,
   PrimitiveHoveredItem,
   SeriesAttachedParameter,
   Time,
@@ -21,6 +20,7 @@ import {
   type TimeAxis,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
+import { barGeometry } from './barGeometry.ts';
 import { DRAWING_COLOR, DRAWING_DARK, renderDrawing } from './drawingRender.ts';
 
 /** Distance de saisie à la souris et au doigt, en pixels. */
@@ -157,16 +157,8 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     return [...this.drawings.filter((d) => d.id !== draft.id), draft];
   }
 
-  /**
-   * Abscisse de la bougie 0 et largeur d'une bougie. `logicalToCoordinate` n'accepte que des
-   * entiers : les positions fractionnaires (ancre 5 min vue en 1 h) sont donc calculées ici.
-   */
-  private geometry(): { origin: number; spacing: number } | null {
-    const scale = this.chart?.timeScale();
-    const origin = scale?.logicalToCoordinate(0 as Logical);
-    const next = scale?.logicalToCoordinate(1 as Logical);
-    if (origin == null || next == null || next <= origin) return null;
-    return { origin, spacing: next - origin };
+  private geometry() {
+    return this.chart && barGeometry(this.chart);
   }
 
   private toPoint(a: Anchor): Point | null {

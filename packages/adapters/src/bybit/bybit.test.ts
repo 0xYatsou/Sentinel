@@ -49,7 +49,7 @@ describe('Bybit REST (format documenté)', () => {
       fundingRate: 0.0001,
       fundingIntervalHours: 8,
       nextFundingTime: 1797177600000,
-      openInterest: 52000.123,
+      openInterest: 26000.0615,
       change24h: -0.00288,
     });
   });

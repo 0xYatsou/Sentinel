@@ -10,5 +10,6 @@ export { okxSource, okxSpotSource } from './okx/index.ts';
 export { bitgetSource, bitgetSpotSource } from './bitget/index.ts';
 export * from './source.ts';
 export * from './ratios.ts';
+export * from './derivativesHistory.ts';
 export * from './errors.ts';
 export type { StreamState } from './ws.ts';

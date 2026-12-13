@@ -1,3 +1,4 @@
+import type { Candle } from './market.ts';
 import { NYSE_CALENDAR, NYSE_TIMEZONE } from './nyse.ts';
 import { addDays, dateKey, weekdayOfKey, zonedToInstant } from './tz.ts';
 
@@ -280,4 +281,49 @@ export function venueTimeline(
       }))
       .filter((s) => s.start < s.end);
   return { exchange: clip(exchange), convention: clip(convention) };
+}
+
+export interface SessionRange extends Span {
+  venue: VenueId;
+  high: number;
+  low: number;
+  /** Plage encore en cours : haut et bas provisoires. */
+  active: boolean;
+}
+
+const QUARTER = 15 * 60_000;
+/** Bougies de 15 min à charger : couvre un week-end complet et la dernière plage du vendredi. */
+export const SESSION_RANGE_BARS = 480;
+
+/**
+ * Haut et bas de la dernière plage conventionnelle de chaque place (en cours ou terminée), sur des
+ * bougies de 15 min. Une plage mal couverte par les bougies est omise, jamais estimée.
+ */
+export function sessionRanges(candles: readonly Candle[], now: number): SessionRange[] {
+  return VENUE_IDS.flatMap((id) => {
+    const venue = VENUES[id];
+    const today = dateKey(now, venue.timeZone);
+    for (let i = 0; i < 5; i++) {
+      const key = addDays(today, -i);
+      if (!isWeekday(key)) continue;
+      const span = toSpan(key, venue.convention, venue.timeZone);
+      if (span.start > now) continue;
+      const active = now < span.end;
+      const inside = candles.filter((c) => c.openTime >= span.start && c.openTime < span.end);
+      const expected = Math.ceil((Math.min(now, span.end) - span.start) / QUARTER);
+      // En cours de plage, la bougie qui vient de s'ouvrir peut ne pas être encore reçue.
+      const required = Math.max(1, active ? expected - 1 : expected);
+      if (inside.length < required) return [];
+      return [
+        {
+          venue: id,
+          ...span,
+          active,
+          high: Math.max(...inside.map((c) => c.high)),
+          low: Math.min(...inside.map((c) => c.low)),
+        },
+      ];
+    }
+    return [];
+  });
 }

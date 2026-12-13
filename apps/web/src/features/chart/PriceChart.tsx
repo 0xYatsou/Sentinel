@@ -22,6 +22,7 @@ import {
   type Levels,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
+import { BandsPrimitive, type Band } from './BandsPrimitive.ts';
 import { attachDrawingPointer, type DrawingPointer } from './drawingPointer.ts';
 import { DrawingsPrimitive } from './DrawingsPrimitive.ts';
 import type { DrawingsApi } from './useDrawings.ts';
@@ -32,6 +33,7 @@ import {
   LEVEL_GROUPS,
   LEVEL_LABEL,
   type LevelGroupSet,
+  type LevelLine,
 } from './useLevels.ts';
 
 const COLORS = {
@@ -82,6 +84,10 @@ interface PriceChartProps {
   /** Niveaux (Opens, hauts et bas précédents) et groupes affichés. */
   levels: Levels | null;
   levelGroups: LevelGroupSet;
+  /** Hauts et bas par session. */
+  sessionLines: readonly LevelLine[];
+  /** Killzones, en bandes derrière les bougies. */
+  bands: readonly Band[];
   /** Dessins du marché affiché, outil actif et sélection. */
   drawings: DrawingsApi;
   /** Devise de cotation, affichée sur les mesures. */
@@ -102,6 +108,8 @@ export function PriceChart({
   indicators,
   levels,
   levelGroups,
+  sessionLines,
+  bands,
   drawings,
   quote,
   seriesKey,
@@ -115,6 +123,7 @@ export function PriceChart({
   const extra = useRef<Extra>({});
   const levelLines = useRef<IPriceLine[]>([]);
   const layer = useRef<DrawingsPrimitive | null>(null);
+  const bandLayer = useRef<BandsPrimitive | null>(null);
   const pointer = useRef<DrawingPointer | null>(null);
   const latestDrawings = useRef(drawings);
   const groupsKey = LEVEL_GROUPS.filter((g) => levelGroups[g]).join(',');
@@ -182,6 +191,9 @@ export function PriceChart({
       }),
     };
     c.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    const zones = new BandsPrimitive();
+    s.candles.attachPrimitive(zones);
+    bandLayer.current = zones;
     const drawingLayer = new DrawingsPrimitive();
     s.candles.attachPrimitive(drawingLayer);
     const drawingPointer = attachDrawingPointer(el, drawingLayer, () => latestDrawings.current);
@@ -193,6 +205,7 @@ export function PriceChart({
       drawingPointer.detach();
       c.remove();
       layer.current = null;
+      bandLayer.current = null;
       pointer.current = null;
       chart.current = null;
       series.current = null;
@@ -266,24 +279,22 @@ export function PriceChart({
     if (!target) return;
     for (const l of levelLines.current) target.removePriceLine(l);
     levelLines.current = [];
-    if (!levels) return;
-    for (const g of groupsKey ? groupsKey.split(',') : []) {
+    const lines: LevelLine[] = [...sessionLines];
+    for (const g of levels && groupsKey ? groupsKey.split(',') : []) {
       for (const id of GROUP_LEVELS[g as keyof LevelGroupSet] ?? []) {
-        const price = levels[id];
-        if (price == null) continue;
-        levelLines.current.push(
-          target.createPriceLine({
-            price,
-            color: LEVEL_COLOR[id],
-            lineWidth: 1,
-            lineStyle: LineStyle.Dashed,
-            axisLabelVisible: true,
-            title: LEVEL_LABEL[id],
-          }),
-        );
+        const price = levels?.[id];
+        if (price != null) lines.push({ price, color: LEVEL_COLOR[id], title: LEVEL_LABEL[id] });
       }
     }
-  }, [levels, groupsKey]);
+    levelLines.current = lines.map((l) =>
+      target.createPriceLine({
+        ...l,
+        lineWidth: 1,
+        lineStyle: LineStyle.Dashed,
+        axisLabelVisible: true,
+      }),
+    );
+  }, [levels, groupsKey, sessionLines]);
 
   useEffect(() => {
     const s = series.current;
@@ -382,16 +393,20 @@ export function PriceChart({
     loadedLen.current = candles.length;
     // Les dessins se repèrent sur les bougies réellement affichées.
     const last = candles.at(-1);
-    layer.current?.setAxis({
+    const axis = {
       times: s.candles.data().map((b) => Number(b.time) * 1000),
       step: last ? last.closeTime + 1 - last.openTime : 0,
-    });
+    };
+    layer.current?.setAxis(axis);
+    bandLayer.current?.setAxis(axis);
   }, [candles, seriesKey, warmup, indicatorsKey]);
 
   useEffect(() => {
     latestDrawings.current = drawings;
     layer.current?.setState(drawings.list, drawings.selected, drawings.tool !== null, quote);
   }, [drawings, quote]);
+
+  useEffect(() => bandLayer.current?.setBands(bands), [bands]);
 
   // Outil, marché ou intervalle changé : le dessin en cours est abandonné.
   useEffect(() => () => pointer.current?.cancel(), [drawings.tool, seriesKey]);

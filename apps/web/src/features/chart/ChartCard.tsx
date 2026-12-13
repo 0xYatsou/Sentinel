@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   EMA_WARMUP_BARS,
   closedCandles,
@@ -21,6 +22,8 @@ import {
   useIndicators,
   type IndicatorSet,
 } from './useIndicators.ts';
+import { ZonePanel } from './ZonePanel.tsx';
+import { useKillzoneBands, useSessionLines, useZoneSettings } from './useZones.ts';
 import { LEVEL_GROUPS, LEVEL_GROUP_LABEL, useLevelGroups, useLevels } from './useLevels.ts';
 
 const HEIGHTS: Record<number, string> = {
@@ -38,6 +41,11 @@ const HEIGHTS_WITH_PANES: Record<number, string> = {
 
 const DRAWING_ACTION =
   'min-h-8 rounded-md border border-line px-2 text-[11px] font-medium text-muted transition-colors enabled:hover:text-text disabled:opacity-40';
+
+const toggleClass = (on: boolean) =>
+  `min-h-8 rounded-md border px-2 text-[11px] font-medium transition-colors disabled:opacity-40 ${
+    on ? 'border-line bg-line/60 text-text' : 'border-line text-muted hover:text-text'
+  }`;
 
 export function ChartCard({
   market,
@@ -70,6 +78,18 @@ export function ChartCard({
     coin,
     LEVEL_GROUPS.some((g) => groups.set[g]),
   );
+  const zoneApi = useZoneSettings();
+  const zones = zoneApi.settings;
+  const [tuning, setTuning] = useState(false);
+  // Une bande de deux heures n'a pas de sens sur des bougies de 4 h ou d'un jour.
+  const bandsAvailable = interval !== '4h' && interval !== '1d';
+  const bands = useKillzoneBands(
+    zones.zones,
+    candles[0]?.openTime,
+    candles.at(-1)?.openTime,
+    zones.killzones && bandsAvailable,
+  );
+  const sessions = useSessionLines(source, coin, zones.venues, zones.sessions);
   // Le VWAP est ancré sur la journée UTC : sans objet en bougies journalières.
   const vwapAvailable = interval !== '1d';
   const shown: IndicatorSet = { ...indicators.set, vwap: indicators.set.vwap && vwapAvailable };
@@ -168,16 +188,47 @@ export function ChartCard({
             type="button"
             aria-pressed={groups.set[g]}
             onClick={() => groups.toggle(g)}
-            className={`min-h-8 rounded-md border px-2 text-[11px] font-medium transition-colors ${
-              groups.set[g]
-                ? 'border-line bg-line/60 text-text'
-                : 'border-line text-muted hover:text-text'
-            }`}
+            className={toggleClass(groups.set[g])}
           >
             {LEVEL_GROUP_LABEL[g]}
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={zones.sessions}
+          onClick={() => zoneApi.update({ sessions: !zones.sessions })}
+          className={toggleClass(zones.sessions)}
+        >
+          Sessions H/B
+        </button>
+        <button
+          type="button"
+          aria-pressed={zones.killzones && bandsAvailable}
+          disabled={!bandsAvailable}
+          title={bandsAvailable ? undefined : 'Killzones : visibles jusqu’aux bougies de 1 h'}
+          onClick={() => zoneApi.update({ killzones: !zones.killzones })}
+          className={toggleClass(zones.killzones && bandsAvailable)}
+        >
+          Killzones
+        </button>
+        <button
+          type="button"
+          aria-expanded={tuning}
+          aria-label="Régler les sessions et les Killzones"
+          onClick={() => setTuning((v) => !v)}
+          className={DRAWING_ACTION}
+        >
+          Régler
+        </button>
       </div>
+      {tuning && <ZonePanel api={zoneApi} />}
+      {(sessions.failed || sessions.missing.length > 0) && (
+        <p role="status" className="mb-2 text-xs text-warn">
+          {sessions.failed
+            ? `${source.label} n’a pas renvoyé les bougies de 15 min : hauts et bas par session non affichés.`
+            : `Bougies incomplètes, haut et bas non affichés : ${sessions.missing.join(', ')}.`}
+        </p>
+      )}
       <div
         role="group"
         aria-label="Dessins"
@@ -265,6 +316,8 @@ export function ChartCard({
             indicators={shown}
             levels={levels}
             levelGroups={groups.set}
+            sessionLines={sessions.lines}
+            bands={bands}
             drawings={drawings}
             quote={instrument.quote}
             seriesKey={`${marketKey}:${interval}`}

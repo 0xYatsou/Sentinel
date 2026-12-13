@@ -12,6 +12,7 @@ import {
 import { recordDominance } from './dominance.ts';
 import { IndicatorDialog, type Selection } from './IndicatorDialog.tsx';
 import { formatChange, type IndicatorId } from './indicators.ts';
+import { originOf } from '../../ui/sheetTools.ts';
 import type { Polled } from '../../ui/usePolled.ts';
 import { useLiveMarkets } from './useMarkets.ts';
 
@@ -32,8 +33,7 @@ export function MarketsCard({ now, daily }: { now: number; daily: Polled<DailyMa
   const { gold, crypto, sentiment } = live.data ?? {};
   const [selection, setSelection] = useState<Selection | null>(null);
   const open = useCallback((id: IndicatorId, tile: HTMLElement) => {
-    const r = tile.getBoundingClientRect();
-    setSelection({ id, x: r.x + r.width / 2, y: r.y + r.height / 2 });
+    setSelection({ id, ...originOf(tile) });
   }, []);
   const close = useCallback(() => setSelection(null), []);
   useEffect(() => {

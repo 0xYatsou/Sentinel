@@ -1,12 +1,23 @@
 /** Formats français, chiffres tabulaires. */
 
-/** `scale` : prix de référence qui fixe le nombre de décimales (utile pour un écart de prix). */
-export function formatPrice(value: number, scale = value): string {
-  const digits = scale >= 1000 ? 1 : scale >= 1 ? 3 : 5;
+const priceDigits = (price: number) => (price >= 1000 ? 1 : price >= 1 ? 3 : 5);
+
+export function formatPrice(value: number): string {
+  const digits = priceDigits(value);
   return new Intl.NumberFormat('fr-FR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(value);
+}
+
+/** Écart de prix signé, avec la précision du prix de référence. */
+export function formatPriceDelta(delta: number, reference: number): string {
+  const digits = priceDigits(reference);
+  return new Intl.NumberFormat('fr-FR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: 'exceptZero',
+  }).format(delta);
 }
 
 export function formatCompact(value: number): string {

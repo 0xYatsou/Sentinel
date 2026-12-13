@@ -9,7 +9,13 @@ import {
   type ScreenShape,
   type TimeAxis,
 } from '@sentinel/core';
-import { formatAmount, formatDuration, formatPct, formatPrice } from '../market/format.ts';
+import {
+  formatAmount,
+  formatDuration,
+  formatPct,
+  formatPrice,
+  formatPriceDelta,
+} from '../market/format.ts';
 
 /** Couleur réservée aux dessins : distincte des EMA, des indicateurs et des niveaux. */
 export const DRAWING_COLOR = '#F9E04B';
@@ -31,9 +37,6 @@ export interface RenderContext {
   /** Devise de cotation du marché affiché (USDC, USDT). */
   quote: string;
 }
-
-const signed = (v: number, scale: number) =>
-  `${v > 0 ? '+' : v < 0 ? '-' : ''}${formatPrice(Math.abs(v), scale)}`;
 
 function segment(ctx: CanvasRenderingContext2D, a: Point, b: Point) {
   ctx.beginPath();
@@ -90,7 +93,7 @@ export function renderDrawing(r: RenderContext, d: Drawing, s: ScreenShape, acti
       label(
         r,
         [
-          `${signed(m.delta, d.a.price)} ${r.quote}${m.ratio === null ? '' : ` (${formatPct(m.ratio)})`}`,
+          `${formatPriceDelta(m.delta, d.a.price)} ${r.quote}${m.ratio === null ? '' : ` (${formatPct(m.ratio)})`}`,
           `${formatAmount(n, 0)} bougie${n > 1 ? 's' : ''} · ${formatDuration(Math.abs(m.ms))}`,
         ],
         { x: left, y: b.y },

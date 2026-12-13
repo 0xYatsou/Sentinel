@@ -5,10 +5,10 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "sentinel",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-12-13",
   "workers_dev": true,
   "send_metrics": false,
-  "observability": { "enabled": true },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
   "vars": {
     "APP_ENV": "local",
   },

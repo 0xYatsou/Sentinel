@@ -63,7 +63,12 @@ export function ScannerCard() {
         </span>
       }
     >
-      <div className="relative overflow-x-auto">
+      <div
+        className="relative overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Tableau du scanner, défilement horizontal"
+      >
         <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr className="text-left text-xs text-muted">

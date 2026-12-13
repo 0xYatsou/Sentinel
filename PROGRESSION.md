@@ -92,6 +92,12 @@ Limites connues :
 - Module `packages/adapters/src/ratios.ts` : Binance et OKX (tous les comptes, meilleurs traders ou traders d'élite en comptes et en positions), Bybit (détenteurs, par compte), Bitget (comptes). Chaque ligne garde la définition publiée par la plateforme.
 - OKX n'envoie pas d'en-têtes CORS sur ces statistiques : relais en lecture seule dans le Worker (`/api/okx/ratios/:stat`), liste blanche de 3 statistiques, paramètres validés, testé.
 
+## Mise à jour générale (revues par skills)
+
+- Accessibilité (audit axe-core WCAG 2.1 AA à 1440 et 390 px) : ajout du titre principal `h1`, tableau du scanner accessible au clavier sur mobile. Plus aucune violation détectée ; focus visible sur toutes les commandes.
+- Worker (bonnes pratiques Cloudflare) : date de compatibilité au 13/12/2026, traces activées, relais OKX transmis en flux sans tampon, journaux d'erreur en JSON structuré.
+- Sécurité : aucune injection HTML, liens externes en `noopener`, aucun secret suivi par Git, `npm audit --omit=dev` sans vulnérabilité. Le relais OKX n'accepte que 3 statistiques et des paramètres validés.
+
 ## Prochaine action
 
 Marchés spot, puis indicateurs EMA 50/200, VWAP et RSI.

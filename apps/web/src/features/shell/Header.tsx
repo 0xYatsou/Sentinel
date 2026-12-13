@@ -69,7 +69,7 @@ export function Header({
         <div className="flex items-center gap-2.5">
           <RadarMark size={28} className="text-mint" />
           <div className="leading-tight">
-            <div className="text-base font-semibold tracking-[0.18em]">{APP_NAME}</div>
+            <h1 className="text-base font-semibold tracking-[0.18em]">{APP_NAME}</h1>
             <div className="hidden text-[11px] text-muted md:block">{APP_TAGLINE}</div>
           </div>
         </div>

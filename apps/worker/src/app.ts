@@ -52,13 +52,24 @@ app.get('/okx/ratios/:stat', async (c) => {
     return c.json({ error: 'OKX injoignable depuis le service' }, 502);
   }
   if (!res.ok) return c.json({ error: `OKX a répondu ${res.status}` }, 502);
-  const body: unknown = await res.json();
-  c.header('cache-control', 'public, max-age=30');
-  return c.json(body as Record<string, unknown>);
+  // Flux transmis tel quel, sans mise en mémoire tampon.
+  return new Response(res.body, {
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'public, max-age=30',
+    },
+  });
 });
 
 app.notFound((c) => c.json({ error: 'Ressource introuvable' }, 404));
 app.onError((err, c) => {
-  console.error('Erreur API', err.message);
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      message: 'Erreur API',
+      detail: err.message,
+      path: c.req.path,
+    }),
+  );
   return c.json({ error: 'Erreur interne' }, 500);
 });

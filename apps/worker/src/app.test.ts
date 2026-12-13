@@ -37,6 +37,7 @@ describe('API /api/okx/ratios', () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ code: '0', data: [['1', '2']] });
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(String(upstream.mock.calls[0]?.[0 as never])).toBe(
       'https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=BTC-USDT-SWAP&period=1H&limit=1',
     );

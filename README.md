@@ -32,6 +32,8 @@ npm install
 npm run dev
 ```
 
+Les versions récentes de npm bloquent par défaut les scripts d'installation des dépendances. `package.json` autorise uniquement ceux d'`esbuild` (compilateur de Vite) et de `workerd` (moteur local de Cloudflare), indispensables au démarrage.
+
 Ouvrez ensuite <http://127.0.0.1:5173>. La commande lance l'interface (Vite, port 5173) et le service local (Worker Cloudflare simulé, port 8787), tous deux limités à la boucle locale. Aucun compte cloud n'est nécessaire. Arrêtez avec `Ctrl+C`.
 
 ## Vérifier le projet

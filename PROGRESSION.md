@@ -225,4 +225,18 @@ Limites connues :
 
 ## Prochaine action
 
-En attente de la demande de l'utilisateur : lot 4, centre d'alertes (règles, transitions, historique, pauses, sons et notifications du navigateur sur action volontaire). Telegram ensuite, après accord de l'utilisateur.
+Point d'arrêt du 13/12/2026 au soir : lots 1 à 3 livrés, refonte visuelle et liquidations de tout le marché terminées. `npm run check` passe (263 tests).
+
+À faire ensuite :
+
+1. Lot 4, centre d'alertes : règles, transitions, historique, pauses, sons et notifications du navigateur sur action volontaire. Proposé à l'utilisateur, qui n'a pas encore donné son feu vert. Telegram ensuite, après son accord.
+2. Lot 5, mise en ligne sur Cloudflare, après accord de l'utilisateur.
+
+À vérifier :
+
+- Lundi 14/12/2026 à 15 h 30 (Paris) : première vraie ouverture de New York pour le briefing.
+- Après la mise en ligne : iPhone réel, et réponse de CoinBoss dans Safari. Si l'onglet Liquidations affiche « Total du marché indisponible », le secours OKX et Gate est actif.
+
+Côté utilisateur : régénérer la clé FRED, puis la remplacer dans `apps/worker/.dev.vars`.
+
+Pour reprendre : `npm run maj`, puis `npm run dev`. Une modification locale de `package-lock.json` (lignes `"peer": true` retirées), sans effet connu sur le site, reste volontairement hors des commits.

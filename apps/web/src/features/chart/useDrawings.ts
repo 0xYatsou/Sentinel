@@ -33,6 +33,9 @@ export const DRAWING_HINT: Record<DrawingKind, string> = {
   risk: 'Placez l’entrée puis le stop, l’objectif est réglable ensuite',
 };
 
+export const isDrawingKind = (v: unknown): v is DrawingKind =>
+  (DRAWING_TOOLS as readonly unknown[]).includes(v);
+
 const KEY = 'sentinel.drawings.v1';
 const NONE: readonly Drawing[] = [];
 
@@ -79,6 +82,9 @@ export function useDrawings(marketKey: string) {
     setTool,
     selected: list.some((d) => d.id === selected) ? selected : null,
     select: setSelected,
+    /** Sélectionne le dessin suivant, dans l'ordre de création. */
+    selectNext: () =>
+      setSelected((id) => list[(list.findIndex((d) => d.id === id) + 1) % list.length]?.id ?? null),
     /** Ajoute le dessin, ou remplace celui qui porte le même identifiant. */
     save: (d: Drawing) =>
       change((l) =>

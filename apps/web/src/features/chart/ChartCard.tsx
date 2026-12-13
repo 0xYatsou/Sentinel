@@ -64,6 +64,7 @@ export function ChartCard({
   const marketKey = `${source.exchange}:${source.kind}:${coin}`;
   const drawings = useDrawings(marketKey);
   const { tool, selected } = drawings;
+  const selectedKind = drawings.list.find((d) => d.id === selected)?.kind;
   const levels = useLevels(
     source,
     coin,
@@ -177,12 +178,19 @@ export function ChartCard({
           </button>
         ))}
       </div>
-      <div role="group" aria-label="Dessins" className="mb-2 flex flex-wrap gap-1.5">
+      <div
+        role="group"
+        aria-label="Dessins"
+        data-drawing-toolbar
+        className="mb-2 flex flex-wrap gap-1.5"
+      >
         {DRAWING_TOOLS.map((t) => (
           <button
             key={t}
             type="button"
+            data-tool={t}
             aria-pressed={tool === t}
+            aria-describedby="drawing-keys"
             onClick={() => drawings.setTool(tool === t ? null : t)}
             className={`min-h-8 rounded-md border px-2 text-[11px] font-medium transition-colors ${
               tool === t
@@ -194,6 +202,16 @@ export function ChartCard({
           </button>
         ))}
         <span aria-hidden="true" className="mx-1 w-px self-stretch bg-line" />
+        <button
+          type="button"
+          disabled={drawings.list.length === 0}
+          title="Sélectionner le dessin suivant"
+          aria-describedby="drawing-keys"
+          onClick={drawings.selectNext}
+          className={DRAWING_ACTION}
+        >
+          Sélectionner
+        </button>
         <button
           type="button"
           disabled={!selected}
@@ -216,6 +234,11 @@ export function ChartCard({
         >
           Tout effacer
         </button>
+        <p id="drawing-keys" className="sr-only">
+          Au clavier : Entrée sur un outil pose le dessin au centre du graphique. Flèches pour le
+          déplacer, Maj et flèches pour déplacer son second point, Contrôle et flèches pour
+          l’objectif d’un risque/rendement, Suppr pour l’effacer.
+        </p>
       </div>
       <div
         className={`relative ${(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}`}
@@ -228,7 +251,9 @@ export function ChartCard({
               : 'sr-only'
           }
         >
-          {tool && DRAWING_HINT[tool]}
+          {tool
+            ? DRAWING_HINT[tool]
+            : selectedKind && `Dessin sélectionné : ${DRAWING_LABEL[selectedKind]}`}
         </p>
         {market.feed === 'error' && candles.length === 0 ? (
           <Pending>

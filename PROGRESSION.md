@@ -145,7 +145,7 @@ Limites connues :
 - Trois notions séparées : séance officielle des Bourses, plage de trading conventionnelle (usage du marché des changes, non officielle : 9 h – 18 h à Tokyo, 8 h – 17 h ailleurs) et marché crypto continu.
 - Limites : calendriers ASX et TSE valables jusqu'à fin 2027, LSE et NYSE jusqu'à fin 2028. La page de JPX refuse l'accès automatisé : calendrier de Tokyo établi d'après sa règle de fermeture et la liste officielle des fériés japonais, à comparer une fois avec la page dans un navigateur.
 - Vérifié dans Chrome à 390, 1440 et 1920 px, à la date réelle et à deux dates simulées (pause de Tokyo, 24 décembre) : aucun débordement, aucune erreur.
-- Audit d'accessibilité automatique (axe-core) non passé sur les dessins ni sur la carte Sessions : à faire.
+- Accessibilité des dessins et de la carte Sessions (revue WCAG 2.1 AA : clavier, contrastes, noms accessibles, zoom 200 %) : création, sélection, déplacement et suppression des dessins ajoutés au clavier, contraste des plages conventionnelles relevé, heure de chaque place annoncée. Non passés : audit automatique axe-core et lecteur d'écran réel (NVDA, VoiceOver).
 
 ## Prochaine action
 

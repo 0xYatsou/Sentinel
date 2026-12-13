@@ -92,6 +92,7 @@ function VenueRow({ id, now }: { id: VenueId; now: number }) {
         <span className="text-sm font-medium">{venue.city}</span>
         <span className="text-muted">{venue.exchange}</span>
         <span className="tabular ml-auto" title={`Heure de ${venue.city}`}>
+          <span className="sr-only">heure de la place </span>
           {venueClock[id].format(now)}
         </span>
         <span className={`w-20 text-right font-medium ${STATE_COLOR[st.state]}`}>
@@ -160,7 +161,7 @@ function Timeline({ now }: { now: number }) {
                 {convention.map((s) => (
                   <span
                     key={s.start}
-                    className="absolute inset-y-0 rounded-sm bg-muted/25"
+                    className="absolute inset-y-0 rounded-sm border border-muted/70 bg-muted/25"
                     style={bar(s)}
                   />
                 ))}
@@ -200,7 +201,7 @@ function Timeline({ now }: { now: number }) {
       </div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
         <Legend className="bg-mint">Bourse</Legend>
-        <Legend className="bg-muted/25">Plage conventionnelle</Legend>
+        <Legend className="border border-muted/70 bg-muted/25">Plage conventionnelle</Legend>
         <Legend className="bg-warn/70">Continu</Legend>
       </div>
     </div>

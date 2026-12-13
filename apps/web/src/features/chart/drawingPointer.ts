@@ -9,7 +9,7 @@ import {
   type Point,
 } from '@sentinel/core';
 import { HIT_MOUSE, HIT_TOUCH, type DrawingsPrimitive } from './DrawingsPrimitive.ts';
-import type { DrawingsApi } from './useDrawings.ts';
+import { isDrawingKind, type DrawingsApi } from './useDrawings.ts';
 
 /** Création : `armed` quand le premier point est posé et qu'un second clic est attendu. */
 interface Placing {
@@ -30,6 +30,15 @@ type Gesture =
 
 /** En deçà, un appui est un clic et non un glisser (pixels). */
 const SLOP = 6;
+
+/** Pas vertical d'un déplacement au clavier (pixels). */
+const KEY_STEP = 4;
+const ARROWS: Partial<Record<string, Point>> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
 
 export interface DrawingPointer {
   /** Abandonne le geste en cours (outil ou marché changé). */
@@ -199,8 +208,43 @@ export function attachDrawingPointer(
     if (e.cancelable) e.preventDefault();
   };
 
+  /** Clavier : dessin posé au centre du graphique, à ajuster ensuite avec les flèches. */
+  const placeDefault = (kind: DrawingKind) => {
+    const { width, height } = layer.paneSize();
+    const a = layer.anchorAt({ x: width * 0.4, y: height * 0.5 });
+    const b = layer.anchorAt({ x: width * 0.6, y: height * 0.6 });
+    if (a && b) finish(createDrawing(crypto.randomUUID(), kind, a, b));
+  };
+  const nudge = (d: Drawing, part: DrawingPart, dir: Point) => {
+    const from = layer.priceAt(0);
+    const to = layer.priceAt(dir.y * KEY_STEP);
+    if (from === null || to === null) return;
+    const next = moveDrawing(d, part, { bars: dir.x, price: to - from }, layer.axis);
+    if (!isDegenerate(next)) current().save(next);
+  };
+  /** Touches propres à la barre de dessin : jamais interceptées ailleurs dans la page. */
+  const onToolbarKey = (e: KeyboardEvent, target: Element): boolean => {
+    const h = current();
+    const kind = target.closest('[data-tool]')?.getAttribute('data-tool');
+    if ((e.key === 'Enter' || e.key === ' ') && isDrawingKind(kind)) {
+      if (!e.repeat) placeDefault(kind);
+      return true;
+    }
+    const dir = ARROWS[e.key];
+    const d = h.list.find((o) => o.id === h.selected);
+    if (!dir || !d || gesture) return false;
+    nudge(d, e.ctrlKey && d.kind === 'risk' ? 'target' : e.shiftKey ? 'b' : 'body', dir);
+    return true;
+  };
+
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
+    if (e.target instanceof Element && e.target.closest('[data-drawing-toolbar]')) {
+      if (onToolbarKey(e, e.target)) {
+        e.preventDefault();
+        return;
+      }
+    }
     const h = current();
     if (e.key === 'Escape') {
       cancel();

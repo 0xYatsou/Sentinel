@@ -9,5 +9,6 @@ export { bybitSource } from './bybit/index.ts';
 export { okxSource } from './okx/index.ts';
 export { bitgetSource } from './bitget/index.ts';
 export * from './source.ts';
+export * from './ratios.ts';
 export * from './errors.ts';
 export type { StreamState } from './ws.ts';

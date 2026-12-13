@@ -1,18 +1,28 @@
-import type { Interval } from '@sentinel/core';
-import type { binance } from '@sentinel/adapters';
+import { useState } from 'react';
+import { EXCHANGE_NAMES, type ExchangeId, type Interval } from '@sentinel/core';
+import {
+  RATIO_EXCHANGES,
+  isRatioExchange,
+  type LongShortRatio,
+  type RatioExchange,
+} from '@sentinel/adapters';
 import { Card, Pending } from '../../ui/Card.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { formatAmount, formatDateTime } from './format.ts';
-import { useBinanceRatios } from './useBinanceRatios.ts';
+import { useLongShort } from './useLongShort.ts';
 
-function Ratio({
-  label,
-  hint,
-  r,
-}: {
-  label: string;
-  hint: string;
-  r: binance.LongShortRatio | null;
-}) {
+const KEY = 'sentinel.ratios.v1';
+
+function storedSource(): RatioExchange {
+  try {
+    const v = localStorage.getItem(KEY);
+    return v && isRatioExchange(v) ? v : 'binance';
+  } catch {
+    return 'binance';
+  }
+}
+
+function Ratio({ label, hint, r }: { label: string; hint: string; r: LongShortRatio | null }) {
   if (!r) {
     return <div className="text-sm text-muted">{label} : non publié pour cette période.</div>;
   }
@@ -35,8 +45,8 @@ function Ratio({
 }
 
 /**
- * Ratios long/short publiés par Binance USDⓈ-M, toujours étiquetés comme tels :
- * jamais extrapolés au marché global.
+ * Ratios long/short publiés par la plateforme choisie, toujours étiquetés comme tels :
+ * jamais extrapolés au marché global. Hyperliquid n'en publie pas.
  */
 export function LongShortCard({
   coin,
@@ -45,18 +55,38 @@ export function LongShortCard({
 }: {
   coin: string;
   interval: Interval;
-  chartExchange: string;
+  chartExchange: ExchangeId;
 }) {
-  const { data, error, loading } = useBinanceRatios(coin, interval);
+  const [source, setSource] = useState<RatioExchange>(storedSource);
+  const choose = (s: RatioExchange) => {
+    setSource(s);
+    try {
+      localStorage.setItem(KEY, s);
+    } catch {
+      // Stockage indisponible : le choix vaut pour la session.
+    }
+  };
+  const { data, error, loading } = useLongShort(source, coin, interval);
+  const name = EXCHANGE_NAMES[source];
+  const first = data?.rows.find((r) => r.value)?.value;
   return (
     <Card
-      title={`Ratio long/short · Binance USDⓈ-M`}
-      aside={<span className="text-xs text-muted">{coin}USDT</span>}
+      title={`Ratio long/short · ${name}`}
+      aside={
+        <Select
+          label="Source des ratios"
+          options={RATIO_EXCHANGES}
+          value={source}
+          onChange={choose}
+          format={(e) => EXCHANGE_NAMES[e]}
+        />
+      }
     >
-      {chartExchange !== 'binance' && (
+      {chartExchange !== source && (
         <p className="mb-3 rounded-md border border-line px-2.5 py-1.5 text-[11px] text-muted">
-          Comparaison séparée : le graphique affiche Hyperliquid, ces ratios viennent de Binance
-          seulement.
+          Comparaison séparée : le graphique affiche {EXCHANGE_NAMES[chartExchange]}, ces ratios
+          viennent de {name} seulement.
+          {chartExchange === 'hyperliquid' ? ' Hyperliquid ne publie pas de ratio long/short.' : ''}
         </p>
       )}
       {error && !data ? (
@@ -65,25 +95,13 @@ export function LongShortCard({
         <Pending>Chargement des ratios…</Pending>
       ) : data ? (
         <div className="grid gap-3">
-          <Ratio
-            label="Tous les comptes (comptes)"
-            hint="Part des comptes Binance nets acheteurs / vendeurs, tous utilisateurs"
-            r={data.globalAccounts}
-          />
-          <Ratio
-            label="Meilleurs traders (comptes)"
-            hint="20 % des comptes avec la marge la plus élevée, comptés par compte"
-            r={data.topAccounts}
-          />
-          <Ratio
-            label="Meilleurs traders (positions)"
-            hint="Mêmes comptes, pondérés par la taille des positions"
-            r={data.topPositions}
-          />
+          {data.rows.map((row) => (
+            <Ratio key={row.id} label={row.label} hint={row.hint} r={row.value} />
+          ))}
           <p className="text-[11px] text-muted">
-            Source : statistiques publiques Binance, période {data.period}
-            {data.globalAccounts ? `, publiée ${formatDateTime(data.globalAccounts.time)}` : ''}. Ne
-            représente pas l’ensemble du marché.
+            Source : statistiques publiques {name}, {data.instrument}, période {data.period}
+            {first ? `, publiée ${formatDateTime(first.time)}` : ''}. Ne représente pas l’ensemble
+            du marché.
           </p>
         </div>
       ) : null}

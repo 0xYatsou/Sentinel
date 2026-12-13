@@ -78,14 +78,20 @@ Limites connues :
 - Rafraîchissement toutes les 5 minutes, 4 requêtes en parallèle au plus, données réelles uniquement.
 - Vérifié dans le navigateur avec Hyperliquid en direct (390 px et 1440 px, aucun débordement, aucune erreur). `npm run check` passe (63 tests).
 
-## Étape 5 : Bybit, OKX et Bitget (terminée, Bybit à valider)
+## Étape 5 : Bybit, OKX et Bitget (terminée)
 
 - Trois adaptateurs indépendants dans `packages/adapters` (perpétuels USDT : BTC, ETH, SOL, HYPE), avec schémas Zod, vérification des instruments et erreurs explicites en français. Module commun `http.ts` (requêtes, nombres en chaîne, limitation de cadence des tickers).
 - OKX et Bitget vérifiés en direct dans le navigateur : graphique, EMA, carte Dérivés (mark, indice, funding et sa période, OI, funding réalisé) et flux « en direct ». Tests sur des réponses réelles enregistrées.
-- Bybit refuse l'environnement de développement (adresse américaine) : adaptateur écrit d'après la documentation v5, testé sur ses formats, **à valider depuis le PC de l'utilisateur**.
+- Bybit refuse l'environnement de développement (adresse américaine) : adaptateur écrit d'après la documentation v5, testé sur ses formats, validé en direct par l'utilisateur depuis la France.
 - Sélecteur d'exchange en liste déroulante (5 plateformes). Bougies journalières alignées sur 0 h UTC partout. CSP de production élargie aux six hôtes.
 - Le scanner reste sur Hyperliquid seulement (choix de l'utilisateur).
 
+## Ratio long/short multi-sources
+
+- La carte « Ratio long/short » a sa propre liste de sources : Binance, Bybit, OKX, Bitget (Hyperliquid n'en publie pas). Le choix est mémorisé ; un bandeau signale quand la source diffère de celle du graphique.
+- Module `packages/adapters/src/ratios.ts` : Binance et OKX (tous les comptes, meilleurs traders ou traders d'élite en comptes et en positions), Bybit (détenteurs, par compte), Bitget (comptes). Chaque ligne garde la définition publiée par la plateforme.
+- OKX n'envoie pas d'en-têtes CORS sur ces statistiques : relais en lecture seule dans le Worker (`/api/okx/ratios/:stat`), liste blanche de 3 statistiques, paramètres validés, testé.
+
 ## Prochaine action
 
-Valider Bybit depuis la France, puis marchés spot et indicateurs EMA 50/200, VWAP et RSI.
+Marchés spot, puis indicateurs EMA 50/200, VWAP et RSI.

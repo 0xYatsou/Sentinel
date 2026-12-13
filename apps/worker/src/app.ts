@@ -24,6 +24,39 @@ app.get('/health', (c) => {
   });
 });
 
+/**
+ * Relais en lecture seule des statistiques long/short d'OKX : ces routes publiques
+ * n'envoient pas d'en-têtes CORS, le navigateur ne peut donc pas les lire directement.
+ * Liste blanche stricte (3 statistiques, paramètres validés), aucune autre destination.
+ */
+const OKX_RATIO_STATS = new Set([
+  'long-short-account-ratio-contract',
+  'long-short-account-ratio-contract-top-trader',
+  'long-short-position-ratio-contract-top-trader',
+]);
+const OKX_INST = /^[A-Z0-9]{2,15}-USDT-SWAP$/;
+const OKX_PERIODS = new Set(['5m', '15m', '1H', '4H', '1D']);
+
+app.get('/okx/ratios/:stat', async (c) => {
+  const stat = c.req.param('stat');
+  const instId = c.req.query('instId') ?? '';
+  const period = c.req.query('period') ?? '';
+  if (!OKX_RATIO_STATS.has(stat) || !OKX_INST.test(instId) || !OKX_PERIODS.has(period)) {
+    return c.json({ error: 'Paramètres refusés' }, 400);
+  }
+  const url = `https://www.okx.com/api/v5/rubik/stat/contracts/${stat}?instId=${instId}&period=${period}&limit=1`;
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { accept: 'application/json' } });
+  } catch {
+    return c.json({ error: 'OKX injoignable depuis le service' }, 502);
+  }
+  if (!res.ok) return c.json({ error: `OKX a répondu ${res.status}` }, 502);
+  const body: unknown = await res.json();
+  c.header('cache-control', 'public, max-age=30');
+  return c.json(body as Record<string, unknown>);
+});
+
 app.notFound((c) => c.json({ error: 'Ressource introuvable' }, 404));
 app.onError((err, c) => {
   console.error('Erreur API', err.message);

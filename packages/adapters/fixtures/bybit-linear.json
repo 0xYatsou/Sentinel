@@ -1,5 +1,5 @@
 {
-  "_origine": "Formats publiés dans la documentation Bybit v5 (api.bybit.com est inaccessible depuis l'environnement de développement, situé aux États-Unis). Valeurs d'exemple pour les tests uniquement.",
+  "_origine": "Formats publi\u00e9s dans la documentation Bybit v5 (api.bybit.com est inaccessible depuis l'environnement de d\u00e9veloppement, situ\u00e9 aux \u00c9tats-Unis). Valeurs d'exemple pour les tests uniquement.",
   "kline": {
     "retCode": 0,
     "retMsg": "OK",
@@ -57,7 +57,11 @@
     "result": {
       "category": "linear",
       "list": [
-        { "symbol": "BTCUSDT", "fundingRate": "0.00005", "fundingRateTimestamp": "1797148800000" }
+        {
+          "symbol": "BTCUSDT",
+          "fundingRate": "0.00005",
+          "fundingRateTimestamp": "1797148800000"
+        }
       ]
     }
   },
@@ -101,8 +105,27 @@
   "wsTickerDelta": {
     "topic": "tickers.BTCUSDT",
     "type": "delta",
-    "data": { "symbol": "BTCUSDT", "markPrice": "47970.1" },
+    "data": {
+      "symbol": "BTCUSDT",
+      "markPrice": "47970.1"
+    },
     "cs": 9532239430,
     "ts": 1797174567789
+  },
+  "accountRatio": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+      "list": [
+        {
+          "symbol": "BTCUSDT",
+          "buyRatio": "0.6812",
+          "sellRatio": "0.3188",
+          "timestamp": "1797174000000"
+        }
+      ],
+      "nextPageCursor": ""
+    },
+    "time": 1797175000000
   }
 }

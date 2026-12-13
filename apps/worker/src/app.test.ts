@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app.ts';
 import type { Env } from './env.ts';
 
@@ -21,5 +21,37 @@ describe('API /api/health', () => {
   it('renvoie 404 en français pour une route inconnue', async () => {
     const res = await app.request('/api/inconnu', {}, env);
     expect(res.status).toBe(404);
+  });
+});
+
+describe('API /api/okx/ratios', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('relaie une statistique autorisée vers OKX uniquement', async () => {
+    const upstream = vi.fn(async () => Response.json({ code: '0', data: [['1', '2']] }));
+    vi.stubGlobal('fetch', upstream);
+    const res = await app.request(
+      '/api/okx/ratios/long-short-account-ratio-contract?instId=BTC-USDT-SWAP&period=1H',
+      {},
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ code: '0', data: [['1', '2']] });
+    expect(String(upstream.mock.calls[0]?.[0 as never])).toBe(
+      'https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=BTC-USDT-SWAP&period=1H&limit=1',
+    );
+  });
+
+  it('refuse toute autre statistique ou paramètre', async () => {
+    const upstream = vi.fn();
+    vi.stubGlobal('fetch', upstream);
+    for (const path of [
+      '/api/okx/ratios/taker-volume?instId=BTC-USDT-SWAP&period=1H',
+      '/api/okx/ratios/long-short-account-ratio-contract?instId=BTC-USDT-SWAP%26x=1&period=1H',
+      '/api/okx/ratios/long-short-account-ratio-contract?instId=BTC-USDT-SWAP&period=2H',
+    ]) {
+      expect((await app.request(path, {}, env)).status).toBe(400);
+    }
+    expect(upstream).not.toHaveBeenCalled();
   });
 });

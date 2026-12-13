@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
 import type { Interval } from '@sentinel/core';
-import { binance } from '@sentinel/adapters';
+import {
+  OKX_RATIO_RELAY,
+  fetchLongShort,
+  type RatioExchange,
+  type RatioSet,
+} from '@sentinel/adapters';
 
 export interface RatiosState {
-  data: binance.BinanceRatios | null;
+  data: RatioSet | null;
   error: string | null;
   loading: boolean;
 }
 
 const REFRESH_MS = 60_000;
 
-/** Ratios long/short Binance : statistiques publiées par période, rafraîchies chaque minute. */
-export function useBinanceRatios(coin: string, interval: Interval): RatiosState {
-  const period = binance.ratioPeriodFor(interval);
-  const key = `${coin}:${period}`;
+/** Ratios long/short publiés par une plateforme, rafraîchis chaque minute. */
+export function useLongShort(
+  exchange: RatioExchange,
+  coin: string,
+  interval: Interval,
+): RatiosState {
+  const key = `${exchange}:${coin}:${interval}`;
   const [state, setState] = useState<RatiosState & { key: string }>({
     key,
     data: null,
@@ -24,8 +32,10 @@ export function useBinanceRatios(coin: string, interval: Interval): RatiosState 
   useEffect(() => {
     const controller = new AbortController();
     const load = () =>
-      binance
-        .fetchRatios(coin, period, { signal: controller.signal })
+      fetchLongShort(exchange, coin, interval, {
+        signal: controller.signal,
+        okxBase: OKX_RATIO_RELAY,
+      })
         .then((data) => setState({ key, data, error: null, loading: false }))
         .catch((err: unknown) => {
           if (controller.signal.aborted) return;
@@ -42,7 +52,7 @@ export function useBinanceRatios(coin: string, interval: Interval): RatiosState 
       controller.abort();
       clearInterval(id);
     };
-  }, [coin, period, key]);
+  }, [exchange, coin, interval, key]);
 
   return state.key === key ? state : { data: null, error: null, loading: true };
 }

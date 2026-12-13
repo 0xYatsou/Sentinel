@@ -167,5 +167,30 @@
       ]
     ],
     "ts": 1797174573798
+  },
+  "accountLongShort": {
+    "code": "00000",
+    "msg": "success",
+    "requestTime": 1797175193234,
+    "data": [
+      {
+        "longAccountRatio": "0.7152",
+        "shortAccountRatio": "0.2848",
+        "longShortAccountRatio": "2.5112",
+        "ts": "1797166800000"
+      },
+      {
+        "longAccountRatio": "0.7198",
+        "shortAccountRatio": "0.2802",
+        "longShortAccountRatio": "2.5688",
+        "ts": "1797170400000"
+      },
+      {
+        "longAccountRatio": "0.7196",
+        "shortAccountRatio": "0.2804",
+        "longShortAccountRatio": "2.5663",
+        "ts": "1797174000000"
+      }
+    ]
   }
 }

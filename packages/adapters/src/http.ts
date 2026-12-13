@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { INTERVAL_MS, type ExchangeId, type Interval } from '@sentinel/core';
+import { INTERVAL_MS, type Interval } from '@sentinel/core';
 import { SourceError } from './errors.ts';
 
 /** Nombre transmis en chaîne par les API (« 47946.8 », « 1.2e-5 »). */
@@ -23,7 +23,7 @@ export interface HttpOpts {
  */
 export async function getJson(
   url: string,
-  source: ExchangeId,
+  source: string,
   label: string,
   opts: HttpOpts = {},
 ): Promise<unknown> {
@@ -53,7 +53,7 @@ export async function getJson(
 export function parseWith<T>(
   schema: z.ZodType<T>,
   raw: unknown,
-  source: ExchangeId,
+  source: string,
   label: string,
   what: string,
 ): T {

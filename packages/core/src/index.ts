@@ -17,4 +17,5 @@ export * from './news.ts';
 export * from './briefing.ts';
 export * from './funding.ts';
 export * from './killzones.ts';
+export * from './liquidations.ts';
 export * from './openInterest.ts';

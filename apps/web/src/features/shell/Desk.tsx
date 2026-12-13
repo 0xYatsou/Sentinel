@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { InPanel } from '../../ui/inPanel.ts';
 
-const DESK_TABS = ['scanner', 'news', 'calendar', 'briefing'] as const;
+const DESK_TABS = ['liquidations', 'news', 'calendar', 'briefing'] as const;
 type DeskTab = (typeof DESK_TABS)[number];
 
 const LABEL: Record<DeskTab, string> = {
-  scanner: 'Scanner',
+  liquidations: 'Liquidations',
   news: 'Actualités',
   calendar: 'Calendrier',
   briefing: 'Briefing',
@@ -15,13 +15,13 @@ const KEY = 'sentinel.desk.v1';
 function load(): DeskTab {
   try {
     const raw = localStorage.getItem(KEY);
-    return DESK_TABS.find((t) => t === raw) ?? 'scanner';
+    return DESK_TABS.find((t) => t === raw) ?? 'liquidations';
   } catch {
-    return 'scanner';
+    return 'liquidations';
   }
 }
 
-/** Panneau à onglets : scanner, actualités, calendrier et briefing partagent la même place. */
+/** Panneau à onglets : liquidations, actualités, calendrier et briefing partagent la même place. */
 export function Desk({ panels }: { panels: Record<DeskTab, () => ReactNode> }) {
   const [tab, setTab] = useState<DeskTab>(load);
   // Un onglet déjà ouvert reste monté : recherche, filtre et traduction sont conservés.
@@ -59,7 +59,7 @@ export function Desk({ panels }: { panels: Record<DeskTab, () => ReactNode> }) {
     <div className="rounded-card border border-line bg-panel">
       <div
         role="tablist"
-        aria-label="Scanner, actualités, calendrier et briefing"
+        aria-label="Liquidations, actualités, calendrier et briefing"
         onKeyDown={onKey}
         className="flex overflow-x-auto border-b border-line px-1 sm:px-2"
       >

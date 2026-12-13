@@ -200,7 +200,6 @@ Limites connues :
 - Carte Dérivés, « Prix et Open Interest » : variations en %, relevés associés à la même heure sur la même plateforme, couverture affichée. Binance, Bybit et OKX seulement ; pour Hyperliquid et Bitget, une autre plateforme est proposée avec un avertissement.
 - **Erreur corrigée** : l'Open Interest de Bybit était affiché en double, car Bybit compte les deux côtés de chaque contrat.
 - Vérifié dans Chrome avec les cinq plateformes réelles, à 390, 1440 et 1920 px. Non testé : iPhone réel, lecteur d'écran, relais depuis Cloudflare, plage en cours affichée un jour de semaine (testée seulement par les calculs).
-- Reste du lot 2 : liquidations, si une source gratuite et honnête sur sa couverture existe.
 
 ## Refonte visuelle
 
@@ -214,6 +213,14 @@ Limites connues :
 - Hauteur de page : 3 682 à 2 197 px sur PC (1440), 7 696 à 4 220 px sur mobile (390).
 - **Erreur corrigée** : en développement, ouvrir « Disposition » avec un indicateur actif vidait toute la page.
 - Vérifié dans Chrome, données réelles : 360, 390, 768, 1024, 1440 et 1920 px sans débordement, menus et onglets au clavier, dessins à la souris et au clavier, zones, dérivés sur cinq plateformes, indicateurs, actualités, briefing. Non testé : iPhone réel et Safari, lecteur d'écran.
+
+## Liquidations à la place du scanner
+
+- Demande de l'utilisateur : l'onglet « Scanner » est retiré, remplacé par « Liquidations » : longs, shorts et total sur 1 h, 12 h et 24 h glissantes, pour BTC, ETH, SOL, HYPE et leur somme, en USDT. Relevé chaque minute.
+- Le calcul de tendance (`packages/core/src/scanner.ts`) reste : le briefing l'utilise.
+- Sources : OKX et Gate, sans clé. **Montants minimums**, écrit dans l'interface : les autres plateformes ne sont pas comprises et l'API d'OKX omet parfois des ordres pendant les rafales (voir `SOURCES.md`).
+- Une plateforme sans réponse est nommée ; sans aucune donnée, un tiret est affiché et jamais zéro.
+- Vérifié dans Chrome avec les données réelles de 360 à 1920 px, ainsi que Gate coupé et les deux plateformes coupées. Premier chargement : une dizaine de secondes. Non testé : iPhone réel, journée de très forte volatilité.
 
 ## Prochaine action
 

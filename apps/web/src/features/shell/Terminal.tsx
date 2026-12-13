@@ -15,7 +15,7 @@ import { SessionsCard } from '../sessions/SessionsCard.tsx';
 import { MarketsCard } from '../markets/MarketsCard.tsx';
 import { NewsCard } from '../news/NewsCard.tsx';
 import { useDailyMarkets, useLiveMarkets } from '../markets/useMarkets.ts';
-import { ScannerCard } from '../scanner/ScannerCard.tsx';
+import { LiquidationsCard } from '../liquidations/LiquidationsCard.tsx';
 import { Desk } from './Desk.tsx';
 import { QuoteBand } from './QuoteBand.tsx';
 
@@ -63,7 +63,7 @@ export function Terminal(props: TerminalProps) {
       desk: () => (
         <Desk
           panels={{
-            scanner: () => <ScannerCard />,
+            liquidations: () => <LiquidationsCard now={now} />,
             news: () => <NewsCard now={now} />,
             calendar: () => <CalendarCard now={now} macro={macro} figures={daily.data?.figures} />,
             briefing: () => <BriefingCard now={now} briefing={briefing} />,

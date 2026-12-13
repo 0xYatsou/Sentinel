@@ -1,6 +1,7 @@
 import { APP_NAME, APP_TAGLINE } from '@sentinel/core';
 import { RadarMark } from '../../ui/RadarMark.tsx';
-import { useNow } from './useNow.ts';
+import { FEED_LABEL, FEED_TONE } from '../market/feedLabel.ts';
+import type { FeedState } from '../market/useHyperliquidMarket.ts';
 import { useOnline } from './useOnline.ts';
 import { useServiceHealth, type ServiceState } from './useServiceHealth.ts';
 
@@ -39,8 +40,17 @@ function Dot({ tone }: { tone: 'ok' | 'warn' | 'down' | 'idle' }) {
   return <span aria-hidden="true" className={`inline-block size-1.5 rounded-full ${color}`} />;
 }
 
-export function Header({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
-  const now = useNow();
+export function Header({
+  tab,
+  onTab,
+  now,
+  feed,
+}: {
+  tab: Tab;
+  onTab: (t: Tab) => void;
+  now: Date;
+  feed: FeedState;
+}) {
   const online = useOnline();
   const service = useServiceHealth();
   const serviceTone = service === 'online' ? 'ok' : service === 'offline' ? 'down' : 'idle';
@@ -80,8 +90,8 @@ export function Header({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
               <Dot tone="warn" /> Hors ligne : données figées
             </span>
           )}
-          <span className="flex items-center gap-1.5" title="Flux de marché">
-            <Dot tone="idle" /> Flux marchés : non connectés
+          <span className="flex items-center gap-1.5" title="Flux Hyperliquid">
+            <Dot tone={FEED_TONE[feed]} /> Hyperliquid : {FEED_LABEL[feed]}
           </span>
           <span className="flex items-center gap-1.5">
             <Dot tone={serviceTone} /> {SERVICE_LABEL[service]}

@@ -16,6 +16,18 @@ export function About() {
         <ul className="mt-4 space-y-1.5 text-sm text-muted">
           <li>{APP_FULL_NAME} : application personnelle de surveillance des marchés.</li>
           <li>Données publiques uniquement. Aucun ordre, aucun wallet, aucune clé de trading.</li>
+          <li>
+            Graphiques :{' '}
+            <a
+              className="text-mint underline"
+              href="https://www.tradingview.com/lightweight-charts/"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              TradingView Lightweight Charts™
+            </a>{' '}
+            (licence Apache 2.0).
+          </li>
           <li>Ceci n'est pas un conseil en investissement.</li>
         </ul>
       </Card>

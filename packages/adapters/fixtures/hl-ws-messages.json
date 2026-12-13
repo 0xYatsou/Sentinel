@@ -1,0 +1,42 @@
+[
+  {
+    "channel": "subscriptionResponse",
+    "data": {
+      "method": "subscribe",
+      "subscription": { "type": "candle", "interval": "1m", "coin": "BTC" }
+    }
+  },
+  {
+    "channel": "activeAssetCtx",
+    "data": {
+      "coin": "BTC",
+      "ctx": {
+        "funding": "-0.0000209387",
+        "openInterest": "44909.8460800001",
+        "prevDayPx": "48000.0",
+        "dayNtlVlm": "1899005663.6611690521",
+        "premium": "-0.0006677657",
+        "oraclePx": "47921.0",
+        "markPx": "47889.0",
+        "midPx": "47888.5",
+        "impactPxs": ["47888.0", "47889.0"],
+        "dayBaseVlm": "39596.41419"
+      }
+    }
+  },
+  {
+    "channel": "candle",
+    "data": {
+      "t": 1797170940000,
+      "T": 1797170999999,
+      "s": "BTC",
+      "i": "1m",
+      "o": "47876.0",
+      "c": "47888.0",
+      "h": "47895.0",
+      "l": "47872.0",
+      "v": "4.26708",
+      "n": 147
+    }
+  }
+]

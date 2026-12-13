@@ -46,12 +46,13 @@ npm run check       # les quatre à la suite
 
 ## Organisation
 
-| Dossier         | Rôle                                                                                      |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| `apps/web`      | Interface React + TypeScript + Tailwind (future PWA)                                      |
-| `apps/worker`   | Cloudflare Worker (Hono) : API privée, proxy des sources, surveillance planifiée          |
-| `packages/core` | Moteur métier partagé : EMA, croisements, identité, et bientôt sessions, règles, briefing |
-| `docs/`         | Architecture et décisions                                                                 |
+| Dossier             | Rôle                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `apps/web`          | Interface React + TypeScript + Tailwind (future PWA)                                      |
+| `apps/worker`       | Cloudflare Worker (Hono) : API privée, proxy des sources, surveillance planifiée          |
+| `packages/adapters` | Adaptateurs d'exchanges (Hyperliquid) : REST, WebSocket, schémas Zod                      |
+| `packages/core`     | Moteur métier partagé : EMA, croisements, identité, et bientôt sessions, règles, briefing |
+| `docs/`             | Architecture et décisions                                                                 |
 
 Suivi d'avancement : [PROGRESSION.md](PROGRESSION.md). Sources de données testées : [SOURCES.md](SOURCES.md).
 

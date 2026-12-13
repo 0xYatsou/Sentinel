@@ -14,4 +14,5 @@ export * from './macro.ts';
 export * from './markets.ts';
 export * from './history.ts';
 export * from './news.ts';
+export * from './briefing.ts';
 export * from './funding.ts';

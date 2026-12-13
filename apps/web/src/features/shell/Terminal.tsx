@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ExchangeId, MarketKind, Interval } from '@sentinel/core';
+import { BriefingCard } from '../briefing/BriefingCard.tsx';
+import { useBriefing } from '../briefing/useBriefing.ts';
 import { ChartCard } from '../chart/ChartCard.tsx';
 import { CardFrame } from '../layout/CardFrame.tsx';
 import { CARD_TITLES, type CardId, type CardLayout } from '../layout/layout.ts';
@@ -33,6 +35,8 @@ interface TerminalProps {
 export function Terminal(props: TerminalProps) {
   const { now, market, layout, editing } = props;
   const daily = useDailyMarkets();
+  // Ici et non dans la carte : le briefing est produit même si la carte est masquée.
+  const briefing = useBriefing(now);
 
   const render = (c: CardLayout): ReactNode => {
     const cards: Record<CardId, () => ReactNode> = {
@@ -50,6 +54,7 @@ export function Terminal(props: TerminalProps) {
           onInterval={props.onInterval}
         />
       ),
+      briefing: () => <BriefingCard now={now} briefing={briefing} />,
       scanner: () => <ScannerCard />,
       markets: () => <MarketsCard now={now} daily={daily} />,
       news: () => <NewsCard now={now} />,

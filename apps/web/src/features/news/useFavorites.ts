@@ -1,15 +1,13 @@
 import { useCallback, useState } from 'react';
-import { z } from 'zod';
-import { newsSchema } from '@sentinel/adapters/news';
+import { savedNewsSchema } from '@sentinel/adapters/news';
 import type { NewsGroup } from '@sentinel/core';
 
 const KEY = 'sentinel.news.favorites.v1';
 const MAX = 200;
-const schema = z.array(newsSchema.shape.items.element);
 
 function load(): NewsGroup[] {
   try {
-    const r = schema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? '[]'));
+    const r = savedNewsSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? '[]'));
     return r.success ? r.data : [];
   } catch {
     return [];

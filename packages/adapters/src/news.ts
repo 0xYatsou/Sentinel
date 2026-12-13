@@ -198,4 +198,6 @@ export const newsSchema = z.object({
   ),
   failed: z.array(z.string()),
 });
+/** Publications gardées en favoris sur l’appareil. */
+export const savedNewsSchema = newsSchema.shape.items;
 export type News = z.infer<typeof newsSchema>;

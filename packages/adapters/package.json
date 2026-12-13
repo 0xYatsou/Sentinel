@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./macro": "./src/macro.ts",
     "./markets": "./src/markets.ts",
-    "./news": "./src/news.ts"
+    "./news": "./src/news.ts",
+    "./briefing": "./src/briefing.ts"
   },
   "scripts": {
     "test": "vitest run"

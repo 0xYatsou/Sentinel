@@ -183,6 +183,15 @@ Limites connues :
 - Traduction par le modèle intégré à Chrome sur ordinateur, sans envoi de texte ; titre original toujours visible. Testée avec le vrai modèle. Chrome le télécharge au premier usage : 9 à 12 s dans les essais réussis, mais refus ou attente de plus de 25 s dans d’autres (profils neufs) ; la carte l’indique et permet de réessayer ; traduction automatique parfois maladroite. Absente sur iPhone.
 - Non testé : réponse des sources depuis Cloudflare, temps de calcul du Worker en production.
 
+## Lot 3 : briefing de 9 h 30 à New York
+
+- Carte « Briefing » : évolution depuis la dernière clôture de New York (BTC, ETH, SOL, HYPE), Daily Open, EMA 9/26, funding, Open Interest, ratio long/short, or, pétrole, indices, taux, événements et publications d'institutions. Données manquantes ou anciennes nommées, sources listées.
+- Moteur de phrases fixes dans `packages/core/src/briefing.ts`, sans IA. Mêmes calculs que le graphique et le scanner.
+- Automatique les jours d'ouverture du NYSE, une seule fois par date de séance, même avec deux onglets. Produit plus de 5 min après 9 h 30, il est marqué « Rattrapage » et horodaté ; rien après la clôture ni les jours fériés.
+- Bouton « Générer » à tout moment : archivé à part, il ne remplace pas le briefing automatique. Archive de 60 briefings sur l'appareil (`sentinel.briefings.v1`).
+- **Limite** : tant que SENTINEL n'est pas déployé, c'est le navigateur qui le produit ; la page doit être ouverte pendant la séance et chaque appareil a sa propre archive. Open Interest et or sont comparés au briefing automatique précédent, donc sans variation la première fois.
+- Vérifié dans Chrome avec les données réelles à 390, 1440 et 1920 px ; ouverture, rattrapage, double page, clôture et jour férié vérifiés avec une horloge simulée. Non testé : une vraie ouverture (première le 14/12/2026), iPhone, lecteur d'écran, Telegram (non configuré, aucun envoi codé).
+
 ## Prochaine action
 
-Suite du lot 3 : briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.
+Finir le lot 2 : hauts et bas par session et Killzones configurables, historique du funding, comparaison prix / Open Interest. Ensuite, lot 4 (centre d'alertes), avec l'envoi du briefing sur Telegram après accord de l'utilisateur.

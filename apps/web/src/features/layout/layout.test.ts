@@ -14,6 +14,7 @@ describe('disposition des cartes', () => {
     });
     expect(l.cards[0]).toEqual({ id: 'chart', zone: 'main', hidden: false, size: 3 });
     expect(l.cards.map((c) => c.id).sort()).toEqual([
+      'briefing',
       'chart',
       'derivatives',
       'event',
@@ -29,7 +30,15 @@ describe('disposition des cartes', () => {
     const hidden = update(DEFAULT_LAYOUT, 'derivatives', { hidden: true });
     const l = move(hidden, 'longshort', -1);
     const main = l.cards.filter((c) => c.zone === 'main').map((c) => c.id);
-    expect(main).toEqual(['chart', 'scanner', 'markets', 'longshort', 'derivatives', 'news']);
+    expect(main).toEqual([
+      'chart',
+      'briefing',
+      'scanner',
+      'markets',
+      'longshort',
+      'derivatives',
+      'news',
+    ]);
   });
 
   it('ne déplace pas au-delà des bords', () => {

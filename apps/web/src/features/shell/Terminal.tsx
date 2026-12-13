@@ -9,6 +9,7 @@ import { DerivativesCard } from '../market/DerivativesCard.tsx';
 import { LongShortCard } from '../market/LongShortCard.tsx';
 import type { MarketState } from '../market/useMarket.ts';
 import { NyseCard } from '../sessions/NyseCard.tsx';
+import { ScannerCard } from '../scanner/ScannerCard.tsx';
 
 interface TerminalProps {
   now: number;
@@ -49,6 +50,7 @@ export function Terminal(props: TerminalProps) {
           onInterval={props.onInterval}
         />
       ),
+      scanner: () => <ScannerCard source={market.source} />,
       derivatives: () => <DerivativesCard market={market} now={now} />,
       longshort: () => (
         <LongShortCard

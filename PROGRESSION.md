@@ -71,6 +71,13 @@ Limites connues :
 - `npm audit` signale 4 vulnérabilités modérées dans `glob`/`minimatch`, dépendances de `workbox-build` utilisées seulement pendant le build (aucun impact dans l'application).
 - Installation PWA sur iPhone possible seulement après la mise en ligne HTTPS (étape 7).
 
+## Étape 4 : scanner EMA 9/26 multi-unités de temps (terminée)
+
+- Moteur pur dans `packages/core/src/scanner.ts` : état haussier/baissier de l'EMA 9 face à l'EMA 26 et ancienneté du dernier croisement, calculés sur bougies clôturées seulement (préchauffe de 260 bougies). Tests unitaires dédiés.
+- Carte « Scanner » : lignes = actifs de la source choisie, colonnes = 5 min, 15 min, 1 h, 4 h, 1 j, plus une colonne Alignement. Les croisements de moins de 3 bougies sont mis en avant ; l'infobulle donne l'heure du croisement.
+- Rafraîchissement toutes les 5 minutes, 4 requêtes en parallèle au plus, données réelles uniquement.
+- Vérifié dans le navigateur avec Hyperliquid en direct (390 px et 1440 px, aucun débordement, aucune erreur). `npm run check` passe (63 tests).
+
 ## Prochaine action
 
-Étape 4 : sélecteurs complets (spot), reconnexion et rattrapage éprouvés, scanner multi-unités de temps (sens et ancienneté du dernier croisement EMA 9/26), puis Bybit, OKX et Bitget.
+Étape 5 : adaptateurs Bybit, OKX et Bitget (à valider depuis le PC de l'utilisateur à cause des restrictions géographiques), marchés spot, puis indicateurs EMA 50/200, VWAP et RSI.

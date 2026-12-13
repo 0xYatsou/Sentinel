@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  EMA_WARMUP_BARS,
+  CHART_HISTORY_BARS,
   mergeCandle,
   mergeCandles,
   type Candle,
@@ -24,7 +24,6 @@ export interface MarketState {
 }
 
 /** Bougies affichées après le préchauffage des EMA. */
-const DISPLAY_BARS = 500;
 /** Au-delà de ce silence, le flux est déclaré périmé. */
 const STALE_AFTER_MS = 90_000;
 
@@ -100,7 +99,7 @@ export function useMarket(source: MarketSource, coin: string, interval: Interval
     (async () => {
       try {
         const [candles, snapshot, realized] = await Promise.all([
-          source.fetchCandles(coin, interval, EMA_WARMUP_BARS + DISPLAY_BARS, { signal }),
+          source.fetchCandles(coin, interval, CHART_HISTORY_BARS, { signal }),
           source.fetchSnapshot(coin, { signal }),
           source.fetchRealizedFunding(coin, { signal }).catch(() => null),
         ]);

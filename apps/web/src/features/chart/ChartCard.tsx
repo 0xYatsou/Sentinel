@@ -7,11 +7,25 @@ import { FEED_LABEL } from '../market/feedLabel.ts';
 import { EXCHANGE_LABEL, EXCHANGE_ORDER } from '../market/sources.ts';
 import type { MarketState } from '../market/useMarket.ts';
 import { PriceChart } from './PriceChart.tsx';
+import {
+  INDICATORS,
+  INDICATOR_COLOR,
+  INDICATOR_LABEL,
+  useIndicators,
+  type IndicatorSet,
+} from './useIndicators.ts';
 
 const HEIGHTS: Record<number, string> = {
   1: 'h-[300px] md:h-[340px]',
   2: 'h-[360px] md:h-[460px]',
   3: 'h-[420px] md:h-[640px]',
+};
+
+/** Plus de hauteur quand RSI ou Stoch RSI ajoutent des panneaux. */
+const HEIGHTS_WITH_PANES: Record<number, string> = {
+  1: 'h-[420px] md:h-[460px]',
+  2: 'h-[520px] md:h-[600px]',
+  3: 'h-[580px] md:h-[760px]',
 };
 
 export function ChartCard({
@@ -32,6 +46,10 @@ export function ChartCard({
   onInterval: (i: Interval) => void;
 }) {
   const { candles, interval, coin, source } = market;
+  const indicators = useIndicators();
+  // Le VWAP est ancré sur la journée UTC : sans objet en bougies journalières.
+  const vwapAvailable = interval !== '1d';
+  const shown: IndicatorSet = { ...indicators.set, vwap: indicators.set.vwap && vwapAvailable };
   const lastClosed = closedCandles(candles, now).at(-1);
   const current = candles.at(-1);
   const closesIn = current && current.closeTime >= now ? current.closeTime + 1 - now : null;
@@ -86,7 +104,37 @@ export function ChartCard({
           <span className="text-warn">EMA 26</span>
         </span>
       </div>
-      <div className={HEIGHTS[size] ?? HEIGHTS[2]}>
+      <div role="group" aria-label="Indicateurs" className="mb-2 flex flex-wrap gap-1.5">
+        {INDICATORS.map((id) => {
+          const disabled = id === 'vwap' && !vwapAvailable;
+          const active = shown[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active}
+              disabled={disabled}
+              title={disabled ? 'VWAP de séance (00:00 UTC) : sans objet en 1d' : undefined}
+              onClick={() => indicators.toggle(id)}
+              className={`flex min-h-8 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition-colors disabled:opacity-40 ${
+                active
+                  ? 'border-line bg-line/60 text-text'
+                  : 'border-line text-muted hover:text-text'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="inline-block h-0.5 w-3 rounded"
+                style={{ backgroundColor: INDICATOR_COLOR[id] }}
+              />
+              {INDICATOR_LABEL[id]}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        className={(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}
+      >
         {market.feed === 'error' && candles.length === 0 ? (
           <Pending>
             Source {source.label} indisponible : {market.error} Les autres cartes restent actives.
@@ -94,6 +142,7 @@ export function ChartCard({
         ) : (
           <PriceChart
             candles={candles}
+            indicators={shown}
             seriesKey={`${source.exchange}:${coin}:${interval}`}
             warmup={EMA_WARMUP_BARS}
           />
@@ -102,7 +151,8 @@ export function ChartCard({
       <p className="mt-2 text-[11px] text-muted">
         Source : {source.label} · {instrument.symbol} perpétuel · prix du dernier échange en{' '}
         {instrument.quote} · flux {FEED_LABEL[market.feed]} · EMA sur clôtures, préchauffage de{' '}
-        {EMA_WARMUP_BARS} bougies · graphique TradingView Lightweight Charts™
+        {EMA_WARMUP_BARS} bougies (EMA 50/200 affichées après 4 × leur période) · VWAP ancré à 00:00
+        UTC, volume de cette plateforme · RSI de Wilder · graphique TradingView Lightweight Charts™
       </p>
     </Card>
   );

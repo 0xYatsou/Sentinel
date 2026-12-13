@@ -6,12 +6,14 @@ import {
   HistogramSeries,
   LineSeries,
   createChart,
+  LineStyle,
   type IChartApi,
   type ISeriesApi,
   type UTCTimestamp,
 } from 'lightweight-charts';
-import { ema, type Candle } from '@sentinel/core';
+import { ema, emaDisplayFrom, rsi, stochRsi, vwapDaily, type Candle } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
+import { INDICATOR_COLOR, INDICATORS, type IndicatorSet } from './useIndicators.ts';
 
 const COLORS = {
   bg: '#131F21',
@@ -42,8 +44,22 @@ interface Series {
   ema26: ISeriesApi<'Line'>;
 }
 
+/** Séries facultatives, recréées quand la sélection d'indicateurs change. */
+interface Extra {
+  ema50?: ISeriesApi<'Line'>;
+  ema200?: ISeriesApi<'Line'>;
+  vwap?: ISeriesApi<'Line'>;
+  rsi?: ISeriesApi<'Line'>;
+  stochK?: ISeriesApi<'Line'>;
+  stochD?: ISeriesApi<'Line'>;
+}
+
+type Point = number | null | undefined;
+
 interface PriceChartProps {
   candles: readonly Candle[];
+  /** Indicateurs facultatifs affichés (EMA 50/200, VWAP sur le graphique ; RSI et Stoch RSI en panneaux). */
+  indicators: IndicatorSet;
   /** Change à chaque instrument/intervalle : force un rechargement complet. */
   seriesKey: string;
   /** Nombre de bougies de préchauffage à ne pas afficher. */
@@ -55,12 +71,14 @@ interface PriceChartProps {
  * Le logo d'attribution TradingView reste affiché (licence Apache 2.0).
  * Heures affichées dans le fuseau local du navigateur.
  */
-export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
+export function PriceChart({ candles, indicators, seriesKey, warmup }: PriceChartProps) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<Series | null>(null);
   const loadedKey = useRef<string | null>(null);
   const loadedLen = useRef(0);
+  const extra = useRef<Extra>({});
+  const indicatorsKey = INDICATORS.filter((id) => indicators[id]).join(',');
 
   useEffect(() => {
     const el = container.current;
@@ -72,6 +90,7 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
         textColor: COLORS.text,
         fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
         attributionLogo: true,
+        panes: { separatorColor: COLORS.line, separatorHoverColor: COLORS.grid },
       },
       grid: { vertLines: { color: COLORS.grid }, horzLines: { color: COLORS.grid } },
       rightPriceScale: { borderColor: COLORS.line },
@@ -85,12 +104,14 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
       localization: {
         locale: 'fr-FR',
         timeFormatter: (t: UTCTimestamp) => full.format(Number(t) * 1000),
-        priceFormatter: formatPrice,
       },
       crosshair: { mode: CrosshairMode.Normal },
     });
+    // Format de prix par série : les oscillateurs (0 à 100) ont le leur.
+    const price = { type: 'custom' as const, minMove: 1e-8, formatter: formatPrice };
     const s: Series = {
       candles: c.addSeries(CandlestickSeries, {
+        priceFormat: price,
         upColor: COLORS.up,
         downColor: COLORS.down,
         borderVisible: false,
@@ -107,6 +128,7 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
         color: COLORS.ema9,
         lineWidth: 1,
         title: 'EMA 9',
+        priceFormat: price,
         priceLineVisible: false,
         crosshairMarkerVisible: false,
       }),
@@ -114,6 +136,7 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
         color: COLORS.ema26,
         lineWidth: 1,
         title: 'EMA 26',
+        priceFormat: price,
         priceLineVisible: false,
         crosshairMarkerVisible: false,
       }),
@@ -130,6 +153,65 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
   }, []);
 
   useEffect(() => {
+    const c = chart.current;
+    if (!c) return;
+    const on = new Set(indicatorsKey ? indicatorsKey.split(',') : []);
+    for (const old of Object.values(extra.current)) c.removeSeries(old);
+    while (c.panes().length > 1) c.removePane(c.panes().length - 1);
+    const price = { type: 'custom' as const, minMove: 1e-8, formatter: formatPrice };
+    const oscillator = {
+      type: 'custom' as const,
+      minMove: 0.1,
+      formatter: (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }),
+    };
+    const line = (color: string, title: string, pane = 0) =>
+      c.addSeries(
+        LineSeries,
+        {
+          color,
+          lineWidth: 1,
+          title,
+          priceLineVisible: false,
+          crosshairMarkerVisible: false,
+          priceFormat: pane > 0 ? oscillator : price,
+        },
+        pane,
+      );
+    const level = (target: ISeriesApi<'Line'>, price: number) =>
+      target.createPriceLine({
+        price,
+        color: COLORS.line,
+        lineWidth: 1,
+        lineStyle: LineStyle.Dashed,
+        axisLabelVisible: false,
+        title: '',
+      });
+    const next: Extra = {};
+    if (on.has('ema50')) next.ema50 = line(INDICATOR_COLOR.ema50, 'EMA 50');
+    if (on.has('ema200')) next.ema200 = line(INDICATOR_COLOR.ema200, 'EMA 200');
+    if (on.has('vwap')) next.vwap = line(INDICATOR_COLOR.vwap, 'VWAP');
+    let pane = 1;
+    if (on.has('rsi')) {
+      next.rsi = line(INDICATOR_COLOR.rsi, 'RSI 14', pane++);
+      level(next.rsi, 70);
+      level(next.rsi, 30);
+    }
+    if (on.has('stochRsi')) {
+      next.stochK = line(INDICATOR_COLOR.stochRsi, '%K', pane);
+      next.stochD = line(COLORS.ema26, '%D', pane);
+      level(next.stochK, 80);
+      level(next.stochK, 20);
+      pane++;
+    }
+    const panes = c.panes();
+    panes[0]?.setStretchFactor(pane > 1 ? 3 : 1);
+    for (let i = 1; i < panes.length; i++) panes[i]?.setStretchFactor(1);
+    extra.current = next;
+    // Rechargement complet des données, sans réinitialiser le zoom de l'utilisateur.
+    if (loadedKey.current) loadedKey.current = `${loadedKey.current.split('|')[0] ?? ''}|~`;
+  }, [indicatorsKey]);
+
+  useEffect(() => {
     const s = series.current;
     if (!s) return;
     if (candles.length === 0) {
@@ -137,6 +219,7 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
       s.volume.setData([]);
       s.ema9.setData([]);
       s.ema26.setData([]);
+      for (const x of Object.values(extra.current)) x.setData([]);
       loadedKey.current = null;
       loadedLen.current = 0;
       return;
@@ -144,6 +227,19 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
     const closes = candles.map((c) => c.close);
     const e9 = ema(closes, 9);
     const e26 = ema(closes, 26);
+    const x = extra.current;
+    const cut = (values: Point[], from: number) => values.map((v, i) => (i < from ? null : v));
+    const lines: [ISeriesApi<'Line'> | undefined, Point[]][] = [
+      [x.ema50, x.ema50 ? cut(ema(closes, 50), emaDisplayFrom(50)) : []],
+      [x.ema200, x.ema200 ? cut(ema(closes, 200), emaDisplayFrom(200)) : []],
+      [x.vwap, x.vwap ? vwapDaily(candles) : []],
+      [x.rsi, x.rsi ? rsi(closes, 14) : []],
+    ];
+    if (x.stochK && x.stochD) {
+      const st = stochRsi(closes);
+      lines.push([x.stochK, st.k], [x.stochD, st.d]);
+    }
+    const fullKey = `${seriesKey}|${indicatorsKey}`;
     const start = Math.min(warmup, Math.max(0, candles.length - 50));
 
     const bar = (i: number) => {
@@ -167,7 +263,7 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
     };
 
     const incremental =
-      loadedKey.current === seriesKey &&
+      loadedKey.current === fullKey &&
       (candles.length === loadedLen.current || candles.length === loadedLen.current + 1);
 
     if (incremental) {
@@ -177,6 +273,10 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
         s.volume.update(b.volume);
         if (b.e9 != null) s.ema9.update({ time: b.candle.time, value: b.e9 });
         if (b.e26 != null) s.ema26.update({ time: b.candle.time, value: b.e26 });
+        for (const [target, values] of lines) {
+          const v = values[i];
+          if (target && v != null) target.update({ time: b.candle.time, value: v });
+        }
       }
     } else {
       const bars = Array.from({ length: candles.length - start }, (_, k) => bar(start + k));
@@ -188,7 +288,15 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
       s.ema26.setData(
         bars.flatMap((b) => (b.e26 == null ? [] : [{ time: b.candle.time, value: b.e26 }])),
       );
-      if (loadedKey.current !== seriesKey) {
+      for (const [target, values] of lines) {
+        target?.setData(
+          bars.flatMap((b, k) => {
+            const v = values[start + k];
+            return v == null ? [] : [{ time: b.candle.time, value: v }];
+          }),
+        );
+      }
+      if (loadedKey.current?.split('|')[0] !== seriesKey) {
         const visible = (container.current?.clientWidth ?? 1000) < 600 ? 60 : 120;
         chart.current?.timeScale().setVisibleLogicalRange({
           from: Math.max(0, bars.length - visible),
@@ -196,9 +304,9 @@ export function PriceChart({ candles, seriesKey, warmup }: PriceChartProps) {
         });
       }
     }
-    loadedKey.current = seriesKey;
+    loadedKey.current = fullKey;
     loadedLen.current = candles.length;
-  }, [candles, seriesKey, warmup]);
+  }, [candles, seriesKey, warmup, indicatorsKey]);
 
   return <div ref={container} className="h-full min-h-[320px] w-full" />;
 }

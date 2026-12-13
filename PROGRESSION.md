@@ -98,6 +98,14 @@ Limites connues :
 - Worker (bonnes pratiques Cloudflare) : date de compatibilité au 13/12/2026, traces activées, relais OKX transmis en flux sans tampon, journaux d'erreur en JSON structuré.
 - Sécurité : aucune injection HTML, liens externes en `noopener`, aucun secret suivi par Git, `npm audit --omit=dev` sans vulnérabilité. Le relais OKX n'accepte que 3 statistiques et des paramètres validés.
 
+## Indicateurs EMA 50/200, VWAP, RSI, Stoch RSI
+
+- Calculs purs dans `packages/core/src/indicators.ts`, testés : RSI de Wilder (vérifié sur la série de référence publiée par StockCharts, écart < 0,1 point dû à leurs arrondis), SMA, Stoch RSI (14, 14, 3, 3), VWAP de séance.
+- Conventions : VWAP ancré chaque jour à 00:00 UTC, prix typique (H + B + C) / 3, volume de la plateforme affichée (ce n'est pas un VWAP global) ; désactivé en 1d. EMA 50 et 200 affichées seulement après 4 × leur période (écart résiduel dû à la graine < 0,25 %).
+- Le graphique charge désormais 1 000 bougies (préchauffage de l'EMA 200). OKX : 4 requêtes paginées.
+- Boutons d'activation au-dessus du graphique, choix mémorisé (`sentinel.indicators.v1`). RSI et Stoch RSI dans des panneaux séparés avec niveaux 70/30 et 80/20 ; le graphique s'agrandit quand un panneau est ouvert.
+- Vérifié à 390 et 1440 px : aucun débordement, aucune erreur.
+
 ## Prochaine action
 
-Marchés spot, puis indicateurs EMA 50/200, VWAP et RSI.
+Marchés spot (sélecteur spot / perpétuel), puis superpositions (Daily/Weekly/Monthly Open, hauts et bas précédents).

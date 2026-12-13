@@ -2,6 +2,7 @@ export * from './brand.ts';
 export * from './market.ts';
 export * from './candles.ts';
 export * from './ema.ts';
+export * from './indicators.ts';
 export * from './crossover.ts';
 export * from './scanner.ts';
 export * from './tz.ts';

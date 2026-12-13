@@ -50,7 +50,7 @@ export function Terminal(props: TerminalProps) {
           onInterval={props.onInterval}
         />
       ),
-      scanner: () => <ScannerCard source={market.source} />,
+      scanner: () => <ScannerCard />,
       derivatives: () => <DerivativesCard market={market} now={now} />,
       longshort: () => (
         <LongShortCard

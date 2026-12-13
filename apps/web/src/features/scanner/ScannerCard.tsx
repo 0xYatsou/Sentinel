@@ -1,5 +1,5 @@
 import { alignment, type TrendCell } from '@sentinel/core';
-import type { MarketSource } from '@sentinel/adapters';
+import { hyperliquidSource } from '@sentinel/adapters';
 import { Card } from '../../ui/Card.tsx';
 import { formatDateTime, formatTime } from '../market/format.ts';
 import { SCAN_INTERVALS, useScanner, type ScanKey } from './useScanner.ts';
@@ -43,8 +43,12 @@ function Cell({ cell, error }: { cell: TrendCell | undefined; error: string | un
   );
 }
 
-/** Scanner EMA 9/26 : sens actuel et ancienneté du dernier croisement, par actif et unité de temps. */
-export function ScannerCard({ source }: { source: MarketSource }) {
+/**
+ * Scanner EMA 9/26 : sens actuel et ancienneté du dernier croisement, par actif et unité de temps.
+ * Toujours sur Hyperliquid, indépendamment de la source du graphique (choix de l'utilisateur).
+ */
+export function ScannerCard() {
+  const source = hyperliquidSource;
   const scan = useScanner(source);
   return (
     <Card

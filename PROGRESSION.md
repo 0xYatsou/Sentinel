@@ -74,7 +74,7 @@ Limites connues :
 ## Étape 4 : scanner EMA 9/26 multi-unités de temps (terminée)
 
 - Moteur pur dans `packages/core/src/scanner.ts` : état haussier/baissier de l'EMA 9 face à l'EMA 26 et ancienneté du dernier croisement, calculés sur bougies clôturées seulement (préchauffe de 260 bougies). Tests unitaires dédiés.
-- Carte « Scanner » : lignes = actifs de la source choisie, colonnes = 5 min, 15 min, 1 h, 4 h, 1 j, plus une colonne Alignement. Les croisements de moins de 3 bougies sont mis en avant ; l'infobulle donne l'heure du croisement.
+- Carte « Scanner » (toujours sur Hyperliquid, quelle que soit la source du graphique) : lignes = actifs Hyperliquid, colonnes = 5 min, 15 min, 1 h, 4 h, 1 j, plus une colonne Alignement. Les croisements de moins de 3 bougies sont mis en avant ; l'infobulle donne l'heure du croisement.
 - Rafraîchissement toutes les 5 minutes, 4 requêtes en parallèle au plus, données réelles uniquement.
 - Vérifié dans le navigateur avec Hyperliquid en direct (390 px et 1440 px, aucun débordement, aucune erreur). `npm run check` passe (63 tests).
 

@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+/* Direction visuelle SENTINEL (cahier des charges). */
+@theme {
+  --color-bg: #0b1618;
+  --color-panel: #131f21;
+  --color-line: #253436;
+  --color-text: #f1f5f5;
+  --color-muted: #94a3a6;
+  --color-mint: #50d2c1;
+  --color-down: #f06b78;
+  --color-warn: #f5a524;
+  --radius-card: 10px;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    /* Courbes topographiques à peine visibles dans les marges. */
+    background-image: url('/topo.svg');
+    background-repeat: no-repeat;
+    background-position: right -220px top -120px;
+    background-size: 900px auto;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-mint);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

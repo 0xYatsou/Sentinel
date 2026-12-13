@@ -1,0 +1,64 @@
+# SENTINEL
+
+_Market Intelligence Terminal_
+
+Application web personnelle de surveillance des marchés : sessions, BTC, ETH, HYPE et SOL, événements macro et croisements EMA 9/26. Données publiques uniquement ; aucun ordre, aucun wallet, aucune clé de trading. Budget de fonctionnement : 0 €/mois.
+
+## Prérequis (Windows)
+
+- [Node.js 22 LTS ou plus récent](https://nodejs.org/) (inclut npm)
+- Git pour Windows
+
+Vérifiez dans PowerShell :
+
+```powershell
+node -v
+npm -v
+git --version
+```
+
+## Démarrer en local
+
+```powershell
+git clone https://github.com/0xYatsou/sentinel.git
+cd sentinel
+npm install
+npm run dev
+```
+
+Ouvrez ensuite <http://127.0.0.1:5173>. La commande lance l'interface (Vite, port 5173) et le service local (Worker Cloudflare simulé, port 8787), tous deux limités à la boucle locale. Aucun compte cloud n'est nécessaire. Arrêtez avec `Ctrl+C`.
+
+## Vérifier le projet
+
+```powershell
+npm run typecheck   # typage TypeScript strict
+npm run lint        # ESLint
+npm test            # tests automatisés (Vitest)
+npm run build       # build de l'interface et du Worker (sans déploiement)
+npm run check       # les quatre à la suite
+```
+
+## Organisation
+
+| Dossier         | Rôle                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `apps/web`      | Interface React + TypeScript + Tailwind (future PWA)                                      |
+| `apps/worker`   | Cloudflare Worker (Hono) : API privée, proxy des sources, surveillance planifiée          |
+| `packages/core` | Moteur métier partagé : EMA, croisements, identité, et bientôt sessions, règles, briefing |
+| `docs/`         | Architecture et décisions                                                                 |
+
+Suivi d'avancement : [PROGRESSION.md](PROGRESSION.md). Sources de données testées : [SOURCES.md](SOURCES.md).
+
+## Secrets
+
+Aucun secret n'est nécessaire pour l'instant. Plus tard, copiez `apps/worker/.dev.vars.example` en `apps/worker/.dev.vars` (ignoré par Git) :
+
+```powershell
+Copy-Item apps/worker/.dev.vars.example apps/worker/.dev.vars
+```
+
+Ne collez jamais un jeton dans une conversation, une capture d'écran ou une URL.
+
+## Mentions
+
+Les graphiques utiliseront [TradingView Lightweight Charts™](https://www.tradingview.com/lightweight-charts/) (licence Apache 2.0), avec l'attribution affichée dans l'application. SENTINEL ne fournit aucun conseil en investissement.

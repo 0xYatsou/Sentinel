@@ -1,0 +1,13 @@
+{
+  "name": "@sentinel/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moteur métier partagé par l'interface et le Worker (sans dépendance à React ni à Cloudflare).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}

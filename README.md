@@ -6,7 +6,7 @@ Application web personnelle de surveillance des marchés : sessions, BTC, ETH, H
 
 ## Prérequis (Windows)
 
-- [Node.js 22 LTS ou plus récent](https://nodejs.org/) (inclut npm)
+- [Node.js 24 LTS](https://nodejs.org/) (recommandé) ou Node.js 22.19 et plus. Les versions impaires (23, 25) ne sont pas prises en charge : Wrangler en dépend.
 - Git pour Windows
 
 Vérifiez dans PowerShell :
@@ -15,6 +15,12 @@ Vérifiez dans PowerShell :
 node -v
 npm -v
 git --version
+```
+
+Si `node -v` affiche une version trop ancienne ou impaire (par exemple v23.0.0), installez Node 24 LTS puis rouvrez PowerShell :
+
+```powershell
+winget install OpenJS.NodeJS.LTS
 ```
 
 ## Démarrer en local

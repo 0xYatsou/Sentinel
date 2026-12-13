@@ -30,3 +30,10 @@ Monorepo npm : `apps/web` (React 19, Vite, Tailwind, Lightweight Charts), `apps/
 - Vérifier le rendu dans un navigateur à 390, 1440 et 1920 px, sans débordement horizontal.
 - Mettre à jour `PROGRESSION.md` et `SOURCES.md` à chaque étape. Documenter ce qui n'a pas pu être testé.
 - Environnement : Windows (PowerShell) et iPhone. Node 24 requis.
+
+## Skills à utiliser
+
+- Interface et accessibilité : `frontend-design`, `design:accessibility-review` (avant de livrer un écran).
+- Worker et déploiement : `cloudflare:workers-best-practices`, `cloudflare:wrangler`.
+- Sécurité : `security-review` avant chaque étape qui touche aux secrets, au Worker ou aux alertes.
+- Skills de finance (`equity-research`, `finance`, conseillers) : seulement pour structurer des faits (calendrier d'événements, briefing de 9 h 30). SENTINEL ne donne jamais de conseil d'investissement, de recommandation d'achat ou de vente, ni d'ordre.

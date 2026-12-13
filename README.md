@@ -79,3 +79,14 @@ Ne collez jamais un jeton dans une conversation, une capture d'écran ou une URL
 ## Mentions
 
 Les graphiques utiliseront [TradingView Lightweight Charts™](https://www.tradingview.com/lightweight-charts/) (licence Apache 2.0), avec l'attribution affichée dans l'application. SENTINEL ne fournit aucun conseil en investissement.
+
+## Mettre à jour après une nouvelle étape
+
+Dans le terminal, depuis le dossier du projet :
+
+```powershell
+npm run maj
+npm run dev
+```
+
+`npm run maj` récupère la dernière version depuis GitHub puis installe les dépendances. Il s'arrête sans rien casser si vous avez des modifications locales non enregistrées.

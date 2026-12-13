@@ -6,6 +6,7 @@ export const CARD_IDS = [
   'chart',
   'scanner',
   'markets',
+  'news',
   'derivatives',
   'longshort',
 ] as const;
@@ -31,6 +32,7 @@ export const CARD_TITLES: Record<CardId, string> = {
   chart: 'Graphique',
   scanner: 'Scanner EMA',
   markets: 'Marchés',
+  news: 'Actualités officielles',
   derivatives: 'Dérivés',
   longshort: 'Ratio long/short',
 };
@@ -41,6 +43,7 @@ export const MAX_SIZE: Record<CardId, number> = {
   chart: 3,
   scanner: 2,
   markets: 2,
+  news: 2,
   derivatives: 2,
   longshort: 2,
 };
@@ -53,6 +56,7 @@ export const DEFAULT_LAYOUT: Layout = {
     { id: 'chart', zone: 'main', hidden: false, size: 2 },
     { id: 'scanner', zone: 'main', hidden: false, size: 2 },
     { id: 'markets', zone: 'main', hidden: false, size: 2 },
+    { id: 'news', zone: 'main', hidden: false, size: 2 },
     { id: 'derivatives', zone: 'main', hidden: false, size: 1 },
     { id: 'longshort', zone: 'main', hidden: false, size: 1 },
   ],

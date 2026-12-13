@@ -32,78 +32,18 @@ import {
   type MacroSeriesId,
   type Observation,
 } from '@sentinel/core';
+import { loadJson, type Loaded } from './source.ts';
 
-const TIMEOUT_MS = 10_000;
-/** CoinGecko refuse les requêtes sans client déclaré. Nom générique, sans donnée personnelle. */
-const HEADERS = { accept: 'application/json', 'user-agent': 'market-dashboard/1.0' };
-
-/** Après un échec, la source est laissée au repos au lieu d'être sollicitée à chaque page ouverte. */
-const PAUSE_MS = 5 * 60_000;
 /** Requêtes simultanées vers FRED, qui refuse les rafales. */
 const FRED_BATCH = 4;
 
-interface Entry {
-  data: unknown;
-  /** Pas de nouvelle requête avant cet instant. */
-  until: number;
-  ok: boolean;
-}
-/**
- * Dernière réponse valide par source. Données publiques identiques pour tous, jamais liées à une
- * requête ni à la clé. Simple économie d'appels : perdue sans conséquence si l'instance redémarre.
- */
-const memory = new Map<string, Entry>();
-export const clearMarketsMemory = () => memory.clear();
-
-interface Loaded<T> {
-  /** Dernière valeur valide, éventuellement antérieure à une panne ; `null` si aucune. */
-  data: T | null;
-  ok: boolean;
-}
-
-/**
- * Lecture d'une source publique. L'adresse n'est jamais journalisée, car celle de FRED contient
- * la clé : seuls la source et l'état le sont.
- */
-async function load<T>(
-  source: string,
+const load = <T>(
+  name: string,
   url: string,
   ttlSeconds: number,
   parse: (raw: unknown) => T,
   body?: string,
-): Promise<Loaded<T>> {
-  // Une source est toujours lue avec le même analyseur : le type mémorisé est donc le bon.
-  const known = memory.get(source) as (Entry & Loaded<T>) | undefined;
-  if (known && Date.now() < known.until) return { data: known.data, ok: known.ok };
-  let reason = 'injoignable';
-  try {
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      ...(body
-        ? // Une requête POST n'est pas identifiée par son adresse : pas de cache Cloudflare.
-          { method: 'POST', body, headers: { ...HEADERS, 'content-type': 'application/json' } }
-        : {
-            headers: HEADERS,
-            cf: {
-              cacheTtlByStatus: { '200-299': ttlSeconds, '300-599': 0 },
-              cacheEverything: true,
-            },
-          }),
-    });
-    reason = res.ok ? 'réponse invalide' : `réponse ${res.status}`;
-    if (res.ok) {
-      const data = parse(await res.json());
-      memory.set(source, { data, ok: true, until: Date.now() + ttlSeconds * 1000 });
-      return { data, ok: true };
-    }
-  } catch {
-    // Détail volontairement ignoré : le message d'erreur pourrait contenir l'adresse.
-  }
-  console.error(JSON.stringify({ level: 'error', message: 'Source indisponible', source, reason }));
-  const data = known?.data ?? null;
-  memory.set(source, { data, ok: false, until: Date.now() + PAUSE_MS });
-  return { data, ok: false };
-}
+) => loadJson({ name, url, ttlSeconds, ...(body ? { body } : {}) }, parse);
 
 /** Chaque valeur porte son heure : une valeur conservée pendant une panne se voit à sa date. */
 export async function liveMarkets(): Promise<LiveMarkets> {

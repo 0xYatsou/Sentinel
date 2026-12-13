@@ -173,6 +173,16 @@ Limites connues :
 - Dominance BTC : aucun historique gratuit. Relevés réels gardés sur l'appareil (`sentinel.dominance.v1`), un toutes les 15 min au plus, pendant 90 jours ; la courbe commence donc vide.
 - Vérifié dans Chrome avec les données réelles à 390, 1440 et 1920 px. Non testé sur un vrai iPhone ni avec un lecteur d'écran.
 
+## Lot 3 : actualités officielles
+
+- Carte « Actualités officielles » : titres, source, heure et lien original, recherche sans accents, dix thèmes, favoris gardés sur l'appareil. Par défaut, les avis de service des exchanges sont masqués (« Toutes les sources » les affiche).
+- Seize flux lus par le Worker (`/api/news`, mémoire de 10 min) : Fed, BCE, Banque d'Angleterre, SEC, CFTC, BEA, Maison-Blanche, Commission européenne, ONU Info, EIA, Coinbase, Kraken, OKX, Bitget. Titres, dates et liens seulement.
+- Un communiqué commun à plusieurs sources est regroupé ; deux avis proches d'une même source restent séparés.
+- Contenu externe non fiable : texte sans HTML, liens HTTPS du domaine attendu seulement, entrées sans date écartées.
+- **Presse absente par choix** : les conditions de CoinDesk, The Block, Cointelegraph, Decrypt, Al Jazeera et OilPrice interdisent ou restreignent la collecte automatique ; GDELT limite fortement les requêtes et n'a rien renvoyé. Tout le fil étant officiel, la séparation « confirmé / non confirmé » du cahier des charges n'a pas d'objet pour l'instant.
+- Traduction par le modèle intégré à Chrome sur ordinateur, sans envoi de texte ; titre original toujours visible. **Non testée avec le vrai modèle** (téléchargement impossible dans le navigateur de test), seulement avec un traducteur simulé. Absente sur iPhone.
+- Non testé : réponse des sources depuis Cloudflare, temps de calcul du Worker en production.
+
 ## Prochaine action
 
-Suite du lot 3 : actualités, puis briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.
+Suite du lot 3 : briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.

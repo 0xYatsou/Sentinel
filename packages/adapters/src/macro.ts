@@ -31,6 +31,11 @@ export function plainText(raw: string): string {
       const code = Number(n);
       return code <= 0x10ffff ? String.fromCodePoint(code) : '';
     })
+    .replace(/&#x([\da-f]{1,6});/gi, (_, n: string) => {
+      const code = Number.parseInt(n, 16);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&apos;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')

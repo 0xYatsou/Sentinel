@@ -4,6 +4,7 @@ import { APP_FULL_NAME, HISTORY_IDS } from '@sentinel/core';
 import type { Env } from './env.ts';
 import { macroCalendar } from './macro.ts';
 import { dailyMarkets, liveMarkets, marketHistory } from './markets.ts';
+import { news } from './news.ts';
 
 export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
@@ -92,6 +93,13 @@ app.get('/markets/history/:id', async (c) => {
   const history = await marketHistory(id, c.env.FRED_API_KEY, Date.now());
   c.header('cache-control', history.stale ? 'no-store' : 'private, max-age=900');
   return c.json(history);
+});
+
+/** Publications officielles : titres, dates et liens, regroupés et classés. */
+app.get('/news', async (c) => {
+  const feed = await news(Date.now());
+  c.header('cache-control', feed.failed.length > 0 ? 'no-store' : 'public, max-age=300');
+  return c.json(feed);
 });
 
 app.notFound((c) => c.json({ error: 'Ressource introuvable' }, 404));

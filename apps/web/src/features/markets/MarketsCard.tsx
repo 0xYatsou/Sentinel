@@ -12,7 +12,8 @@ import {
 import { recordDominance } from './dominance.ts';
 import { IndicatorDialog, type Selection } from './IndicatorDialog.tsx';
 import { formatChange, type IndicatorId } from './indicators.ts';
-import { useLiveMarkets, type Polled } from './useMarkets.ts';
+import type { Polled } from '../../ui/usePolled.ts';
+import { useLiveMarkets } from './useMarkets.ts';
 
 const SENTIMENT_LABEL: Partial<Record<string, string>> = {
   'Extreme Fear': 'Peur extrême',

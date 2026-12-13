@@ -10,6 +10,7 @@ import { EventCard } from '../macro/EventCard.tsx';
 import type { MarketState } from '../market/useMarket.ts';
 import { SessionsCard } from '../sessions/SessionsCard.tsx';
 import { MarketsCard } from '../markets/MarketsCard.tsx';
+import { NewsCard } from '../news/NewsCard.tsx';
 import { useDailyMarkets } from '../markets/useMarkets.ts';
 import { ScannerCard } from '../scanner/ScannerCard.tsx';
 
@@ -51,6 +52,7 @@ export function Terminal(props: TerminalProps) {
       ),
       scanner: () => <ScannerCard />,
       markets: () => <MarketsCard now={now} daily={daily} />,
+      news: () => <NewsCard now={now} />,
       derivatives: () => <DerivativesCard market={market} now={now} />,
       longshort: () => (
         <LongShortCard

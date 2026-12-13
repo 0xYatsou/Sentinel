@@ -13,4 +13,5 @@ export * from './sessions.ts';
 export * from './macro.ts';
 export * from './markets.ts';
 export * from './history.ts';
+export * from './news.ts';
 export * from './funding.ts';

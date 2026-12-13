@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DailyMarkets, LiveMarkets, MarketHistory } from '@sentinel/adapters/markets';
 import { app } from './app.ts';
 import type { Env } from './env.ts';
-import { clearMarketsMemory } from './markets.ts';
+import { clearSourceMemory } from './source.ts';
 
 const KEY = 'cle-fred-de-test';
 const env: Env = { APP_ENV: 'local', FRED_API_KEY: KEY };
@@ -15,7 +15,7 @@ describe('API /api/markets', () => {
   const log = vi.fn();
   beforeEach(() => {
     log.mockClear();
-    clearMarketsMemory();
+    clearSourceMemory();
     vi.spyOn(console, 'error').mockImplementation(log);
   });
   afterEach(() => {
@@ -62,7 +62,7 @@ describe('API /api/markets', () => {
     await app.request('/api/markets/daily', {}, env);
     expect(ok).toHaveBeenCalledTimes(21);
 
-    clearMarketsMemory();
+    clearSourceMemory();
     const refused = vi.fn(async () => new Response('', { status: 429 }));
     vi.stubGlobal('fetch', refused);
     await app.request('/api/markets/daily', {}, env);

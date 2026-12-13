@@ -84,6 +84,8 @@ interface PriceChartProps {
   levelGroups: LevelGroupSet;
   /** Dessins du marché affiché, outil actif et sélection. */
   drawings: DrawingsApi;
+  /** Devise de cotation, affichée sur les mesures. */
+  quote: string;
   /** Change à chaque instrument/intervalle : force un rechargement complet. */
   seriesKey: string;
   /** Nombre de bougies de préchauffage à ne pas afficher. */
@@ -101,6 +103,7 @@ export function PriceChart({
   levels,
   levelGroups,
   drawings,
+  quote,
   seriesKey,
   warmup,
 }: PriceChartProps) {
@@ -387,8 +390,8 @@ export function PriceChart({
 
   useEffect(() => {
     latestDrawings.current = drawings;
-    layer.current?.setState(drawings.list, drawings.selected, drawings.tool !== null);
-  }, [drawings]);
+    layer.current?.setState(drawings.list, drawings.selected, drawings.tool !== null, quote);
+  }, [drawings, quote]);
 
   // Outil, marché ou intervalle changé : le dessin en cours est abandonné.
   useEffect(() => () => pointer.current?.cancel(), [drawings.tool, seriesKey]);

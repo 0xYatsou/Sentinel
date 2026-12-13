@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown, formatRate } from './format.ts';
+import { formatCountdown, formatDuration, formatPrice, formatRate } from './format.ts';
 
 describe('formats', () => {
   it('affiche un petit taux non nul avec assez de précision', () => {
@@ -8,8 +8,23 @@ describe('formats', () => {
     expect(formatRate(0)).toMatch(/^0,0000\s%/);
   });
 
+  it('garde pour un écart la précision du prix de référence', () => {
+    expect(formatPrice(711.288, 46_000)).toBe('711,3');
+    expect(formatPrice(711.288)).toBe('711,288');
+  });
+
   it('formate un compte à rebours', () => {
     expect(formatCountdown(3_723_000)).toBe('01:02:03');
     expect(formatCountdown(90_000_000)).toBe('1 j 01:00:00');
+  });
+});
+
+describe('durées', () => {
+  it('affiche deux unités au plus', () => {
+    expect(formatDuration(0)).toBe('0 min');
+    expect(formatDuration(45 * 60_000)).toBe('45 min');
+    expect(formatDuration(195 * 60_000)).toBe('3 h 15 min');
+    expect(formatDuration(48 * 3_600_000)).toBe('2 j');
+    expect(formatDuration(52 * 3_600_000 + 60_000)).toBe('2 j 4 h');
   });
 });

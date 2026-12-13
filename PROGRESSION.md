@@ -129,6 +129,15 @@ Limites connues :
 - Sauvegarde dans le navigateur (`sentinel.drawings.v1`) par marché (exchange, perpétuel ou spot, actif), commune à tous les intervalles : les prix USDC et USDT ne sont jamais mélangés. Pas encore de synchronisation entre PC et iPhone.
 - Vérifié dans Chrome avec Hyperliquid en direct, souris à 1440 px et tactile émulé à 390 px : création, déplacement, suppression, rechargement, changement d'intervalle et de marché ; aucun débordement à 390, 1440 et 1920 px, aucune erreur console. Non testé sur un iPhone réel (Safari).
 
+## Dessins : Fibonacci, mesure, risque/rendement
+
+- Mêmes gestes et même sauvegarde que les autres dessins ; calculs purs et testés dans `packages/core/src/drawings.ts`, tracé dans `drawingRender.ts`.
+- Fibonacci : retracements 0, 0,236, 0,382, 0,5, 0,618, 0,786 et 1, avec 1 au premier point et 0 au second. Les étiquettes trop serrées sont omises, pas les lignes.
+- Mesure : écart en devise de cotation, en % du prix de départ, en bougies de l'intervalle affiché et en durée.
+- Risque/rendement : entrée puis stop ; long ou short selon la position du stop ; objectif proposé à 2 fois le risque, réglable ensuite. Le stop et l'objectif ne peuvent pas passer du même côté de l'entrée. Rapport R/R brut, hors frais et funding ; simple outil visuel, aucun ordre ni taille de position.
+- Vérifié dans Chrome avec Hyperliquid en direct, à la souris (1440 px) et en tactile émulé (390 px), sans débordement à 390, 1440 et 1920 px ni erreur console. Non testé sur un iPhone réel (Safari).
+- Réalisé sans le cahier des charges `PROMPT-TRADING.md`, absent du dépôt : à comparer avec ses exigences sur les dessins.
+
 ## Prochaine action
 
-Suite des dessins (Fibonacci, mesure, risque/rendement), puis lot 3 : sessions, macro, actualités, briefing (Daily/Weekly/Monthly Open, hauts et bas précédents).
+Lot 3 : sessions, macro, actualités, briefing (Daily/Weekly/Monthly Open, hauts et bas précédents).

@@ -1,8 +1,10 @@
 import {
+  createDrawing,
   isDegenerate,
   moveDrawing,
   type Anchor,
   type Drawing,
+  type DrawingKind,
   type DrawingPart,
   type Point,
 } from '@sentinel/core';
@@ -13,7 +15,7 @@ import type { DrawingsApi } from './useDrawings.ts';
 interface Placing {
   type: 'place';
   id: string;
-  kind: 'trend' | 'rect';
+  kind: Exclude<DrawingKind, 'hline'>;
   a: Anchor;
   from: Point;
   armed: boolean;
@@ -82,7 +84,7 @@ export function attachDrawingPointer(
   /** Dessin en création si le second point était posé ici. */
   const placed = (g: Placing, p: Point): Drawing | null => {
     const b = layer.anchorAt(clamp(p));
-    return b && { id: g.id, kind: g.kind, a: g.a, b };
+    return b && createDrawing(g.id, g.kind, g.a, b);
   };
 
   const onDown = (e: PointerEvent) => {
@@ -109,7 +111,7 @@ export function attachDrawingPointer(
         layer.setDraft({ id, kind: 'hline', price: a.price });
       } else {
         gesture = { type: 'place', id, kind: h.tool, a, from: p, armed: false };
-        layer.setDraft({ id, kind: h.tool, a, b: a });
+        layer.setDraft(createDrawing(id, h.tool, a, a));
       }
       return;
     }
@@ -151,7 +153,10 @@ export function attachDrawingPointer(
     const bar = layer.barAt(q.x);
     if (bar === null) return;
     const delta = { bars: bar - gesture.bar, price: price - gesture.price };
-    gesture.last = moveDrawing(gesture.origin, gesture.part, delta, layer.axis);
+    const next = moveDrawing(gesture.origin, gesture.part, delta, layer.axis);
+    // Position impossible (rectangle plat, stop passé du côté de l'objectif) : on garde la dernière.
+    if (isDegenerate(next)) return;
+    gesture.last = next;
     layer.setDraft(gesture.last);
   };
 
@@ -166,7 +171,7 @@ export function attachDrawingPointer(
     } else if (gesture.type === 'move') {
       const { last, origin } = gesture;
       cancel();
-      if (last !== origin && !isDegenerate(last)) current().save(last);
+      if (last !== origin) current().save(last);
     } else if (gesture.type === 'hline') {
       const price = layer.priceAt(clamp(p).y);
       if (price === null) cancel();

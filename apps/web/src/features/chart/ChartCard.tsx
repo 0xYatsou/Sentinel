@@ -241,6 +241,7 @@ export function ChartCard({
             levels={levels}
             levelGroups={groups.set}
             drawings={drawings}
+            quote={instrument.quote}
             seriesKey={`${marketKey}:${interval}`}
             warmup={EMA_WARMUP_BARS}
           />

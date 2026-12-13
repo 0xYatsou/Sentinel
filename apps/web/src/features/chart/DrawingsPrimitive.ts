@@ -10,7 +10,6 @@ import type {
   Time,
 } from 'lightweight-charts';
 import {
-  handlesOf,
   hitDrawing,
   logicalToTime,
   timeToLogical,
@@ -22,11 +21,7 @@ import {
   type TimeAxis,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
-
-/** Couleur réservée aux dessins : distincte des EMA, des indicateurs et des niveaux. */
-const COLOR = '#F9E04B';
-const FILL = 'rgba(249,224,75,0.10)';
-const DARK = '#0B1618';
+import { DRAWING_COLOR, DRAWING_DARK, renderDrawing } from './drawingRender.ts';
 
 /** Distance de saisie à la souris et au doigt, en pixels. */
 export const HIT_MOUSE = 6;
@@ -41,6 +36,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
   private drawings: readonly Drawing[] = [];
   private selected: string | null = null;
   private placing = false;
+  private quote = '';
   /** Dessin en cours de création ou de déplacement : remplace la version enregistrée. */
   private draft: Drawing | null = null;
   private readonly views: readonly IPrimitivePaneView[] = [
@@ -49,7 +45,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
       renderer: () => ({
         draw: (target) =>
           target.useMediaCoordinateSpace(({ context, mediaSize }) =>
-            this.draw(context, mediaSize.width),
+            this.draw(context, mediaSize.width, mediaSize.height),
           ),
       }),
     },
@@ -67,7 +63,8 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     this.requestUpdate = null;
   }
 
-  setState(drawings: readonly Drawing[], selected: string | null, placing: boolean) {
+  setState(drawings: readonly Drawing[], selected: string | null, placing: boolean, quote: string) {
+    this.quote = quote;
     this.drawings = drawings;
     this.selected = selected;
     this.placing = placing;
@@ -98,8 +95,8 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
         {
           coordinate: () => y,
           text: () => formatPrice(d.price),
-          textColor: () => DARK,
-          backColor: () => COLOR,
+          textColor: () => DRAWING_DARK,
+          backColor: () => DRAWING_COLOR,
         },
       ];
     });
@@ -187,38 +184,18 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     }
     const a = this.toPoint(d.a);
     const b = this.toPoint(d.b);
-    return a && b ? { kind: d.kind, a, b } : null;
+    if (!a || !b) return null;
+    if (d.kind !== 'risk') return { kind: d.kind, a, b };
+    const targetY = this.series?.priceToCoordinate(d.target);
+    return targetY == null ? null : { kind: d.kind, a, b, targetY };
   }
 
-  private draw(ctx: CanvasRenderingContext2D, width: number) {
+  private draw(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    const context = { ctx, width, height, axis: this.axis, quote: this.quote };
     ctx.save();
-    ctx.strokeStyle = COLOR;
     for (const d of this.visible()) {
-      const s = this.project(d);
-      if (!s) continue;
-      const active = d.id === this.selected || d === this.draft;
-      ctx.lineWidth = active ? 2 : 1.25;
-      ctx.beginPath();
-      if (s.kind === 'hline') {
-        ctx.moveTo(0, s.y);
-        ctx.lineTo(width, s.y);
-      } else if (s.kind === 'trend') {
-        ctx.moveTo(s.a.x, s.a.y);
-        ctx.lineTo(s.b.x, s.b.y);
-      } else {
-        ctx.rect(s.a.x, s.a.y, s.b.x - s.a.x, s.b.y - s.a.y);
-        ctx.fillStyle = FILL;
-        ctx.fill();
-      }
-      ctx.stroke();
-      if (!active) continue;
-      ctx.fillStyle = DARK;
-      for (const { at } of handlesOf(s)) {
-        ctx.beginPath();
-        ctx.arc(at.x, at.y, 4.5, 0, 2 * Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      }
+      const shape = this.project(d);
+      if (shape) renderDrawing(context, d, shape, d.id === this.selected || d === this.draft);
     }
     ctx.restore();
   }

@@ -9,17 +9,66 @@ export interface Anchor {
   price: number;
 }
 
+/** Dessins définis par deux points seulement. */
+export type SpanKind = 'trend' | 'rect' | 'fib' | 'measure';
+
 export type Drawing =
-  | { id: string; kind: 'trend' | 'rect'; a: Anchor; b: Anchor }
+  | { id: string; kind: SpanKind; a: Anchor; b: Anchor }
+  /** Risque/rendement : a = entrée, b = stop (et bord droit), target = prix de l'objectif. */
+  | { id: string; kind: 'risk'; a: Anchor; b: Anchor; target: number }
   | { id: string; kind: 'hline'; price: number };
 
 export type DrawingKind = Drawing['kind'];
+
+/** Objectif proposé à la création d'un risque/rendement : deux fois le risque. */
+const DEFAULT_REWARD = 2;
+
+/** Dessin créé par deux points (le second est ignoré pour une ligne horizontale). */
+export function createDrawing(id: string, kind: DrawingKind, a: Anchor, b: Anchor): Drawing {
+  if (kind === 'hline') return { id, kind, price: b.price };
+  if (kind === 'risk') {
+    return { id, kind, a, b, target: a.price + DEFAULT_REWARD * (a.price - b.price) };
+  }
+  return { id, kind, a, b };
+}
+
+/** Retracements de Fibonacci usuels : 1 au premier point, 0 au second. */
+export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1] as const;
+
+export function fibPrice(a: Anchor, b: Anchor, level: number): number {
+  return b.price + (a.price - b.price) * level;
+}
+
+/** Écart entre deux points : prix, proportion du prix de départ, bougies et durée (signés). */
+export function measure(a: Anchor, b: Anchor, axis: TimeAxis) {
+  const from = timeToLogical(axis, a.time);
+  const to = timeToLogical(axis, b.time);
+  const delta = b.price - a.price;
+  return {
+    delta,
+    ratio: a.price > 0 ? delta / a.price : null,
+    bars: from === null || to === null ? 0 : Math.round(to - from),
+    ms: b.time - a.time,
+  };
+}
+
+/** Sens, écarts relatifs à l'entrée et rapport rendement/risque, hors frais et funding. */
+export function riskReward(d: Extract<Drawing, { kind: 'risk' }>) {
+  const entry = d.a.price;
+  const stop = d.b.price;
+  return {
+    side: stop < entry ? ('long' as const) : ('short' as const),
+    stopRatio: (stop - entry) / entry,
+    targetRatio: (d.target - entry) / entry,
+    ratio: Math.abs(d.target - entry) / Math.abs(entry - stop),
+  };
+}
 
 /**
  * Partie saisie d'un dessin : le dessin entier ou une poignée.
  * Pour un rectangle, « ab » est le coin à l'heure de a et au prix de b, « ba » l'inverse.
  */
-export type DrawingPart = 'body' | 'a' | 'b' | 'ab' | 'ba';
+export type DrawingPart = 'body' | 'a' | 'b' | 'ab' | 'ba' | 'target';
 
 /** Heures d'ouverture des bougies affichées (croissantes) et durée d'une bougie. */
 export interface TimeAxis {
@@ -75,8 +124,7 @@ export function moveDrawing(
     return l === null ? t : (logicalToTime(axis, l + delta.bars) ?? t);
   };
   const all = part === 'body';
-  return {
-    ...d,
+  const moved = {
     a: {
       time: all || part === 'a' || part === 'ab' ? shiftTime(d.a.time) : d.a.time,
       price: all || part === 'a' || part === 'ba' ? d.a.price + delta.price : d.a.price,
@@ -86,14 +134,21 @@ export function moveDrawing(
       price: all || part === 'b' || part === 'ab' ? d.b.price + delta.price : d.b.price,
     },
   };
+  if (d.kind !== 'risk') return { ...d, ...moved };
+  return { ...d, ...moved, target: all || part === 'target' ? d.target + delta.price : d.target };
 }
 
-/** Dessin sans étendue (deux points confondus, rectangle plat) : à ne pas enregistrer. */
+/** Dessin sans étendue, ou stop et objectif du même côté de l’entrée : à ne pas enregistrer. */
 export function isDegenerate(d: Drawing): boolean {
   if (d.kind === 'hline') return false;
   const sameTime = d.a.time === d.b.time;
   const samePrice = d.a.price === d.b.price;
-  return d.kind === 'rect' ? sameTime || samePrice : sameTime && samePrice;
+  if (d.kind === 'risk') {
+    const opposite = (d.b.price - d.a.price) * (d.target - d.a.price) < 0;
+    return sameTime || !opposite || Math.min(d.a.price, d.b.price, d.target) <= 0;
+  }
+  if (d.kind === 'rect' || d.kind === 'fib') return sameTime || samePrice;
+  return sameTime && samePrice;
 }
 
 export interface Point {
@@ -103,7 +158,9 @@ export interface Point {
 
 /** Dessin projeté à l'écran, en pixels. */
 export type ScreenShape =
-  { kind: 'trend' | 'rect'; a: Point; b: Point } | { kind: 'hline'; y: number };
+  | { kind: SpanKind; a: Point; b: Point }
+  | { kind: 'risk'; a: Point; b: Point; targetY: number }
+  | { kind: 'hline'; y: number };
 
 export function handlesOf(s: ScreenShape): { part: DrawingPart; at: Point }[] {
   if (s.kind === 'hline') return [];
@@ -111,7 +168,8 @@ export function handlesOf(s: ScreenShape): { part: DrawingPart; at: Point }[] {
     { part: 'a', at: s.a },
     { part: 'b', at: s.b },
   ];
-  if (s.kind === 'trend') return ends;
+  if (s.kind === 'trend' || s.kind === 'fib') return ends;
+  if (s.kind === 'risk') return [...ends, { part: 'target', at: { x: s.b.x, y: s.targetY } }];
   return [
     ...ends,
     { part: 'ab', at: { x: s.a.x, y: s.b.y } },
@@ -139,6 +197,13 @@ export function hitDrawing(s: ScreenShape, p: Point, tolerance: number): Drawing
   if (handle && handle.d <= tolerance + 2) return handle.part;
   const { a, b } = s;
   if (s.kind === 'trend') return distanceToSegment(p, a, b) <= tolerance ? 'body' : null;
+  if (s.kind === 'risk' || s.kind === 'fib') {
+    // Lignes horizontales : niveaux, ou entrée, stop et objectif.
+    const rows =
+      s.kind === 'risk' ? [a.y, b.y, s.targetY] : FIB_LEVELS.map((l) => b.y + (a.y - b.y) * l);
+    const near = rows.some((y) => distanceToSegment(p, { x: a.x, y }, { x: b.x, y }) <= tolerance);
+    return near || (s.kind === 'fib' && distanceToSegment(p, a, b) <= tolerance) ? 'body' : null;
+  }
   const ab = { x: a.x, y: b.y };
   const ba = { x: b.x, y: a.y };
   const edges: [Point, Point][] = [
@@ -152,6 +217,8 @@ export function hitDrawing(s: ScreenShape, p: Point, tolerance: number): Drawing
 
 /** Dessins par marché (`exchange:kind:actif`) : les prix USDC et USDT ne sont jamais mélangés. */
 export type DrawingStore = Record<string, readonly Drawing[]>;
+
+const SPAN_KINDS: readonly SpanKind[] = ['trend', 'rect', 'fib', 'measure'];
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -170,10 +237,15 @@ function readDrawing(v: unknown): Drawing | null {
   if (kind === 'hline') {
     return typeof price === 'number' && Number.isFinite(price) ? { id, kind, price } : null;
   }
-  if (kind !== 'trend' && kind !== 'rect') return null;
+  if (!SPAN_KINDS.includes(kind as SpanKind) && kind !== 'risk') return null;
   const a = readAnchor(v.a);
   const b = readAnchor(v.b);
-  return a && b ? { id, kind, a, b } : null;
+  if (!a || !b) return null;
+  if (kind !== 'risk') return { id, kind: kind as SpanKind, a, b };
+  const { target } = v;
+  if (typeof target !== 'number' || !Number.isFinite(target)) return null;
+  const risk: Drawing = { id, kind, a, b, target };
+  return isDegenerate(risk) ? null : risk;
 }
 
 /** Valide une sauvegarde : écarte chaque dessin illisible sans perdre les autres. */

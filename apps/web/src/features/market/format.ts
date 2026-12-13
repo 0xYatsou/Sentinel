@@ -1,7 +1,8 @@
 /** Formats français, chiffres tabulaires. */
 
-export function formatPrice(value: number): string {
-  const digits = value >= 1000 ? 1 : value >= 1 ? 3 : 5;
+/** `scale` : prix de référence qui fixe le nombre de décimales (utile pour un écart de prix). */
+export function formatPrice(value: number, scale = value): string {
+  const digits = scale >= 1000 ? 1 : scale >= 1 ? 3 : 5;
   return new Intl.NumberFormat('fr-FR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -33,6 +34,30 @@ export function formatRate(rate: number, digits = 4): string {
 
 export function formatPct(ratio: number): string {
   return formatRate(ratio, 2);
+}
+
+/** Durée arrondie à la minute, deux unités au plus : « 45 min », « 3 h 15 min », « 2 j 4 h ». */
+export function formatDuration(ms: number): string {
+  const total = Math.round(Math.max(0, ms) / 60_000);
+  const d = Math.floor(total / 1440);
+  const h = Math.floor((total % 1440) / 60);
+  const m = total % 60;
+  const parts =
+    d > 0
+      ? [
+          [d, 'j'],
+          [h, 'h'],
+        ]
+      : [
+          [h, 'h'],
+          [m, 'min'],
+        ];
+  return (
+    parts
+      .filter(([n]) => n !== 0)
+      .map(([n, unit]) => `${n} ${unit}`)
+      .join(' ') || '0 min'
+  );
 }
 
 /** Durée « 1 j 02:03:04 » ou « 02:03:04 ». */

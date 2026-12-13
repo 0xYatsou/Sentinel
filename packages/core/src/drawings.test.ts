@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FIB_LEVELS,
+  createDrawing,
+  fibPrice,
   hitDrawing,
   isDegenerate,
   logicalToTime,
+  measure,
   moveDrawing,
+  riskReward,
   sanitizeDrawings,
   timeToLogical,
   type Drawing,
@@ -99,9 +104,94 @@ describe('détection du pointeur', () => {
   });
 });
 
+describe('Fibonacci et mesure', () => {
+  it('place 1 au premier point, 0 au second et 0,618 entre les deux', () => {
+    const from = { time: 0, price: 100 };
+    const to = { time: H, price: 200 };
+    expect(FIB_LEVELS.map((l) => fibPrice(from, to, l))[0]).toBe(200);
+    expect(fibPrice(from, to, 1)).toBe(100);
+    expect(fibPrice(from, to, 0.618)).toBeCloseTo(138.2, 10);
+  });
+
+  it('mesure l’écart en prix, en proportion, en bougies et en durée', () => {
+    expect(measure(a, b, axis)).toEqual({ delta: 10, ratio: 0.1, bars: 2, ms: 2 * H });
+    expect(measure(b, a, axis)).toMatchObject({ delta: -10, bars: -2, ms: -2 * H });
+    expect(measure({ time: 0, price: 0 }, b, axis).ratio).toBeNull();
+  });
+
+  it('Fibonacci se saisit par chacun de ses niveaux', () => {
+    const s = { kind: 'fib', a: { x: 0, y: 100 }, b: { x: 200, y: 0 } } as const;
+    expect(hitDrawing(s, { x: 180, y: 62 }, 4)).toBe('body');
+    expect(hitDrawing(s, { x: 180, y: 70 }, 4)).toBeNull();
+    expect(hitDrawing(s, { x: 260, y: 62 }, 4)).toBeNull();
+  });
+});
+
+describe('risque/rendement', () => {
+  const at = (price: number) => ({ time: 12 * H, price });
+  const risk = (stop: number) => {
+    const d = createDrawing('k', 'risk', a, at(stop));
+    if (d.kind !== 'risk') throw new Error('type inattendu');
+    return d;
+  };
+
+  it('propose un objectif à deux fois le risque, long ou short selon le stop', () => {
+    expect(risk(95).target).toBe(110);
+    expect(riskReward(risk(95))).toEqual({
+      side: 'long',
+      stopRatio: -0.05,
+      targetRatio: 0.1,
+      ratio: 2,
+    });
+    expect(risk(105).target).toBe(90);
+    expect(riskReward(risk(105))).toMatchObject({ side: 'short', ratio: 2 });
+  });
+
+  it('déplace l’objectif seul, ou l’ensemble', () => {
+    const d = risk(95);
+    expect(moveDrawing(d, 'target', { bars: 5, price: 5 }, axis)).toEqual({ ...d, target: 115 });
+    expect(moveDrawing(d, 'body', { bars: 0, price: 1 }, axis)).toEqual({
+      ...d,
+      a: { ...a, price: 101 },
+      b: at(96),
+      target: 111,
+    });
+  });
+
+  it('refuse un stop et un objectif du même côté, ou un prix négatif', () => {
+    expect(isDegenerate(risk(95))).toBe(false);
+    expect(isDegenerate({ ...risk(95), target: 99 })).toBe(true);
+    expect(isDegenerate(risk(100))).toBe(true);
+    expect(isDegenerate(risk(160))).toBe(true);
+    expect(isDegenerate({ ...risk(95), b: { ...a, price: 95 } })).toBe(true);
+  });
+
+  it('se saisit par l’entrée, le stop et l’objectif', () => {
+    const s = { kind: 'risk', a: { x: 0, y: 50 }, b: { x: 100, y: 80 }, targetY: 0 } as const;
+    expect(hitDrawing(s, { x: 100, y: 1 }, 6)).toBe('target');
+    expect(hitDrawing(s, { x: 50, y: 78 }, 6)).toBe('body');
+    expect(hitDrawing(s, { x: 50, y: 25 }, 6)).toBeNull();
+  });
+
+  it('écarte une sauvegarde incohérente', () => {
+    const d = risk(95);
+    expect(
+      sanitizeDrawings({ m: [d, { ...d, id: 'x', target: 90 }, { id: 'y', kind: 'risk', a, b }] }),
+    ).toEqual({ m: [d] });
+  });
+});
+
 describe('sauvegarde', () => {
   it('relit à l’identique ce qui a été enregistré', () => {
-    const store = { 'okx:perp:BTC': [trend, rect, { id: 'h', kind: 'hline', price: 5 }] };
+    const store = {
+      'okx:perp:BTC': [
+        trend,
+        rect,
+        { id: 'h', kind: 'hline', price: 5 },
+        { ...trend, id: 'f', kind: 'fib' },
+        { ...trend, id: 'm', kind: 'measure' },
+      ],
+    };
     expect(sanitizeDrawings(JSON.parse(JSON.stringify(store)))).toEqual(store);
   });
 

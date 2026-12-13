@@ -6,18 +6,31 @@ import {
   type DrawingStore,
 } from '@sentinel/core';
 
-export const DRAWING_TOOLS: readonly DrawingKind[] = ['trend', 'hline', 'rect'];
+export const DRAWING_TOOLS: readonly DrawingKind[] = [
+  'trend',
+  'hline',
+  'rect',
+  'fib',
+  'measure',
+  'risk',
+];
 
 export const DRAWING_LABEL: Record<DrawingKind, string> = {
   trend: 'Ligne',
   hline: 'Horizontale',
   rect: 'Rectangle',
+  fib: 'Fibonacci',
+  measure: 'Mesure',
+  risk: 'Risque/rendement',
 };
 
 export const DRAWING_HINT: Record<DrawingKind, string> = {
   trend: 'Placez les deux extrémités de la ligne',
   hline: 'Placez la ligne au prix voulu',
   rect: 'Placez deux coins opposés du rectangle',
+  fib: 'Placez le début (1) puis la fin (0) du mouvement',
+  measure: 'Placez le départ puis l’arrivée',
+  risk: 'Placez l’entrée puis le stop, l’objectif est réglable ensuite',
 };
 
 const KEY = 'sentinel.drawings.v1';

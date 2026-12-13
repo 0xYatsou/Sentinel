@@ -1,0 +1,261 @@
+{
+  "candles": {
+    "code": "0",
+    "data": [
+      [
+        "1797174000000",
+        "47946.8",
+        "48024",
+        "47902.7",
+        "47960",
+        "107460.49",
+        "1074.6049",
+        "51548898.26742",
+        "0"
+      ],
+      [
+        "1797170400000",
+        "47861.7",
+        "47998",
+        "47733.5",
+        "47946.9",
+        "441008.06",
+        "4410.0806",
+        "211113969.88456",
+        "1"
+      ],
+      [
+        "1797166800000",
+        "47740.1",
+        "48076",
+        "47673.8",
+        "47861.7",
+        "545785.77",
+        "5457.8577",
+        "261230713.87085",
+        "1"
+      ]
+    ],
+    "msg": ""
+  },
+  "instruments": {
+    "code": "0",
+    "data": [
+      {
+        "alias": "",
+        "auctionEndTime": "",
+        "baseCcy": "",
+        "category": "1",
+        "contTdSwTime": "1611916860000",
+        "ctMult": "1",
+        "ctType": "linear",
+        "ctVal": "0.01",
+        "ctValCcy": "BTC",
+        "expTime": "",
+        "floatPxLmtPct": "0.005",
+        "freq": "",
+        "futureSettlement": false,
+        "groupId": "4",
+        "initPxLmtPct": "0.02",
+        "instCategory": "1",
+        "instFamily": "BTC-USDT",
+        "instId": "BTC-USDT-SWAP",
+        "instIdCode": 10459,
+        "instType": "SWAP",
+        "lever": "100",
+        "listTime": "1573557408000",
+        "longPosRemainingQuota": "",
+        "lotSz": "0.01",
+        "maxIcebergSz": "100000000.0000000000000000",
+        "maxLmtAmt": "20000000",
+        "maxLmtSz": "100000000",
+        "maxMktAmt": "",
+        "maxMktSz": "35000",
+        "maxPlatOICoinLmt": "",
+        "maxPlatOILmt": "",
+        "maxPxLmtPct": "0.01",
+        "maxStopSz": "35000",
+        "maxTriggerSz": "100000000.0000000000000000",
+        "maxTwapSz": "100000000.0000000000000000",
+        "method": "",
+        "minSz": "0.01",
+        "openType": "call_auction",
+        "optType": "",
+        "posLmtAmt": "250000",
+        "posLmtPct": "30",
+        "preMktSwTime": "",
+        "quoteCcy": "",
+        "rpiMinLevel": "3",
+        "rpiMinPxBand": "20",
+        "ruleType": "normal",
+        "seriesId": "",
+        "settleCcy": "USDT",
+        "shortPosRemainingQuota": "",
+        "state": "live",
+        "stk": "",
+        "tickSz": "0.1",
+        "tradeQuoteCcyList": [],
+        "uly": "BTC-USDT",
+        "upcChg": []
+      }
+    ],
+    "msg": ""
+  },
+  "markPrice": {
+    "code": "0",
+    "data": [
+      {
+        "instId": "BTC-USDT-SWAP",
+        "instType": "SWAP",
+        "markPx": "47967.3",
+        "ts": "1797174641241"
+      }
+    ],
+    "msg": ""
+  },
+  "indexTickers": {
+    "code": "0",
+    "data": [
+      {
+        "instId": "BTC-USDT",
+        "idxPx": "47999",
+        "high24h": "48738.7",
+        "low24h": "47410.3",
+        "open24h": "48110.5",
+        "sodUtc0": "47626.6",
+        "sodUtc8": "48105.9",
+        "ts": "1797174641164"
+      }
+    ],
+    "msg": ""
+  },
+  "fundingRate": {
+    "code": "0",
+    "data": [
+      {
+        "formulaType": "withRate",
+        "fundingRate": "-0.0000227933006603",
+        "fundingTime": "1797177600000",
+        "impactValue": "20000.0000000000000000",
+        "instId": "BTC-USDT-SWAP",
+        "instType": "SWAP",
+        "interestRate": "0.0001000000000000",
+        "maxFundingRate": "0.00375",
+        "method": "current_period",
+        "minFundingRate": "-0.00375",
+        "nextFundingRate": "",
+        "nextFundingTime": "1797206400000",
+        "premium": "-0.0007063397640117",
+        "prevFundingTime": "1797148800000",
+        "settFundingRate": "0.0000001335438184",
+        "settState": "settled",
+        "ts": "1797174616647"
+      }
+    ],
+    "msg": ""
+  },
+  "openInterest": {
+    "code": "0",
+    "data": [
+      {
+        "instId": "BTC-USDT-SWAP",
+        "instType": "SWAP",
+        "oi": "3295422.48000001106",
+        "oiCcy": "32954.2248000001106",
+        "oiUsd": "1580161670.00496530329212",
+        "ts": "1797174641926"
+      }
+    ],
+    "msg": ""
+  },
+  "ticker": {
+    "code": "0",
+    "data": [
+      {
+        "instType": "SWAP",
+        "instId": "BTC-USDT-SWAP",
+        "last": "47968.4",
+        "lastSz": "0.02",
+        "askPx": "47968.4",
+        "askSz": "65.31",
+        "bidPx": "47968.3",
+        "bidSz": "453.77",
+        "open24h": "48083.3",
+        "high24h": "48733.5",
+        "low24h": "47375",
+        "volCcy24h": "93474.5826",
+        "vol24h": "9347458.26",
+        "ts": "1797174641281",
+        "sodUtc0": "47603",
+        "sodUtc8": "48077.2"
+      }
+    ],
+    "msg": ""
+  },
+  "fundingRateHistory": {
+    "code": "0",
+    "data": [
+      {
+        "formulaType": "withRate",
+        "fundingRate": "0.0000001335438184",
+        "fundingTime": "1797148800000",
+        "instId": "BTC-USDT-SWAP",
+        "instType": "SWAP",
+        "method": "current_period",
+        "realizedRate": "0.0000001335438184"
+      }
+    ],
+    "msg": ""
+  },
+  "wsCandle": {
+    "arg": {
+      "channel": "candle1H",
+      "instId": "BTC-USDT-SWAP"
+    },
+    "data": [
+      [
+        "1797174000000",
+        "47946.8",
+        "48024.0",
+        "47902.7",
+        "47991.1",
+        "90360.23",
+        "903.6023",
+        "43345463.44835000",
+        "0"
+      ]
+    ]
+  },
+  "wsMarkPrice": {
+    "arg": {
+      "channel": "mark-price",
+      "instId": "BTC-USDT-SWAP"
+    },
+    "data": [
+      {
+        "instId": "BTC-USDT-SWAP",
+        "instType": "SWAP",
+        "markPx": "47983.6",
+        "ts": "1797174566789"
+      }
+    ]
+  },
+  "wsIndexTickers": {
+    "arg": {
+      "channel": "index-tickers",
+      "instId": "BTC-USDT"
+    },
+    "data": [
+      {
+        "instId": "BTC-USDT",
+        "idxPx": "48015.5",
+        "open24h": "48119.2",
+        "high24h": "48738.7",
+        "low24h": "47410.3",
+        "sodUtc0": "47626.6",
+        "sodUtc8": "48105.9",
+        "ts": "1797174566619"
+      }
+    ]
+  }
+}

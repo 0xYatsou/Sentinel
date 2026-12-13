@@ -78,6 +78,14 @@ Limites connues :
 - Rafraîchissement toutes les 5 minutes, 4 requêtes en parallèle au plus, données réelles uniquement.
 - Vérifié dans le navigateur avec Hyperliquid en direct (390 px et 1440 px, aucun débordement, aucune erreur). `npm run check` passe (63 tests).
 
+## Étape 5 : Bybit, OKX et Bitget (terminée, Bybit à valider)
+
+- Trois adaptateurs indépendants dans `packages/adapters` (perpétuels USDT : BTC, ETH, SOL, HYPE), avec schémas Zod, vérification des instruments et erreurs explicites en français. Module commun `http.ts` (requêtes, nombres en chaîne, limitation de cadence des tickers).
+- OKX et Bitget vérifiés en direct dans le navigateur : graphique, EMA, carte Dérivés (mark, indice, funding et sa période, OI, funding réalisé) et flux « en direct ». Tests sur des réponses réelles enregistrées.
+- Bybit refuse l'environnement de développement (adresse américaine) : adaptateur écrit d'après la documentation v5, testé sur ses formats, **à valider depuis le PC de l'utilisateur**.
+- Sélecteur d'exchange en liste déroulante (5 plateformes). Bougies journalières alignées sur 0 h UTC partout. CSP de production élargie aux six hôtes.
+- Le scanner reste sur Hyperliquid seulement (choix de l'utilisateur).
+
 ## Prochaine action
 
-Étape 5 : adaptateurs Bybit, OKX et Bitget (à valider depuis le PC de l'utilisateur à cause des restrictions géographiques), marchés spot, puis indicateurs EMA 50/200, VWAP et RSI.
+Valider Bybit depuis la France, puis marchés spot et indicateurs EMA 50/200, VWAP et RSI.

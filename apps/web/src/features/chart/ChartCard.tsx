@@ -1,6 +1,7 @@
 import { EMA_WARMUP_BARS, closedCandles, type ExchangeId, type Interval } from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { formatCountdown, formatDateTime, formatPrice } from '../market/format.ts';
 import { FEED_LABEL } from '../market/feedLabel.ts';
 import { EXCHANGE_LABEL, EXCHANGE_ORDER } from '../market/sources.ts';
@@ -41,7 +42,7 @@ export function ChartCard({
       title={`${coin} · Perpétuel · ${source.label}`}
       aside={
         <div className="flex flex-wrap justify-end gap-2">
-          <Segmented
+          <Select
             label="Exchange"
             options={EXCHANGE_ORDER}
             value={exchange}

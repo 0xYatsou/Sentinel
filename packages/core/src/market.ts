@@ -1,6 +1,15 @@
 /** Types de marché communs à tous les adaptateurs. */
 
-export type ExchangeId = 'hyperliquid' | 'binance';
+export type ExchangeId = 'hyperliquid' | 'binance' | 'bybit' | 'okx' | 'bitget';
+
+/** Noms affichés des plateformes. */
+export const EXCHANGE_NAMES: Record<ExchangeId, string> = {
+  hyperliquid: 'Hyperliquid',
+  binance: 'Binance',
+  bybit: 'Bybit',
+  okx: 'OKX',
+  bitget: 'Bitget',
+};
 export type MarketKind = 'perp' | 'spot';
 
 /** Devise de cotation : ne jamais confondre USD, USDC et USDT. */
@@ -59,5 +68,5 @@ export function instrumentKey(i: Instrument): string {
 }
 
 export function instrumentLabel(i: Instrument): string {
-  return `${i.base} · ${i.kind === 'perp' ? 'Perpétuel' : 'Spot'} · ${i.exchange === 'hyperliquid' ? 'Hyperliquid' : 'Binance'}`;
+  return `${i.base} · ${i.kind === 'perp' ? 'Perpétuel' : 'Spot'} · ${EXCHANGE_NAMES[i.exchange]}`;
 }

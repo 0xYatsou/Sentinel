@@ -60,7 +60,7 @@ Suivi d'avancement : [PROGRESSION.md](PROGRESSION.md). Sources de données test�
 
 ## Utilisation
 
-- **Exchange, actif, intervalle** : sélecteurs au-dessus du graphique (Hyperliquid par défaut, Binance en second). La sélection est mémorisée.
+- **Exchange, actif, intervalle** : sélecteurs au-dessus du graphique (Hyperliquid par défaut, Binance en second, puis Bybit, OKX et Bitget). La sélection est mémorisée.
 - **Disposition** : bouton « Disposition » dans l'en-tête pour déplacer, changer de colonne, redimensionner ou masquer les cartes ; « Réinitialiser » revient à l'agencement d'origine. Sauvegarde automatique dans le navigateur.
 - **Plein écran** : bouton « Plein écran » (ordinateur).
 - **Application installable (PWA)** : en local, Chrome ou Edge proposent « Installer SENTINEL » dans la barre d'adresse après `npm run build` puis `npm run preview -w @sentinel/web` (http://127.0.0.1:4173). Sur iPhone, l'installation (« Partager » puis « Sur l'écran d'accueil ») demande une adresse HTTPS : elle sera possible après la mise en ligne de l'étape 7.

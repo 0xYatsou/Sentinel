@@ -35,7 +35,8 @@ export function Terminal(props: TerminalProps) {
       event: () => (
         <Card title="Prochain événement">
           <Pending>
-            Calendrier macro officiel (CPI, NFP, FOMC…) : branchement prévu à l'étape 5.
+            Calendrier macro officiel (CPI, NFP, FOMC…) : branchement prévu dans une prochaine
+            étape.
           </Pending>
         </Card>
       ),

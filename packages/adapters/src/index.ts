@@ -1,7 +1,13 @@
 export * as hyperliquid from './hyperliquid/index.ts';
 export * as binance from './binance/index.ts';
+export * as bybit from './bybit/index.ts';
+export * as okx from './okx/index.ts';
+export * as bitget from './bitget/index.ts';
 export { hyperliquidSource } from './hyperliquid/index.ts';
 export { binanceSource } from './binance/index.ts';
+export { bybitSource } from './bybit/index.ts';
+export { okxSource } from './okx/index.ts';
+export { bitgetSource } from './bitget/index.ts';
 export * from './source.ts';
 export * from './errors.ts';
 export type { StreamState } from './ws.ts';

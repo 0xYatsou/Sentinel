@@ -18,7 +18,7 @@ export interface Layout {
 }
 
 export const CARD_TITLES: Record<CardId, string> = {
-  nyse: 'Sessions · NYSE',
+  nyse: 'Sessions',
   event: 'Prochain événement',
   chart: 'Graphique',
   scanner: 'Scanner EMA',

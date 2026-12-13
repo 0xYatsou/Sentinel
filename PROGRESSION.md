@@ -43,7 +43,7 @@ Tests réellement exécutés :
 Limites connues :
 
 - Binance n'est pas encore branché (étape 3).
-- Les séances écourtées 2027–2028 restent à revérifier sur la page officielle du NYSE.
+- Séances écourtées 2027–2028 : revérifiées sur la page officielle du NYSE avec le lot 3.
 
 ## Étape 3 — Binance, disposition modulable, PWA (terminée le 13/12/2026)
 
@@ -136,8 +136,16 @@ Limites connues :
 - Mesure : écart en devise de cotation, en % du prix de départ, en bougies de l'intervalle affiché et en durée.
 - Risque/rendement : entrée puis stop ; long ou short selon la position du stop ; objectif proposé à 2 fois le risque, réglable ensuite. Le stop et l'objectif ne peuvent pas passer du même côté de l'entrée. Rapport R/R brut, hors frais et funding ; simple outil visuel, aucun ordre ni taille de position.
 - Vérifié dans Chrome avec Hyperliquid en direct, à la souris (1440 px) et en tactile émulé (390 px), sans débordement à 390, 1440 et 1920 px ni erreur console. Non testé sur un iPhone réel (Safari).
-- Réalisé sans le cahier des charges `PROMPT-TRADING.md`, absent du dépôt : à comparer avec ses exigences sur les dessins.
+- Conforme au lot 2 du cahier des charges (`PROMPT-TRADING.md`, ajouté au dépôt ensuite) : lignes, rectangles, Fibonacci, mesure et risque/rendement, persistants par instrument.
+
+## Lot 3 : sessions mondiales
+
+- Moteur pur dans `packages/core/src/sessions.ts`, testé : Sydney (ASX), Tokyo (TSE, pause de midi), Londres (LSE), New York (NYSE) ; fuseaux IANA, fériés, séances écourtées, prochain changement. Hors du calendrier officiel, l'état est « Non couvert », jamais deviné.
+- Carte « Sessions » (remplace la carte NYSE, même place dans les dispositions sauvegardées) : compte à rebours du NYSE, heure et état de chaque place, prochain changement en heure locale, frise de 24 h (3 h passées, 21 h à venir).
+- Trois notions séparées : séance officielle des Bourses, plage de trading conventionnelle (usage du marché des changes, non officielle : 9 h – 18 h à Tokyo, 8 h – 17 h ailleurs) et marché crypto continu.
+- Limites : calendriers ASX et TSE valables jusqu'à fin 2027, LSE et NYSE jusqu'à fin 2028. La page de JPX refuse l'accès automatisé : calendrier de Tokyo établi d'après sa règle de fermeture et la liste officielle des fériés japonais, à comparer une fois avec la page dans un navigateur.
+- Vérifié dans Chrome à 390, 1440 et 1920 px, à la date réelle et à deux dates simulées (pause de Tokyo, 24 décembre) : aucun débordement, aucune erreur.
 
 ## Prochaine action
 
-Lot 3 : sessions, macro, actualités, briefing (Daily/Weekly/Monthly Open, hauts et bas précédents).
+Suite du lot 3 : calendrier macro (carte « Prochain événement »), or, pétrole et indices, actualités, puis briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.

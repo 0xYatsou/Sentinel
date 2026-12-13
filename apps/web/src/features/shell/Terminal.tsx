@@ -8,7 +8,7 @@ import type { LayoutApi } from '../layout/useLayout.ts';
 import { DerivativesCard } from '../market/DerivativesCard.tsx';
 import { LongShortCard } from '../market/LongShortCard.tsx';
 import type { MarketState } from '../market/useMarket.ts';
-import { NyseCard } from '../sessions/NyseCard.tsx';
+import { SessionsCard } from '../sessions/SessionsCard.tsx';
 import { ScannerCard } from '../scanner/ScannerCard.tsx';
 
 interface TerminalProps {
@@ -32,7 +32,7 @@ export function Terminal(props: TerminalProps) {
 
   const render = (c: CardLayout): ReactNode => {
     const cards: Record<CardId, () => ReactNode> = {
-      nyse: () => <NyseCard now={now} />,
+      nyse: () => <SessionsCard now={now} />,
       event: () => (
         <Card title="Prochain événement">
           <Pending>

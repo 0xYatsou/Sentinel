@@ -5,8 +5,7 @@ export const NYSE_TIMEZONE = 'America/New_York';
 /**
  * Calendrier officiel du NYSE (séance principale 9 h 30 – 16 h 00, heure de New York).
  * Source : https://www.nyse.com/markets/hours-calendars, consultée le 13/12/2026.
- * Les séances écourtées de 2027 et 2028 sont à revérifier sur la page officielle
- * (notes de bas de page fusionnées dans le texte publié).
+ * Séances écourtées de 2027 et 2028 revérifiées sur la page officielle le 13/12/2026.
  */
 export const NYSE_CALENDAR = {
   source: 'https://www.nyse.com/markets/hours-calendars',

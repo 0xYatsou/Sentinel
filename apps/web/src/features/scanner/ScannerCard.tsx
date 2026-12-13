@@ -52,15 +52,23 @@ export function ScannerCard() {
   const scan = useScanner(source);
   return (
     <Card
-      title={`Scanner EMA 9/26 · ${source.label}`}
+      title={`Scanner EMA 9/26 ${source.label}`}
       aside={
         <span className="text-xs text-muted">
+          EMA 9/26, {source.label}.{' '}
           {scan.running
             ? 'Analyse…'
             : scan.lastRun
               ? `Mis à jour à ${formatTime(scan.lastRun)}`
               : ''}
         </span>
+      }
+      note={
+        <p>
+          ▲ EMA 9 au-dessus de l'EMA 26, ▼ en dessous, à la dernière clôture confirmée. « Il y a N »
+          : ancienneté du dernier croisement en bougies de l'unité ; surligné si 2 bougies ou moins.
+          Même moteur que le graphique. Source : {source.label}, rafraîchi toutes les 5 minutes.
+        </p>
       }
     >
       <div
@@ -113,11 +121,6 @@ export function ScannerCard() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[11px] text-muted">
-        ▲ EMA 9 au-dessus de l'EMA 26, ▼ en dessous, à la dernière clôture confirmée. « Il y a N » :
-        ancienneté du dernier croisement en bougies de l'unité ; surligné si 2 bougies ou moins.
-        Même moteur que le graphique. Source : {source.label}, rafraîchi toutes les 5 minutes.
-      </p>
     </Card>
   );
 }

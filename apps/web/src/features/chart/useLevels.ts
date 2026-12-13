@@ -8,10 +8,10 @@ export type LevelGroup = (typeof LEVEL_GROUPS)[number];
 export type LevelGroupSet = Record<LevelGroup, boolean>;
 
 export const LEVEL_GROUP_LABEL: Record<LevelGroup, string> = {
-  opens: 'Opens D/W/M',
-  prevDay: 'Veille H/B',
-  prevWeek: 'Sem. préc. H/B',
-  prevMonth: 'Mois préc. H/B',
+  opens: 'Ouvertures jour, semaine, mois',
+  prevDay: 'Haut et bas de la veille',
+  prevWeek: 'Haut et bas de la semaine passée',
+  prevMonth: 'Haut et bas du mois passé',
 };
 
 export const GROUP_LEVELS: Record<LevelGroup, readonly LevelId[]> = {

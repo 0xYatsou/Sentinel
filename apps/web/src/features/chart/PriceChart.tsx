@@ -35,6 +35,7 @@ import {
   type LevelGroupSet,
   type LevelLine,
 } from './useLevels.ts';
+import { CANVAS_FONT } from '../../ui/font.ts';
 
 const COLORS = {
   bg: '#131F21',
@@ -137,7 +138,7 @@ export function PriceChart({
       layout: {
         background: { type: ColorType.Solid, color: COLORS.bg },
         textColor: COLORS.text,
-        fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+        fontFamily: CANVAS_FONT,
         attributionLogo: true,
         panes: { separatorColor: COLORS.line, separatorHoverColor: COLORS.grid },
       },
@@ -210,6 +211,7 @@ export function PriceChart({
       chart.current = null;
       series.current = null;
       loadedKey.current = null;
+      extra.current = {};
       levelLines.current = [];
     };
   }, []);

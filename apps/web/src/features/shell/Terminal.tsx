@@ -8,13 +8,16 @@ import { CARD_TITLES, type CardId, type CardLayout } from '../layout/layout.ts';
 import type { LayoutApi } from '../layout/useLayout.ts';
 import { DerivativesCard } from '../market/DerivativesCard.tsx';
 import { LongShortCard } from '../market/LongShortCard.tsx';
-import { EventCard } from '../macro/EventCard.tsx';
+import { CalendarCard, EventCard } from '../macro/EventCard.tsx';
+import { useMacro } from '../macro/useMacro.ts';
 import type { MarketState } from '../market/useMarket.ts';
 import { SessionsCard } from '../sessions/SessionsCard.tsx';
 import { MarketsCard } from '../markets/MarketsCard.tsx';
 import { NewsCard } from '../news/NewsCard.tsx';
-import { useDailyMarkets } from '../markets/useMarkets.ts';
+import { useDailyMarkets, useLiveMarkets } from '../markets/useMarkets.ts';
 import { ScannerCard } from '../scanner/ScannerCard.tsx';
+import { Desk } from './Desk.tsx';
+import { QuoteBand } from './QuoteBand.tsx';
 
 interface TerminalProps {
   now: number;
@@ -26,22 +29,26 @@ interface TerminalProps {
   onInterval: (i: Interval) => void;
   layout: LayoutApi;
   editing: boolean;
+  onEditing: (v: boolean) => void;
 }
 
 /**
- * Disposition du cahier des charges : sessions et prochain événement à gauche,
- * graphique large à droite, puis dérivés et ratio. Réorganisable et sauvegardée.
+ * Disposition du cahier des charges : bandeau de cotations, sessions et prochain événement à
+ * gauche, graphique large à droite avec dérivés et ratio, puis le panneau à onglets et les
+ * marchés en pleine largeur. Réorganisable et sauvegardée.
  */
 export function Terminal(props: TerminalProps) {
   const { now, market, layout, editing } = props;
   const daily = useDailyMarkets();
+  const live = useLiveMarkets();
+  const macro = useMacro();
   // Ici et non dans la carte : le briefing est produit même si la carte est masquée.
   const briefing = useBriefing(now);
 
   const render = (c: CardLayout): ReactNode => {
     const cards: Record<CardId, () => ReactNode> = {
       nyse: () => <SessionsCard now={now} />,
-      event: () => <EventCard now={now} figures={daily.data?.figures} />,
+      event: () => <EventCard now={now} macro={macro} figures={daily.data?.figures} />,
       chart: () => (
         <ChartCard
           market={market}
@@ -50,14 +57,20 @@ export function Terminal(props: TerminalProps) {
           exchange={props.exchange}
           onExchange={props.onExchange}
           onKind={props.onKind}
-          onCoin={props.onCoin}
           onInterval={props.onInterval}
         />
       ),
-      briefing: () => <BriefingCard now={now} briefing={briefing} />,
-      scanner: () => <ScannerCard />,
-      markets: () => <MarketsCard now={now} daily={daily} />,
-      news: () => <NewsCard now={now} />,
+      desk: () => (
+        <Desk
+          panels={{
+            scanner: () => <ScannerCard />,
+            news: () => <NewsCard now={now} />,
+            calendar: () => <CalendarCard now={now} macro={macro} figures={daily.data?.figures} />,
+            briefing: () => <BriefingCard now={now} briefing={briefing} />,
+          }}
+        />
+      ),
+      markets: () => <MarketsCard now={now} live={live} daily={daily} />,
       derivatives: () => <DerivativesCard market={market} now={now} />,
       longshort: () => (
         <LongShortCard
@@ -74,7 +87,7 @@ export function Terminal(props: TerminalProps) {
         card={c}
         editing={editing}
         api={layout}
-        className={`min-w-0 ${wide ? 'xl:col-span-2' : ''}`}
+        className={`min-w-0 ${wide ? 'xl:col-span-2' : ''} ${c.id === 'chart' ? 'max-lg:order-first' : ''}`}
       >
         {cards[c.id]()}
       </CardFrame>
@@ -85,42 +98,68 @@ export function Terminal(props: TerminalProps) {
   const hidden = layout.layout.cards.filter((c) => c.hidden);
   const side = visible.filter((c) => c.zone === 'side');
   const main = visible.filter((c) => c.zone === 'main');
+  const wide = visible.filter((c) => c.zone === 'wide');
+  // Sur mobile, les colonnes s'effacent : une seule liste, le graphique en premier.
+  const column = 'contents lg:grid lg:min-w-0 lg:content-start lg:gap-3';
 
   return (
-    <main className="mx-auto max-w-[1920px] p-3 md:p-4">
-      {editing && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-panel px-3 py-2 text-xs text-muted">
-          <span className="mr-auto">
-            Disposition : déplacez, changez de colonne, redimensionnez ou masquez les cartes.
-            Sauvegarde automatique dans ce navigateur.
-          </span>
-          {hidden.map((c) => (
+    <>
+      <QuoteBand
+        coin={market.coin}
+        coins={market.source.coins}
+        onCoin={props.onCoin}
+        now={now}
+        live={live.data}
+        daily={daily.data}
+      />
+      <main className="mx-auto max-w-[1920px] p-3 md:p-4">
+        {editing && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-panel px-3 py-2 text-xs text-muted">
+            <span className="mr-auto">
+              Disposition : déplacez, changez de place, redimensionnez ou masquez les cartes.
+              Sauvegarde automatique dans ce navigateur.
+            </span>
+            {hidden.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => layout.set(c.id, { hidden: false })}
+                className="min-h-9 rounded-md border border-line px-2.5 hover:border-mint hover:text-text"
+              >
+                Afficher « {CARD_TITLES[c.id]} »
+              </button>
+            ))}
             <button
-              key={c.id}
               type="button"
-              onClick={() => layout.set(c.id, { hidden: false })}
-              className="min-h-9 rounded-md border border-line px-2.5 hover:border-mint hover:text-text"
+              onClick={layout.reset}
+              className="min-h-9 rounded-md border border-line px-2.5 hover:border-warn hover:text-warn"
             >
-              Afficher « {CARD_TITLES[c.id]} »
+              Réinitialiser
             </button>
-          ))}
-          <button
-            type="button"
-            onClick={layout.reset}
-            className="min-h-9 rounded-md border border-line px-2.5 hover:border-warn hover:text-warn"
-          >
-            Réinitialiser
-          </button>
+          </div>
+        )}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
+          {side.length > 0 && <div className={column}>{side.map(render)}</div>}
+          {main.length > 0 && (
+            <div className={`${column} xl:grid-cols-2 ${side.length === 0 ? 'lg:col-span-2' : ''}`}>
+              {main.map(render)}
+            </div>
+          )}
+          {wide.length > 0 && (
+            <div className={`${column} lg:col-span-2 xl:grid-cols-2`}>{wide.map(render)}</div>
+          )}
         </div>
-      )}
-      <div className="grid gap-3 lg:grid-cols-[minmax(280px,360px)_1fr]">
-        {side.length > 0 && <div className="grid content-start gap-3">{side.map(render)}</div>}
-        <div
-          className={`grid min-w-0 content-start gap-3 xl:grid-cols-2 ${side.length === 0 ? 'lg:col-span-2' : ''}`}
+        <button
+          type="button"
+          onClick={() => {
+            props.onEditing(!editing);
+            scrollTo(0, 0);
+          }}
+          className="mt-3 min-h-11 w-full rounded-lg border border-line text-sm text-muted md:hidden"
         >
-          {main.map(render)}
-        </div>
-      </div>
-    </main>
+          {editing ? 'Terminer la disposition' : 'Modifier la disposition'}
+        </button>
+      </main>
+    </>
   );
 }

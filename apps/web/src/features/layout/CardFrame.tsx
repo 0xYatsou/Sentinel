@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CARD_TITLES, MAX_SIZE, type CardLayout } from './layout.ts';
+import { CARD_TITLES, MAX_SIZE, ZONES, type CardLayout } from './layout.ts';
 import type { LayoutApi } from './useLayout.ts';
 
 function Btn({
@@ -38,44 +38,52 @@ export function CardFrame({
   className?: string;
   children: ReactNode;
 }) {
-  if (!editing) return <div className={className}>{children}</div>;
   const name = CARD_TITLES[card.id];
   return (
-    <div className={`rounded-card outline-1 outline-mint/40 outline-dashed ${className}`}>
-      <div className="flex flex-wrap items-center gap-1.5 p-2">
-        <span className="mr-auto text-xs text-muted">{name}</span>
-        <Btn label={`Monter ${name}`} onClick={() => api.move(card.id, -1)}>
-          ↑
-        </Btn>
-        <Btn label={`Descendre ${name}`} onClick={() => api.move(card.id, 1)}>
-          ↓
-        </Btn>
-        <Btn
-          label={`Changer de colonne : ${name}`}
-          onClick={() => api.set(card.id, { zone: card.zone === 'side' ? 'main' : 'side' })}
-        >
-          ⇄
-        </Btn>
-        {MAX_SIZE[card.id] > 1 && (
-          <>
-            <Btn
-              label={`Réduire ${name}`}
-              onClick={() => api.set(card.id, { size: card.size - 1 })}
-            >
-              −
-            </Btn>
-            <Btn
-              label={`Agrandir ${name}`}
-              onClick={() => api.set(card.id, { size: card.size + 1 })}
-            >
-              +
-            </Btn>
-          </>
-        )}
-        <Btn label={`Masquer ${name}`} onClick={() => api.set(card.id, { hidden: true })}>
-          Masquer
-        </Btn>
-      </div>
+    <div
+      className={`${className} ${editing ? 'flex flex-col rounded-card outline-1 outline-mint/40 outline-dashed' : ''}`}
+    >
+      {/* La carte reste au même endroit de l'arbre : entrer en mode Disposition ne la recrée pas. */}
+      {editing && (
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 p-2">
+          <span className="mr-auto text-xs text-muted">{name}</span>
+          <Btn label={`Monter ${name}`} onClick={() => api.move(card.id, -1)}>
+            ↑
+          </Btn>
+          <Btn label={`Descendre ${name}`} onClick={() => api.move(card.id, 1)}>
+            ↓
+          </Btn>
+          <Btn
+            label={`Changer de place (gauche, droite, pleine largeur) : ${name}`}
+            onClick={() =>
+              api.set(card.id, {
+                zone: ZONES[(ZONES.indexOf(card.zone) + 1) % ZONES.length] ?? 'main',
+              })
+            }
+          >
+            ⇄
+          </Btn>
+          {MAX_SIZE[card.id] > 1 && (
+            <>
+              <Btn
+                label={`Réduire ${name}`}
+                onClick={() => api.set(card.id, { size: card.size - 1 })}
+              >
+                −
+              </Btn>
+              <Btn
+                label={`Agrandir ${name}`}
+                onClick={() => api.set(card.id, { size: card.size + 1 })}
+              >
+                +
+              </Btn>
+            </>
+          )}
+          <Btn label={`Masquer ${name}`} onClick={() => api.set(card.id, { hidden: true })}>
+            Masquer
+          </Btn>
+        </div>
+      )}
       {children}
     </div>
   );

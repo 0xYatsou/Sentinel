@@ -61,6 +61,13 @@ export function NewsCard({ now }: { now: number }) {
           {found.length} {found.length > 1 ? 'publications' : 'publication'}
         </span>
       }
+      note={
+        <p>
+          Publications des institutions et des exchanges eux-mêmes, sur 21 jours au plus : ni
+          presse, ni rumeur. Thèmes attribués par mots-clés. Heures dans votre fuseau.
+          {translation.status === 'on' && ' Traduction automatique par votre navigateur.'}
+        </p>
+      }
     >
       <div className="flex flex-wrap gap-2">
         <input
@@ -161,11 +168,6 @@ export function NewsCard({ now }: { now: number }) {
             : `Sources sans réponse : ${data?.failed.join(', ')}.`}
         </p>
       )}
-      <p className="mt-3 text-[11px] text-muted">
-        Publications des institutions et des exchanges eux-mêmes, sur 21 jours au plus : ni presse,
-        ni rumeur. Thèmes attribués par mots-clés. Heures dans votre fuseau.
-        {translation.status === 'on' && ' Traduction automatique par votre navigateur.'}
-      </p>
     </Card>
   );
 }

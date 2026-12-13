@@ -6,6 +6,7 @@ import {
   type IChartApi,
   type UTCTimestamp,
 } from 'lightweight-charts';
+import { CANVAS_FONT } from './font.ts';
 
 export const MINI_COLORS = {
   grid: '#1B2A2C',
@@ -33,7 +34,7 @@ export function createMiniChart(el: HTMLElement, intraday: boolean): IChartApi {
     layout: {
       background: { type: ColorType.Solid, color: MINI_COLORS.panel },
       textColor: MINI_COLORS.text,
-      fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+      fontFamily: CANVAS_FONT,
       attributionLogo: true,
     },
     grid: { vertLines: { visible: false }, horzLines: { color: MINI_COLORS.grid } },

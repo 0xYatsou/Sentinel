@@ -31,12 +31,13 @@ function Ratio({ label, hint, r }: { label: string; hint: string; r: LongShortRa
     <div title={hint}>
       <div className="flex items-baseline justify-between text-sm">
         <span className="text-muted">{label}</span>
-        <span className="tabular">{formatAmount(r.ratio, 2)}</span>
+        <span className="figure text-lg">{formatAmount(r.ratio, 2)}</span>
       </div>
-      <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-down/60" aria-hidden="true">
+      <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
         <div className="bg-mint" style={{ width: `${longPct}%` }} />
+        <div className="flex-1 bg-down" />
       </div>
-      <div className="tabular mt-0.5 flex justify-between text-[11px] text-muted">
+      <div className="tabular mt-0.5 flex justify-between text-xs text-muted">
         <span>Longs {formatAmount(r.longShare * 100, 1)} %</span>
         <span>Shorts {formatAmount(r.shortShare * 100, 1)} %</span>
       </div>
@@ -71,7 +72,7 @@ export function LongShortCard({
   const first = data?.rows.find((r) => r.value)?.value;
   return (
     <Card
-      title={`Ratio long/short · ${name}`}
+      title={`Ratio long/short ${name}`}
       aside={
         <Select
           label="Source des ratios"
@@ -83,7 +84,7 @@ export function LongShortCard({
       }
     >
       {chartExchange !== source && (
-        <p className="mb-3 rounded-md border border-line px-2.5 py-1.5 text-[11px] text-muted">
+        <p className="mb-4 text-xs leading-relaxed text-muted">
           Comparaison séparée : le graphique affiche {EXCHANGE_NAMES[chartExchange]}, ces ratios
           viennent de {name} seulement.
           {chartExchange === 'hyperliquid' ? ' Hyperliquid ne publie pas de ratio long/short.' : ''}
@@ -94,11 +95,11 @@ export function LongShortCard({
       ) : loading && !data ? (
         <Pending>Chargement des ratios…</Pending>
       ) : data ? (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
           {data.rows.map((row) => (
             <Ratio key={row.id} label={row.label} hint={row.hint} r={row.value} />
           ))}
-          <p className="text-[11px] text-muted">
+          <p className="text-xs text-muted">
             Source : statistiques publiques {name}, {data.instrument}, période {data.period}
             {first ? `, publiée ${formatDateTime(first.time)}` : ''}. Ne représente pas l’ensemble
             du marché.

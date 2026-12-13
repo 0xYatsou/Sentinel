@@ -64,7 +64,7 @@ export default defineConfig({
       workbox: {
         // Seule l'interface est mise en cache : les données de marché ne le sont jamais,
         // pour ne pas afficher d'anciens prix comme s'ils étaient actuels.
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

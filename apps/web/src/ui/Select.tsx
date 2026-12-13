@@ -17,7 +17,7 @@ export function Select<T extends string>({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="min-h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-mint"
+      className="min-h-9 max-w-full rounded-lg border border-line bg-panel px-2.5 text-sm font-medium text-text pointer-coarse:min-h-11"
     >
       {options.map((o) => (
         <option key={o} value={o}>

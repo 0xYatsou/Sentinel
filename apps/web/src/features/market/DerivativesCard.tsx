@@ -46,11 +46,11 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
   const close = useCallback(() => setSelection(null), []);
   const open = (view: DerivativesSelection['view'], el: HTMLElement) =>
     setSelection({ view, source, coin, ...originOf(el) });
-  const title = `Dérivés · ${source.label}`;
+  const title = `Dérivés ${source.label}`;
   const q = source.quote;
   if (!source.derivatives) {
     return (
-      <Card title={`Dérivés · ${source.label}`}>
+      <Card title={title}>
         <Pending>
           Marché spot : pas de funding, d’Open Interest ni de prix mark. Repasse en perpétuel pour
           les voir.
@@ -69,7 +69,7 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
 
   return (
     <Card title={title} aside={<span className="text-xs text-muted">{q}</span>}>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
+      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
         <Row
           label="Prix mark"
           value={formatPrice(s.markPx)}
@@ -134,9 +134,9 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
           Prix et Open Interest
         </HistoryButton>
       </div>
-      <p className="mt-3 text-[11px] text-muted">
-        Source : API publique {source.label} · {source.instrument(coin).symbol} perpétuel ({q})
-        {market.lastUpdate ? ` · mis à jour à ${formatTime(market.lastUpdate)}` : ''}
+      <p className="mt-3 text-xs text-muted">
+        Source : API publique {source.label}, {source.instrument(coin).symbol} perpétuel ({q})
+        {market.lastUpdate ? `, mis à jour à ${formatTime(market.lastUpdate)}` : ''}
       </p>
       <DerivativesDialog selection={selection} onClose={close} />
     </Card>

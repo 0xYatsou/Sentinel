@@ -56,10 +56,16 @@ export function BriefingCard({ now, briefing }: { now: number; briefing: Briefin
           </button>
         </div>
       }
+      note={
+        <p>
+          Produit par ce navigateur : SENTINEL doit être ouvert à l’heure du briefing, sinon il est
+          rattrapé à l’ouverture de la page, jusqu’à la clôture. Phrases automatiques sans IA.
+        </p>
+      }
     >
       {shown ? (
         <article aria-label={BRIEFING_TITLE}>
-          <h3 className="text-base font-medium">{BRIEFING_TITLE}</h3>
+          <h3 className="text-lg font-semibold">{BRIEFING_TITLE}</h3>
           <p className="tabular mt-1 text-sm">{shown.headline}</p>
           <p className={`mt-1 text-xs ${shown.kind === 'catchup' ? 'text-warn' : 'text-muted'}`}>
             {origin(shown)}
@@ -67,7 +73,7 @@ export function BriefingCard({ now, briefing }: { now: number; briefing: Briefin
           <div className="mt-4 grid gap-x-8 gap-y-5 xl:grid-cols-2">
             {shown.sections.map((s) => (
               <section key={s.title}>
-                <h4 className="text-xs font-medium text-muted">{s.title}</h4>
+                <h4 className="text-sm font-semibold">{s.title}</h4>
                 <ul className="tabular mt-1.5 space-y-1.5 text-sm leading-relaxed">
                   {s.lines.map((l) => (
                     <li key={l.url ? `${l.url}${l.text}` : l.text} className="break-words">
@@ -95,7 +101,7 @@ export function BriefingCard({ now, briefing }: { now: number; briefing: Briefin
               Données manquantes ou anciennes : {shown.gaps.join(' ; ')}
             </p>
           )}
-          <p className="mt-3 text-[11px] text-muted">Sources : {shown.sources.join(', ')}.</p>
+          <p className="mt-3 text-xs text-muted">Sources : {shown.sources.join(', ')}.</p>
         </article>
       ) : (
         <Pending>
@@ -110,16 +116,14 @@ export function BriefingCard({ now, briefing }: { now: number; briefing: Briefin
           npm run dev tourne.
         </p>
       )}
-      <p className="mt-3 text-[11px] text-muted">
+      <p className="mt-3 text-xs text-muted">
         {next != null && (
           <>
             Prochain briefing automatique : <span className="tabular">{formatDateTime(next)}</span>{' '}
             (9 h 30 à New York).{' '}
           </>
         )}
-        Produit par ce navigateur : SENTINEL doit être ouvert à cette heure, sinon il est rattrapé à
-        l’ouverture de la page, jusqu’à la clôture. Phrases automatiques sans IA. Ceci n’est pas un
-        conseil en investissement.
+        Ceci n’est pas un conseil en investissement.
       </p>
     </Card>
   );

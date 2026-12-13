@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@sentinel/adapters": "^0.1.0",
     "@sentinel/core": "*",
     "lightweight-charts": "^5.4.0",

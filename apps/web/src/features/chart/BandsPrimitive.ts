@@ -7,6 +7,7 @@ import type {
 } from 'lightweight-charts';
 import { timeToLogical, type TimeAxis } from '@sentinel/core';
 import { barGeometry } from './barGeometry.ts';
+import { CANVAS_FONT } from '../../ui/font.ts';
 
 export interface Band {
   start: number;
@@ -75,7 +76,7 @@ export class BandsPrimitive implements ISeriesPrimitive<Time> {
       return logical === null ? null : g.origin + (logical - 0.5) * g.spacing;
     };
     ctx.save();
-    ctx.font = '10px Inter, ui-sans-serif, system-ui, sans-serif';
+    ctx.font = `11px ${CANVAS_FONT}`;
     ctx.textBaseline = 'top';
     for (const b of this.bands) {
       const from = x(b.start);

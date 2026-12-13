@@ -9,7 +9,7 @@ export function About() {
         <div className="flex items-center gap-3">
           <RadarMark size={40} className="text-mint" />
           <div>
-            <div className="text-lg font-semibold tracking-[0.18em]">SENTINEL</div>
+            <div className="wordmark text-lg">SENTINEL</div>
             <div className="text-sm text-muted">{APP_TAGLINE}</div>
           </div>
         </div>
@@ -27,6 +27,18 @@ export function About() {
               TradingView Lightweight Charts™
             </a>{' '}
             (licence Apache 2.0).
+          </li>
+          <li>
+            Police :{' '}
+            <a
+              className="text-mint underline"
+              href="https://github.com/Omnibus-Type/Archivo"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Archivo
+            </a>{' '}
+            (licence SIL Open Font 1.1).
           </li>
           <li>Ceci n'est pas un conseil en investissement.</li>
         </ul>

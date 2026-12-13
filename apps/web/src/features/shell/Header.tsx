@@ -64,13 +64,13 @@ export function Header({
   const serviceTone = service === 'online' ? 'ok' : service === 'offline' ? 'down' : 'idle';
 
   return (
-    <header className="border-b border-line bg-bg/80 backdrop-blur">
-      <div className="mx-auto flex max-w-[1920px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+    <header className="border-b border-line">
+      <div className="mx-auto flex max-w-[1920px] flex-wrap items-center gap-x-3 px-4 md:gap-x-8">
         <div className="flex items-center gap-2.5">
           <RadarMark size={28} className="text-mint" />
           <div className="leading-tight">
-            <h1 className="text-base font-semibold tracking-[0.18em]">{APP_NAME}</h1>
-            <div className="hidden text-[11px] text-muted md:block">{APP_TAGLINE}</div>
+            <h1 className="wordmark text-[15px] md:text-base">{APP_NAME}</h1>
+            <div className="hidden text-xs text-muted xl:block">{APP_TAGLINE}</div>
           </div>
         </div>
 
@@ -81,7 +81,7 @@ export function Header({
               type="button"
               onClick={() => onTab(t.id)}
               aria-current={tab === t.id ? 'page' : undefined}
-              className={`min-h-11 border-b-2 px-3 text-sm transition-colors ${
+              className={`-mb-px min-h-14 border-b-2 px-2 text-sm font-medium transition-colors md:px-3 ${
                 tab === t.id
                   ? 'border-mint text-text'
                   : 'border-transparent text-muted hover:text-text'
@@ -92,16 +92,19 @@ export function Header({
           ))}
         </nav>
 
-        <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
+        <div className="ml-auto flex items-center gap-x-5 text-xs text-muted">
           {!online && (
             <span role="status" className="flex items-center gap-1.5 text-warn">
-              <Dot tone="warn" /> Hors ligne : données figées
+              <Dot tone="warn" /> Hors ligne
+              <span className="hidden md:inline"> : données figées</span>
             </span>
           )}
-          <span className="flex items-center gap-1.5" title={`Flux ${feedSource}`}>
+          <span className="hidden items-center gap-1.5 md:flex" title={`Flux ${feedSource}`}>
             <Dot tone={FEED_TONE[feed]} /> {feedSource} : {FEED_LABEL[feed]}
           </span>
-          <span className="flex items-center gap-1.5">
+          <span
+            className={`items-center gap-1.5 ${service === 'offline' ? 'hidden text-warn md:flex' : 'hidden xl:flex'}`}
+          >
             <Dot tone={serviceTone} /> {SERVICE_LABEL[service]}
           </span>
           {tab === 'terminal' && (
@@ -109,8 +112,8 @@ export function Header({
               type="button"
               aria-pressed={editing}
               onClick={() => onEditing(!editing)}
-              className={`min-h-9 rounded-md border px-2.5 ${
-                editing ? 'border-mint text-mint' : 'border-line hover:text-text'
+              className={`hidden min-h-9 rounded-lg px-2.5 text-sm transition-colors md:block ${
+                editing ? 'bg-mint/15 text-mint' : 'hover:bg-raised hover:text-text'
               }`}
             >
               {editing ? 'Terminer' : 'Disposition'}
@@ -121,17 +124,17 @@ export function Header({
               type="button"
               onClick={fullscreen.toggle}
               aria-pressed={fullscreen.active}
-              className="hidden min-h-9 rounded-md border border-line px-2.5 hover:text-text md:block"
+              className="hidden min-h-9 rounded-lg px-2.5 text-sm transition-colors hover:bg-raised hover:text-text lg:block"
             >
               {fullscreen.active ? 'Quitter le plein écran' : 'Plein écran'}
             </button>
           )}
           <time
             dateTime={now.toISOString()}
-            className="tabular text-right text-sm text-text"
+            className="tabular hidden text-right text-sm text-text md:block"
             title={`Heure locale (${zone})`}
           >
-            <span className="mr-2 text-muted">{dateFmt.format(now)}</span>
+            <span className="mr-2 hidden text-muted lg:inline">{dateFmt.format(now)}</span>
             {timeFmt.format(now)}
           </time>
         </div>

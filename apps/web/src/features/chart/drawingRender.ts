@@ -16,6 +16,7 @@ import {
   formatPrice,
   formatPriceDelta,
 } from '../market/format.ts';
+import { CANVAS_FONT } from '../../ui/font.ts';
 
 /** Couleur réservée aux dessins : distincte des EMA, des indicateurs et des niveaux. */
 export const DRAWING_COLOR = '#F9E04B';
@@ -25,7 +26,7 @@ const GAIN = '#50D2C1';
 const GAIN_FILL = 'rgba(80,210,193,0.14)';
 const LOSS = '#F06B78';
 const LOSS_FILL = 'rgba(240,107,120,0.14)';
-const FONT = '11px Inter, ui-sans-serif, system-ui, sans-serif';
+const FONT = `11px ${CANVAS_FONT}`;
 const LABEL_FILL = 'rgba(11,22,24,0.88)';
 const LINE_HEIGHT = 15;
 

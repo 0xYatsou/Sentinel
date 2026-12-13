@@ -1,17 +1,29 @@
 @import 'tailwindcss';
 
+/* Archivo, police libre (OFL) servie par l'application : aucun appel externe. */
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2');
+}
+
 /* Direction visuelle SENTINEL (cahier des charges). */
 @theme {
   --color-bg: #0b1618;
   --color-panel: #131f21;
   --color-line: #253436;
+  --color-raised: #1b2a2c;
   --color-text: #f1f5f5;
   --color-muted: #94a3a6;
   --color-mint: #50d2c1;
   --color-down: #f06b78;
   --color-warn: #f5a524;
   --radius-card: 10px;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans:
+    'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 @layer base {
@@ -19,6 +31,8 @@
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans);
+    /* Archivo est serrée en petit corps. */
+    letter-spacing: 0.01em;
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -109,4 +123,45 @@ html:has(.sheet[open]) {
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+/* Chiffre mis en avant : Archivo élargi, la même largeur pour chaque chiffre. */
+@utility figure {
+  font-stretch: 112%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nom de l'application : la graisse et la largeur font le dessin. */
+@utility wordmark {
+  font-stretch: 125%;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* Cadran des sessions : le faisceau éclaire les heures qui viennent, devant l'aiguille. */
+.dial-sweep {
+  background: conic-gradient(from var(--hand), rgb(80 210 193 / 0.16) 0deg, transparent 75deg);
+}
+
+.menu {
+  transform-origin: top left;
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
+}
+@starting-style {
+  .menu {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    transition: none;
+  }
+}
+
+/* Le bandeau défile au doigt ou à la molette, sans barre visible. */
+.band > div {
+  scrollbar-width: none;
 }

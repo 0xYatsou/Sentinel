@@ -202,6 +202,19 @@ Limites connues :
 - Vérifié dans Chrome avec les cinq plateformes réelles, à 390, 1440 et 1920 px. Non testé : iPhone réel, lecteur d'écran, relais depuis Cloudflare, plage en cours affichée un jour de semaine (testée seulement par les calculs).
 - Reste du lot 2 : liquidations, si une source gratuite et honnête sur sa couverture existe.
 
+## Refonte visuelle
+
+- Bandeau de cotations sous l'en-tête : prix mark Hyperliquid de BTC, ETH, SOL et HYPE (USDC, variation sur 24 h), or, S&P 500, Nasdaq 100, VIX, taux à 10 ans et WTI, avec leur date. Un clic sur une crypto change l'actif du graphique ; il remplace l'ancien sélecteur d'actif. Prix non rafraîchi depuis une minute : signalé.
+- Sessions : cadran de 24 heures à l'heure locale. L'aiguille marque maintenant, un anneau par place, compte à rebours du NYSE au centre. Les couleurs des places sont les mêmes que celles des Killzones et des hauts et bas.
+- Graphique : prix mis en avant, trois menus (Indicateurs, Niveaux, Dessiner) à la place de deux rangées de boutons. Les actions sur les dessins n'apparaissent que s'il y en a.
+- Panneau à onglets (cahier des charges) : scanner, actualités, calendrier, briefing. « Prochain événement » garde le compte à rebours et les suivants ; la liste complète est dans l'onglet Calendrier.
+- Trois emplacements de cartes : gauche, droite, pleine largeur. Une ancienne disposition est convertie : cartes masquées et tailles gardées, ordre remis à zéro. Le scanner, les actualités et le briefing ne se masquent plus séparément.
+- Police Archivo (licence OFL), servie par l'application (90 Ko), sans appel externe. Textes de 11 px passés à 12 px. Notes de méthode repliées sous « Sources et méthode » ; sources et avertissements restent visibles.
+- Mobile : graphique en premier, en-tête sur une ligne. L'heure et l'état du service y sont masqués (l'état du flux est sous le prix, une panne est signalée dans les cartes), bouton Disposition en bas de page.
+- Hauteur de page : 3 682 à 2 197 px sur PC (1440), 7 696 à 4 220 px sur mobile (390).
+- **Erreur corrigée** : en développement, ouvrir « Disposition » avec un indicateur actif vidait toute la page.
+- Vérifié dans Chrome, données réelles : 360, 390, 768, 1024, 1440 et 1920 px sans débordement, menus et onglets au clavier, dessins à la souris et au clavier, zones, dérivés sur cinq plateformes, indicateurs, actualités, briefing. Non testé : iPhone réel et Safari, lecteur d'écran.
+
 ## Prochaine action
 
-Lot 4 : centre d'alertes (règles, transitions, historique, pauses, sons et notifications du navigateur sur action volontaire). Telegram ensuite, après accord de l'utilisateur.
+En attente de la demande de l'utilisateur : lot 4, centre d'alertes (règles, transitions, historique, pauses, sons et notifications du navigateur sur action volontaire). Telegram ensuite, après accord de l'utilisateur.

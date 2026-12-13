@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { DAILY_SERIES, isDailyStale, type DailyQuote } from '@sentinel/core';
-import type { DailyMarkets } from '@sentinel/adapters/markets';
+import type { DailyMarkets, LiveMarkets } from '@sentinel/adapters/markets';
 import { Card, Pending } from '../../ui/Card.tsx';
 import {
   formatAmount,
@@ -14,7 +14,6 @@ import { IndicatorDialog, type Selection } from './IndicatorDialog.tsx';
 import { formatChange, type IndicatorId } from './indicators.ts';
 import { originOf } from '../../ui/sheetTools.ts';
 import type { Polled } from '../../ui/usePolled.ts';
-import { useLiveMarkets } from './useMarkets.ts';
 
 const SENTIMENT_LABEL: Partial<Record<string, string>> = {
   'Extreme Fear': 'Peur extrême',
@@ -28,8 +27,15 @@ const LIVE_STALE_MS = 15 * 60_000;
 
 const tone = (v: number) => (v > 0 ? 'text-mint' : v < 0 ? 'text-down' : 'text-muted');
 
-export function MarketsCard({ now, daily }: { now: number; daily: Polled<DailyMarkets> }) {
-  const live = useLiveMarkets();
+export function MarketsCard({
+  now,
+  live,
+  daily,
+}: {
+  now: number;
+  live: Polled<LiveMarkets>;
+  daily: Polled<DailyMarkets>;
+}) {
   const { gold, crypto, sentiment } = live.data ?? {};
   const [selection, setSelection] = useState<Selection | null>(null);
   const open = useCallback((id: IndicatorId, tile: HTMLElement) => {
@@ -47,7 +53,15 @@ export function MarketsCard({ now, daily }: { now: number; daily: Polled<DailyMa
   );
 
   return (
-    <Card title="Marchés">
+    <Card
+      title="Marchés"
+      note={
+        <p>
+          Or : place d’origine non précisée. Séries FRED : variation face à la valeur publiée
+          précédente ; l’indice large du dollar n’est pas le DXY.
+        </p>
+      }
+    >
       <Section title="Cotations récentes">
         {gold && (
           <Tile
@@ -98,7 +112,7 @@ export function MarketsCard({ now, daily }: { now: number; daily: Polled<DailyMa
           >
             <span>
               {SENTIMENT_LABEL[sentiment.classification] ?? sentiment.classification}
-              {sentiment.previous !== null && ` · veille ${sentiment.previous}`}
+              {sentiment.previous !== null && `, veille ${sentiment.previous}`}
             </span>
             {/* Indice quotidien : ancien au-delà de deux jours. */}
             {age(sentiment.time, 2 * 86_400_000)}
@@ -136,15 +150,13 @@ export function MarketsCard({ now, daily }: { now: number; daily: Polled<DailyMa
         </Warning>
       )}
 
-      <p className="mt-3 text-[11px] text-muted">
-        Or : <Source href="https://gold-api.com/">gold-api.com</Source>, place d’origine non
-        précisée. Crypto : données <Source href="https://www.coingecko.com/">CoinGecko</Source>.
-        Sentiment :{' '}
+      <p className="mt-3 text-xs text-muted">
+        Sources : <Source href="https://gold-api.com/">gold-api.com</Source> (or),{' '}
+        <Source href="https://www.coingecko.com/">CoinGecko</Source> (crypto),{' '}
         <Source href="https://alternative.me/crypto/fear-and-greed-index/">
           Fear &amp; Greed Index, Alternative.me
-        </Source>
-        . Séries : <Source href="https://fred.stlouisfed.org/">FRED</Source>, variation face à la
-        valeur publiée précédente ; l’indice large du dollar n’est pas le DXY.{' '}
+        </Source>{' '}
+        (sentiment), <Source href="https://fred.stlouisfed.org/">FRED</Source> (séries).{' '}
         <span lang="en">
           This product uses the FRED® API but is not endorsed or certified by the Federal Reserve
           Bank of St. Louis.
@@ -180,10 +192,8 @@ function DailyTile({ quote, now, onOpen }: { quote: DailyQuote; now: number; onO
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-4 first:mt-0">
-      <h3 className="mb-2 text-xs font-medium text-muted">{title}</h3>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
-        {children}
-      </ul>
+      <h3 className="mb-1 text-sm text-muted">{title}</h3>
+      <ul className="-mx-2.5 grid grid-cols-2 gap-y-1 sm:grid-cols-3 lg:grid-cols-5">{children}</ul>
     </section>
   );
 }
@@ -209,7 +219,7 @@ function Tile({
         type="button"
         aria-haspopup="dialog"
         onClick={(e) => onOpen(id, e.currentTarget)}
-        className="group flex h-full w-full cursor-pointer flex-col items-start rounded-lg border border-line p-2.5 text-left transition-colors hover:border-mint/60 hover:bg-mint/5"
+        className="group flex h-full w-full cursor-pointer flex-col items-start rounded-lg p-2.5 text-left transition-colors hover:bg-raised"
       >
         <span className="flex w-full items-center justify-between gap-2 text-xs text-muted">
           {label}
@@ -224,10 +234,10 @@ function Tile({
             <path d="M1.5 11.5 5.5 7l3 2.5 6-6" />
           </svg>
         </span>
-        <span className="tabular mt-0.5 text-base font-medium">
+        <span className="figure mt-1 text-lg leading-6">
           {value} <span className="text-xs font-normal text-muted">{unit}</span>
         </span>
-        <span className="tabular mt-0.5 flex flex-col text-[11px] text-muted">{children}</span>
+        <span className="tabular mt-0.5 flex flex-col text-xs text-muted">{children}</span>
         <span className="sr-only">Afficher le graphique</span>
       </button>
     </li>

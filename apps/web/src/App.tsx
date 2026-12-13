@@ -39,6 +39,7 @@ export function App() {
           onInterval={(interval) => setPrefs({ interval })}
           layout={layout}
           editing={editing}
+          onEditing={setEditing}
         />
       ) : (
         <About />

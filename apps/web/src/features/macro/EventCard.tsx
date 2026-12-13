@@ -16,15 +16,16 @@ import {
   formatMonth,
   formatSigned,
 } from '../market/format.ts';
-import { useMacro } from './useMacro.ts';
+import type { MacroState } from './useMacro.ts';
 
 const FILTERS = ['high', 'all'] as const;
 type Filter = (typeof FILTERS)[number];
 const FILTER_LABEL: Record<Filter, string> = { high: 'Fort impact', all: 'Tout' };
 
 const KEY = 'sentinel.macro.v1';
-/** Événements listés sous le prochain. */
-const LIST_SIZE = 5;
+/** Événements rappelés sous le prochain, puis listés dans le calendrier. */
+const AFTER = 4;
+const LIST_SIZE = 12;
 
 function loadFilter(): Filter {
   try {
@@ -36,8 +37,47 @@ function loadFilter(): Filter {
 
 type Figures = Partial<Record<MacroKind, MacroFigures | undefined>>;
 
-export function EventCard({ now, figures }: { now: number; figures: Figures | undefined }) {
-  const { events, loading, failed } = useMacro();
+interface MacroCardProps {
+  now: number;
+  macro: MacroState;
+  figures: Figures | undefined;
+}
+
+/** Le prochain rendez-vous à fort impact, et les suivants. */
+export function EventCard({ now, macro, figures }: MacroCardProps) {
+  const upcoming = macro.events.filter((e) => e.time > now && e.impact === 'high');
+  const next = upcoming[0];
+  return (
+    <Card title="Prochain événement">
+      {next ? (
+        <>
+          <p className="figure text-2xl leading-8">{formatCountdown(next.time - now)}</p>
+          <p className="mt-1 text-sm font-semibold">
+            <EventLink event={next} />
+          </p>
+          <EventMeta event={next} />
+          <LastFigures kind={next.kind} figures={figures} />
+          <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
+            {upcoming.slice(1, 1 + AFTER).map((e) => (
+              <li key={e.id} className="flex flex-wrap justify-between gap-x-3">
+                <span>{MACRO_LABEL[e.kind]}</span>
+                <span className="tabular text-muted">{formatDateTime(e.time)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <Pending>
+          {macro.loading ? 'Chargement du calendrier…' : 'Aucun événement à venir connu.'}
+        </Pending>
+      )}
+      <CalendarWarnings now={now} macro={macro} />
+    </Card>
+  );
+}
+
+/** Le calendrier complet, avec la dernière valeur publiée de chaque statistique. */
+export function CalendarCard({ now, macro, figures }: MacroCardProps) {
   const [filter, setFilter] = useState<Filter>(loadFilter);
   const choose = (f: Filter) => {
     setFilter(f);
@@ -47,14 +87,12 @@ export function EventCard({ now, figures }: { now: number; figures: Figures | un
       // Stockage indisponible : le choix vaut pour la session.
     }
   };
-
-  const upcoming = events.filter((e) => e.time > now && (filter === 'all' || e.impact === 'high'));
-  const next = upcoming[0];
-  const blsExpired = now > Date.parse(BLS_SCHEDULE.validUntil);
-
+  const upcoming = macro.events.filter(
+    (e) => e.time > now && (filter === 'all' || e.impact === 'high'),
+  );
   return (
     <Card
-      title="Prochain événement"
+      title="Calendrier"
       aside={
         <Segmented
           label="Événements affichés"
@@ -64,52 +102,59 @@ export function EventCard({ now, figures }: { now: number; figures: Figures | un
           format={(f) => FILTER_LABEL[f]}
         />
       }
+      note={
+        <p>
+          Calendriers officiels américains (BLS, BEA, Réserve fédérale), à votre heure. Niveau
+          d’impact : classement SENTINEL. Dernières valeurs : FRED. Consensus non affiché : aucune
+          source officielle gratuite.
+        </p>
+      }
     >
-      {next ? (
-        <>
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm font-medium">
-              <EventLink event={next} />
-            </p>
-            <p className="tabular shrink-0 text-lg leading-6 font-medium">
-              {formatCountdown(next.time - now)}
-            </p>
-          </div>
-          <EventMeta event={next} />
-          <LastFigures kind={next.kind} figures={figures} />
-          <ul className="mt-3 divide-y divide-line border-t border-line">
-            {upcoming.slice(1, 1 + LIST_SIZE).map((e) => (
-              <li key={e.id} className="py-2 text-xs">
+      {upcoming.length > 0 ? (
+        <ul className="divide-y divide-line">
+          {upcoming.slice(0, LIST_SIZE).map((e) => (
+            <li
+              key={e.id}
+              className="grid gap-x-6 py-2.5 text-sm first:pt-0 md:grid-cols-[1fr_1fr_8rem]"
+            >
+              <div>
                 <EventLink event={e} />
                 <EventMeta event={e} />
-                <LastFigures kind={e.kind} figures={figures} />
-              </li>
-            ))}
-          </ul>
-        </>
+              </div>
+              <LastFigures kind={e.kind} figures={figures} />
+              <p className="tabular text-xs text-muted md:col-start-3 md:text-right md:text-sm">
+                <span className="md:hidden">dans </span>
+                {formatCountdown(e.time - now)}
+              </p>
+            </li>
+          ))}
+        </ul>
       ) : (
         <Pending>
-          {loading ? 'Chargement du calendrier…' : 'Aucun événement à venir connu.'}
+          {macro.loading ? 'Chargement du calendrier…' : 'Aucun événement à venir connu.'}
         </Pending>
       )}
-      {failed.length > 0 && (
+      <CalendarWarnings now={now} macro={macro} />
+    </Card>
+  );
+}
+
+function CalendarWarnings({ now, macro }: { now: number; macro: MacroState }) {
+  return (
+    <>
+      {macro.failed.length > 0 && (
         <p role="status" className="mt-2 text-xs text-warn">
-          Calendrier en direct indisponible ({failed.join(', ')}) : des événements peuvent manquer
-          ou dater de la dernière mise à jour.
+          Calendrier en direct indisponible ({macro.failed.join(', ')}) : des événements peuvent
+          manquer ou dater de la dernière mise à jour.
         </p>
       )}
-      {blsExpired && (
+      {now > Date.parse(BLS_SCHEDULE.validUntil) && (
         <p className="mt-2 text-xs text-warn">
           Calendrier BLS (CPI, PPI, emploi) à mettre à jour : valable jusqu’au{' '}
           {BLS_SCHEDULE.validUntil}.
         </p>
       )}
-      <p className="mt-3 text-[11px] text-muted">
-        Calendriers officiels américains (BLS, BEA, Réserve fédérale), dans votre fuseau. Niveau
-        d’impact : classement SENTINEL. Dernières valeurs : FRED. Consensus non affiché : aucune
-        source officielle gratuite.
-      </p>
-    </Card>
+    </>
   );
 }
 
@@ -130,9 +175,9 @@ function EventMeta({ event }: { event: MacroEvent }) {
   return (
     <div className="mt-0.5 text-xs text-muted">
       <p>
-        <span className="tabular">{formatDateTime(event.time)}</span> · {event.source}
-        {event.impact === 'high' && <span className="text-warn"> · Fort impact</span>}
-        {event.tentative && ' · date provisoire'}
+        <span className="tabular">{formatDateTime(event.time)}</span>, {event.source}
+        {event.impact === 'high' && <span className="text-warn"> (fort impact)</span>}
+        {event.tentative && ', date provisoire'}
       </p>
       {event.detail && (
         // Intitulé original de la source, en anglais sauf pour le calendrier intégré du BLS.

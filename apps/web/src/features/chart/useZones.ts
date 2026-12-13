@@ -13,6 +13,7 @@ import {
   type VenueId,
 } from '@sentinel/core';
 import type { MarketSource } from '@sentinel/adapters';
+import { CITY_RGB, cityColor } from '../../ui/cityColors.ts';
 import type { Band } from './BandsPrimitive.ts';
 import type { LevelLine } from './useLevels.ts';
 
@@ -21,15 +22,6 @@ export const KILLZONE_LABEL: Record<KillzoneId, string> = {
   london: 'Londres',
   newYork: 'New York',
   londonClose: 'Clôture Londres',
-};
-/** Une place garde la même couleur pour sa Killzone et son haut/bas. */
-export const ZONE_RGB: Record<KillzoneId | VenueId, string> = {
-  sydney: '192, 132, 252',
-  tokyo: '244, 114, 182',
-  asia: '244, 114, 182',
-  london: '96, 165, 250',
-  newYork: '80, 210, 193',
-  londonClose: '245, 165, 36',
 };
 
 export interface ZoneSettings {
@@ -104,7 +96,7 @@ export function useKillzoneBands(
       start: s.start,
       end: s.end,
       label: KILLZONE_LABEL[s.id],
-      rgb: ZONE_RGB[s.id],
+      rgb: CITY_RGB[s.id],
     }));
   }, [zones, first, last, enabled]);
 }
@@ -118,7 +110,7 @@ function toLines(ranges: readonly SessionRange[]): LevelLine[] {
     const { city } = VENUES[r.venue];
     const old = new Date(r.end - 1).toDateString() !== today;
     const suffix = r.active ? ' en cours' : old ? ` ${weekday.format(r.start)}` : '';
-    const color = `rgb(${ZONE_RGB[r.venue]})`;
+    const color = cityColor(r.venue);
     return [
       { price: r.high, color, title: `Haut ${city}${suffix}` },
       { price: r.low, color, title: `Bas ${city}${suffix}` },

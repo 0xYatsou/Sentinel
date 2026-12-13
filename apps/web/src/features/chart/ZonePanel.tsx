@@ -6,7 +6,8 @@ import {
   type Killzone,
   type KillzoneId,
 } from '@sentinel/core';
-import { KILLZONE_LABEL, ZONE_RGB, type ZoneApi } from './useZones.ts';
+import { CITY_RGB } from '../../ui/cityColors.ts';
+import { KILLZONE_LABEL, type ZoneApi } from './useZones.ts';
 
 const TIME =
   'min-h-9 rounded-md border border-line bg-bg px-2 text-xs text-text [color-scheme:dark] disabled:opacity-40';
@@ -46,7 +47,7 @@ export function ZonePanel({ api }: { api: ZoneApi }) {
                     onChange={(e) => setZone(id, { on: e.target.checked })}
                     className="size-4 accent-mint"
                   />
-                  <Swatch rgb={ZONE_RGB[id]} />
+                  <Swatch rgb={CITY_RGB[id]} />
                   {name}
                 </label>
                 {(['start', 'end'] as const).map((edge) => (
@@ -83,7 +84,7 @@ export function ZonePanel({ api }: { api: ZoneApi }) {
                   onChange={(e) => update({ venues: { ...venues, [id]: e.target.checked } })}
                   className="size-4 accent-mint"
                 />
-                <Swatch rgb={ZONE_RGB[id]} />
+                <Swatch rgb={CITY_RGB[id]} />
                 {VENUES[id].city}
               </label>
             </li>

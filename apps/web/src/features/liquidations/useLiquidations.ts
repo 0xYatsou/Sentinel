@@ -19,11 +19,12 @@ export interface LiquidationState {
   lastRun: number | null;
 }
 
-/** Liquidations des dernières 24 heures, complétées chaque minute. */
-export function useLiquidations(): LiquidationState {
+/** Secours : OKX et Gate lus directement, complétés chaque minute tant que `enabled`. */
+export function useLiquidations(enabled: boolean): LiquidationState {
   const [state, setState] = useState<LiquidationState>({ books: {}, failed: [], lastRun: null });
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     const { signal } = controller;
     const books: LiquidationState['books'] = {};
@@ -61,7 +62,7 @@ export function useLiquidations(): LiquidationState {
       controller.abort();
       clearTimeout(timer);
     };
-  }, []);
+  }, [enabled]);
 
   return state;
 }

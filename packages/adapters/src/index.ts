@@ -12,5 +12,6 @@ export * from './source.ts';
 export * from './ratios.ts';
 export * from './derivativesHistory.ts';
 export * from './liquidations.ts';
+export * from './marketLiquidations.ts';
 export * from './errors.ts';
 export type { StreamState } from './ws.ts';

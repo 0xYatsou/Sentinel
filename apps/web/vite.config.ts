@@ -14,7 +14,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz https://fapi.binance.com wss://fstream.binance.com https://api.binance.com wss://stream.binance.com:9443 https://api.bybit.com wss://stream.bybit.com https://www.okx.com https://api.gateio.ws wss://ws.okx.com https://api.bitget.com wss://ws.bitget.com",
+  "connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz https://fapi.binance.com wss://fstream.binance.com https://api.binance.com wss://stream.binance.com:9443 https://api.bybit.com wss://stream.bybit.com https://www.okx.com https://api.gateio.ws https://www.coinboss.com wss://ws.okx.com https://api.bitget.com wss://ws.bitget.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

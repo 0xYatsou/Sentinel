@@ -216,11 +216,12 @@ Limites connues :
 
 ## Liquidations à la place du scanner
 
-- Demande de l'utilisateur : l'onglet « Scanner » est retiré, remplacé par « Liquidations » : longs, shorts et total sur 1 h, 12 h et 24 h glissantes, pour BTC, ETH, SOL, HYPE et leur somme, en USDT. Relevé chaque minute.
+- Demandes de l'utilisateur : l'onglet « Scanner » est remplacé par « Liquidations » (longs, shorts et total sur 1 h, 12 h et 24 h glissantes), puis le chiffre doit être celui de tout le marché.
 - Le calcul de tendance (`packages/core/src/scanner.ts`) reste : le briefing l'utilise.
-- Sources : OKX et Gate, sans clé. **Montants minimums**, écrit dans l'interface : les autres plateformes ne sont pas comprises et l'API d'OKX omet parfois des ordres pendant les rafales (voir `SOURCES.md`).
-- Une plateforme sans réponse est nommée ; sans aucune donnée, un tiret est affiché et jamais zéro.
-- Vérifié dans Chrome avec les données réelles de 360 à 1920 px, ainsi que Gate coupé et les deux plateformes coupées. Premier chargement : une dizaine de secondes. Non testé : iPhone réel, journée de très forte volatilité.
+- Source principale : CoinBoss, neuf plateformes, en USD, relevé chaque minute. Lignes BTC, ETH, SOL, HYPE, Autres et Total, puis détail par plateforme. HTX exclu, car compté deux fois. **Montants minimums**, écrit dans l'interface.
+- Secours : sans réponse de CoinBoss, ou sans liquidation nouvelle depuis 10 minutes, OKX et Gate sont lus directement (quatre actifs, en USDT) et l'interface l'annonce. Sans aucune donnée, un tiret est affiché et jamais zéro.
+- Vérifié dans une vraie fenêtre Chrome, de 360 à 1920 px, ainsi que CoinBoss coupé et toutes les sources coupées. Chrome sans fenêtre est refusé par CoinBoss (403) : les tests automatiques de cet onglet doivent ouvrir une fenêtre.
+- Non testé : iPhone réel, journée de très forte volatilité, site déployé (CSP de production).
 
 ## Prochaine action
 

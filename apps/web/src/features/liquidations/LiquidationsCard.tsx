@@ -5,14 +5,18 @@ import {
   LIQUIDATION_SOURCES,
   LIQUIDATION_SOURCE_LABEL,
   type LiquidationSource,
+  type VenueLiquidations,
 } from '@sentinel/adapters';
 import { Card } from '../../ui/Card.tsx';
 import { formatAmount, formatCompact, formatTime } from '../market/format.ts';
 import { useLiquidations, type LiquidationKey, type LiquidationState } from './useLiquidations.ts';
+import { useMarketLiquidations, type MarketLiquidations } from './useMarketLiquidations.ts';
 
 const MINUTE = 60_000;
 /** Écart toléré au début de la période : une tranche de Gate et un rafraîchissement. */
 const SLACK = 7 * MINUTE;
+/** Âge au-delà duquel un relevé de CoinBoss en panne cède la place au secours. */
+const MAX_AGE = 5 * MINUTE;
 const ZERO: LiquidationSum = { long: 0, short: 0, total: 0 };
 const add = (a: LiquidationSum, b: LiquidationSum): LiquidationSum => ({
   long: a.long + b.long,
@@ -29,7 +33,37 @@ type Sum = LiquidationSum | null | undefined;
 const show = (sum: Sum, pick: keyof LiquidationSum) =>
   sum ? money(sum[pick]) : sum === null ? '–' : '…';
 
-function summarize({ books, failed }: LiquidationState, now: number, ms: number) {
+/** Une période prête à afficher, quelle que soit la source. */
+interface PeriodView {
+  rows: { name: string; sum: Sum }[];
+  total: Sum;
+  venues: { name: string; total: number }[];
+}
+
+const sumVenues = (rows: readonly VenueLiquidations[]): LiquidationSum =>
+  rows.map((v) => ({ long: v.long, short: v.short, total: v.long + v.short })).reduce(add, ZERO);
+
+/** Tout le marché : les quatre actifs suivis, puis le reste. */
+function marketView({ all, coins }: MarketLiquidations['windows']['1h']): PeriodView {
+  const total = sumVenues(all);
+  const rows = LIQUIDATION_COINS.map((c) => ({ name: c, sum: sumVenues(coins[c] ?? []) }));
+  const known = rows.map((r) => r.sum).reduce(add, ZERO);
+  // Les lectures sont décalées d'un instant : un reste négatif vaut zéro.
+  const long = Math.max(0, total.long - known.long);
+  const short = Math.max(0, total.short - known.short);
+  return {
+    rows: [...rows, { name: 'Autres', sum: { long, short, total: long + short } }],
+    total,
+    venues: all.map((v) => ({ name: v.venue, total: v.long + v.short })),
+  };
+}
+
+/** Secours : OKX et Gate, pour les quatre actifs suivis seulement. */
+function fallbackView(
+  { books, failed }: LiquidationState,
+  now: number,
+  ms: number,
+): PeriodView & { short: string[] } {
   const settled = (k: LiquidationKey) => books[k] !== undefined || failed.includes(k);
   const sum = (keys: readonly LiquidationKey[]): Sum => {
     if (!keys.every(settled)) return undefined;
@@ -37,14 +71,13 @@ function summarize({ books, failed }: LiquidationState, now: number, ms: number)
     if (known.length === 0) return null;
     return known.map((b) => sumLiquidations(b.samples, now, ms)).reduce(add, ZERO);
   };
-  const coins = LIQUIDATION_COINS.map((coin) => ({ coin, sum: sum(keysOf(coin)) }));
   return {
-    coins,
+    rows: LIQUIDATION_COINS.map((c) => ({ name: c, sum: sum(keysOf(c)) })),
     total: sum(LIQUIDATION_COINS.flatMap(keysOf)),
-    bySource: LIQUIDATION_SOURCES.map((s) => ({
-      source: s,
-      sum: sum(LIQUIDATION_COINS.map((c) => `${c}:${s}` as const)),
-    })),
+    venues: LIQUIDATION_SOURCES.flatMap((s) => {
+      const known = sum(LIQUIDATION_COINS.map((c) => `${c}:${s}` as const));
+      return known ? [{ name: LIQUIDATION_SOURCE_LABEL[s], total: known.total }] : [];
+    }),
     short: LIQUIDATION_COINS.filter((c) =>
       keysOf(c).some((k) => (books[k]?.since ?? 0) > now - ms + SLACK),
     ),
@@ -56,55 +89,85 @@ const sourcesOf = (keys: readonly LiquidationKey[]) =>
     .map((s) => LIQUIDATION_SOURCE_LABEL[s])
     .join(', ');
 
-/** Positions liquidées sur 1 h, 12 h et 24 h : longs, shorts et total, par actif. */
+const LOADING: PeriodView = {
+  rows: [...LIQUIDATION_COINS, 'Autres'].map((name) => ({ name, sum: undefined })),
+  total: undefined,
+  venues: [],
+};
+
+/** Positions liquidées sur 1 h, 12 h et 24 h : longs, shorts et total, sur tout le marché. */
 export function LiquidationsCard({ now }: { now: number }) {
-  const state = useLiquidations();
+  const market = useMarketLiquidations();
+  const { data } = market;
+  const fallback = market.failed && (!data || now - data.at > MAX_AGE);
+  const direct = useLiquidations(fallback);
   // À la minute : le total ne change pas chaque seconde.
   const minute = Math.ceil(now / MINUTE) * MINUTE;
   const periods = useMemo(
-    () => LIQUIDATION_WINDOWS.map((w) => ({ ...w, ...summarize(state, minute, w.ms) })),
-    [state, minute],
+    () =>
+      LIQUIDATION_WINDOWS.map((w) => ({
+        ...w,
+        short: [] as string[],
+        ...(fallback
+          ? fallbackView(direct, minute, w.ms)
+          : data
+            ? marketView(data.windows[w.id])
+            : LOADING),
+      })),
+    [fallback, direct, data, minute],
   );
   const partial = periods.flatMap((p) =>
     p.short.length > 0 ? [`${p.short.join(', ')} sur ${p.label}`] : [],
   );
+  const unit = fallback ? 'USDT' : 'USD';
+  const updated = fallback ? direct.lastRun : (data?.at ?? null);
 
   return (
     <Card
       title="Liquidations"
       aside={
         <span className="text-xs text-muted">
-          En USDT.{' '}
-          {state.lastRun ? `Mis à jour à ${formatTime(state.lastRun)}` : 'Lecture des 24 heures…'}
+          En {unit}. {updated ? `Mis à jour à ${formatTime(updated)}` : 'Lecture en cours…'}
         </span>
       }
       note={
         <p>
-          Perpétuels USDT de BTC, ETH, SOL et HYPE, en périodes glissantes. Un long liquidé est une
-          position acheteuse fermée de force par la plateforme. OKX : chaque liquidation, au prix de
-          faillite publié. Gate : totaux par tranches de 5 minutes, publiés avec quelques minutes de
-          retard. Relevé chaque minute.
+          Source : CoinBoss, qui additionne les flux publics des plateformes citées, toutes cryptos
+          confondues, en périodes glissantes. Un long liquidé est une position acheteuse fermée de
+          force par la plateforme. HTX est exclu : CoinBoss y compte chaque liquidation deux fois.
+          Si CoinBoss ne répond plus, SENTINEL lit directement OKX et Gate. Relevé chaque minute.
         </p>
       }
     >
       <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
         {periods.map((p) => (
-          <Period key={p.id} {...p} />
+          <Period key={p.id} {...p} unit={unit} />
         ))}
       </div>
-      <p className="mt-5 text-xs leading-relaxed text-muted">
-        Montants minimums : OKX et Gate seulement, et OKX omet parfois des ordres pendant les
-        rafales. Binance, Bybit, Bitget et Hyperliquid ne sont pas compris.
-      </p>
-      {partial.length > 0 && (
-        <p role="status" className="mt-2 text-xs text-warn">
-          Historique trop long pour être lu en entier, montants minimums : {partial.join(' ; ')}.
+      {fallback ? (
+        <p role="status" className="mt-5 text-xs leading-relaxed text-warn">
+          Total du marché indisponible : CoinBoss ne répond pas ou n’est plus à jour. Montants d’OKX
+          et de Gate seulement, pour {LIQUIDATION_COINS.join(', ')}. Nouvel essai automatique.
+        </p>
+      ) : (
+        <p className="mt-5 text-xs leading-relaxed text-muted">
+          Total des plateformes suivies par CoinBoss. C’est un minimum : certaines plateformes, dont
+          Binance, ne publient pas toutes leurs liquidations.
         </p>
       )}
-      {state.failed.length > 0 && (
+      {!fallback && market.failed && (
         <p role="status" className="mt-2 text-xs text-warn">
-          Plateforme sans réponse : {sourcesOf(state.failed)}. Montants incomplets ou anciens,
-          nouvel essai automatique.
+          Dernier relevé en échec, montants précédents affichés. Nouvel essai automatique.
+        </p>
+      )}
+      {partial.length > 0 && (
+        <p role="status" className="mt-2 text-xs text-warn">
+          Historique trop long pour être lu en entier : {partial.join(' ; ')}.
+        </p>
+      )}
+      {fallback && direct.failed.length > 0 && (
+        <p role="status" className="mt-2 text-xs text-warn">
+          Plateforme sans réponse : {sourcesOf(direct.failed)}. Montants incomplets ou anciens.
         </p>
       )}
     </Card>
@@ -113,16 +176,17 @@ export function LiquidationsCard({ now }: { now: number }) {
 
 function Period({
   label,
-  coins,
+  rows,
   total,
-  bySource,
-}: ReturnType<typeof summarize> & { label: string }) {
+  venues,
+  unit,
+}: PeriodView & { label: string; unit: string }) {
   const longShare = total && total.total > 0 ? total.long / total.total : null;
   return (
     <section aria-label={`Liquidations sur ${label}`}>
       <h3 className="text-sm text-muted">Sur {label}</h3>
       <p className="figure mt-0.5 text-2xl leading-8">
-        {show(total, 'total')} <span className="text-sm font-normal text-muted">USDT</span>
+        {show(total, 'total')} <span className="text-sm font-normal text-muted">{unit}</span>
       </p>
       <div
         className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-line"
@@ -144,7 +208,9 @@ function Period({
         )}
       </p>
       <table className="mt-3 w-full table-fixed text-sm">
-        <caption className="sr-only">Liquidations sur {label}, en USDT</caption>
+        <caption className="sr-only">
+          Liquidations sur {label}, en {unit}
+        </caption>
         <thead>
           <tr className="text-xs text-muted">
             <th scope="col" className="w-1/5 py-1.5 text-left font-normal">
@@ -158,8 +224,8 @@ function Period({
           </tr>
         </thead>
         <tbody>
-          {coins.map(({ coin, sum }) => (
-            <Row key={coin} name={coin} sum={sum} />
+          {rows.map(({ name, sum }) => (
+            <Row key={name} name={name} sum={sum} />
           ))}
         </tbody>
         <tfoot>
@@ -167,11 +233,7 @@ function Period({
         </tfoot>
       </table>
       <p className="tabular mt-2 min-h-4 text-xs text-muted">
-        {bySource
-          .flatMap((s) =>
-            s.sum ? [`${LIQUIDATION_SOURCE_LABEL[s.source]} ${money(s.sum.total)}`] : [],
-          )
-          .join(', ')}
+        {venues.map((v) => `${v.name} ${money(v.total)}`).join(', ')}
       </p>
     </section>
   );

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ExchangeId, Interval } from '@sentinel/core';
+import type { ExchangeId, MarketKind, Interval } from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
 import { ChartCard } from '../chart/ChartCard.tsx';
 import { CardFrame } from '../layout/CardFrame.tsx';
@@ -16,6 +16,7 @@ interface TerminalProps {
   market: MarketState;
   exchange: ExchangeId;
   onExchange: (e: ExchangeId) => void;
+  onKind: (k: MarketKind) => void;
   onCoin: (c: string) => void;
   onInterval: (i: Interval) => void;
   layout: LayoutApi;
@@ -47,6 +48,7 @@ export function Terminal(props: TerminalProps) {
           size={c.size}
           exchange={props.exchange}
           onExchange={props.onExchange}
+          onKind={props.onKind}
           onCoin={props.onCoin}
           onInterval={props.onInterval}
         />

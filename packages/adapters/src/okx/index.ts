@@ -90,14 +90,15 @@ const first = <T>(rows: T[], what: string): T => {
   return r;
 };
 
-function toCandle(row: z.infer<typeof candleRow>, interval: Interval): Candle {
+/** Volume en actif de base : colonne 6 (volCcy) pour un swap, colonne 5 (vol) en spot. */
+function toCandle(row: z.infer<typeof candleRow>, interval: Interval, spot = false): Candle {
   return {
     openTime: row[0],
     open: row[1],
     high: row[2],
     low: row[3],
     close: row[4],
-    volume: row[6],
+    volume: spot ? row[5] : row[6],
     closeTime: closeTimeOf(row[0], interval),
   };
 }
@@ -107,8 +108,9 @@ export async function fetchCandles(
   coin: string,
   interval: Interval,
   count: number,
-  opts: HttpOpts = {},
+  opts: HttpOpts & { spot?: boolean } = {},
 ): Promise<Candle[]> {
+  const instId = opts.spot ? okxIndexId(coin) : okxInstId(coin);
   const bar = okxBar(interval);
   const out: Candle[] = [];
   let after: number | null = null;
@@ -116,13 +118,13 @@ export async function fetchCandles(
     const limit = Math.min(OKX_PAGE, count - out.length);
     const cursor: string = after == null ? '' : `&after=${after}`;
     const rows = await call(
-      `/market/candles?instId=${okxInstId(coin)}&bar=${bar}&limit=${limit}${cursor}`,
+      `/market/candles?instId=${instId}&bar=${bar}&limit=${limit}${cursor}`,
       schemas.candles,
       'bougies',
       opts,
     );
     if (rows.length === 0) break;
-    for (const r of rows) out.push(toCandle(r, interval));
+    for (const r of rows) out.push(toCandle(r, interval, opts.spot));
     after = rows.at(-1)?.[0] ?? null;
     if (rows.length < limit || after == null) break;
   }
@@ -192,6 +194,8 @@ const wsMessage = z.object({
 export interface OkxStreamOptions {
   createSocket?: ((url: string) => WebSocket) | undefined;
   backoffMs?: readonly number[] | undefined;
+  /** Spot (paire BTC-USDT) : bougies seules, sans connexion « public ». */
+  spot?: boolean | undefined;
 }
 
 /**
@@ -200,7 +204,8 @@ export interface OkxStreamOptions {
  */
 export class OkxStream {
   private readonly candles: ReconnectingSocket;
-  private readonly prices: ReconnectingSocket;
+  private readonly prices: ReconnectingSocket | null;
+  private readonly spot: boolean;
   private readonly states: [StreamState, StreamState] = ['connecting', 'connecting'];
   private readonly instId: string;
   private readonly indexId: string;
@@ -212,7 +217,9 @@ export class OkxStream {
     private readonly handlers: StreamHandlers,
     opts: OkxStreamOptions = {},
   ) {
-    this.instId = okxInstId(coin);
+    this.spot = opts.spot === true;
+    this.instId = this.spot ? okxIndexId(coin) : okxInstId(coin);
+    if (this.spot) this.states[1] = 'live';
     this.indexId = okxIndexId(coin);
     this.channel = `candle${okxBar(interval)}`;
     const common = {
@@ -234,22 +241,24 @@ export class OkxStream {
       onState: (st, detail) => this.report(0, st, detail),
       onReconnected: () => handlers.onReconnected?.(),
     });
-    this.prices = new ReconnectingSocket({
-      ...common,
-      url: OKX_WS_PUBLIC,
-      onOpen: (s) =>
-        s.send(
-          JSON.stringify({
-            op: 'subscribe',
-            args: [
-              { channel: 'mark-price', instId: this.instId },
-              { channel: 'index-tickers', instId: this.indexId },
-              { channel: 'funding-rate', instId: this.instId },
-            ],
-          }),
-        ),
-      onState: (st, detail) => this.report(1, st, detail),
-    });
+    this.prices = this.spot
+      ? null
+      : new ReconnectingSocket({
+          ...common,
+          url: OKX_WS_PUBLIC,
+          onOpen: (s) =>
+            s.send(
+              JSON.stringify({
+                op: 'subscribe',
+                args: [
+                  { channel: 'mark-price', instId: this.instId },
+                  { channel: 'index-tickers', instId: this.indexId },
+                  { channel: 'funding-rate', instId: this.instId },
+                ],
+              }),
+            ),
+          onState: (st, detail) => this.report(1, st, detail),
+        });
   }
 
   private report(i: 0 | 1, state: StreamState, detail?: string) {
@@ -261,12 +270,12 @@ export class OkxStream {
 
   start() {
     this.candles.start();
-    this.prices.start();
+    this.prices?.start();
   }
 
   close() {
     this.candles.close();
-    this.prices.close();
+    this.prices?.close();
   }
 
   handleMessage(data: unknown): void {
@@ -276,8 +285,10 @@ export class OkxStream {
     if (arg.channel === this.channel && arg.instId === this.instId) {
       for (const row of rows) {
         const c = candleRow.safeParse(row);
-        if (c.success) this.handlers.onCandle?.(toCandle(c.data, this.interval));
+        if (c.success) this.handlers.onCandle?.(toCandle(c.data, this.interval, this.spot));
       }
+    } else if (this.spot) {
+      return;
     } else if (arg.channel === 'mark-price' && arg.instId === this.instId) {
       const m = z.object({ markPx: numStr }).safeParse(rows[0]);
       if (m.success) this.handlers.onSnapshot?.({ markPx: m.data.markPx });
@@ -296,6 +307,7 @@ export class OkxStream {
 }
 
 export const okxSource: MarketSource = {
+  kind: 'perp',
   exchange: 'okx',
   label: 'OKX (USDT)',
   quote: 'USDT',
@@ -304,8 +316,30 @@ export const okxSource: MarketSource = {
   instrument: okxPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchCandles(coin, interval, count, { signal: opts?.signal }),
-  fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
-  fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
   openStream: (coin, interval, h) => new OkxStream(coin, interval, h),
-  snapshotPollMs: 30_000,
+  derivatives: {
+    fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
+    fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
+    snapshotPollMs: 30_000,
+  },
+};
+
+export const okxSpotSource: MarketSource = {
+  kind: 'spot',
+  exchange: 'okx',
+  label: 'OKX spot',
+  quote: 'USDT',
+  coins: OKX_PERPS,
+  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  instrument: (coin) => ({
+    exchange: 'okx',
+    symbol: okxIndexId(coin),
+    base: coin,
+    quote: 'USDT',
+    kind: 'spot',
+  }),
+  fetchCandles: (coin, interval, count, opts) =>
+    fetchCandles(coin, interval, count, { signal: opts?.signal, spot: true }),
+  openStream: (coin, interval, h) => new OkxStream(coin, interval, h, { spot: true }),
+  derivatives: null,
 };

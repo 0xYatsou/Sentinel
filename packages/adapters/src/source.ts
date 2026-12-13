@@ -1,4 +1,11 @@
-import type { Candle, ExchangeId, Instrument, Interval, QuoteCurrency } from '@sentinel/core';
+import type {
+  Candle,
+  ExchangeId,
+  Instrument,
+  Interval,
+  MarketKind,
+  QuoteCurrency,
+} from '@sentinel/core';
 import type { StreamState } from './ws.ts';
 
 /** Instantané des dérivés, homogène entre plateformes. Les unités sont explicites. */
@@ -42,18 +49,25 @@ interface Opts {
   signal?: AbortSignal | undefined;
 }
 
+/** Données propres aux perpétuels : absentes en spot. */
+export interface DerivativesApi {
+  fetchSnapshot(coin: string, opts?: Opts): Promise<DerivativesSnapshot>;
+  fetchRealizedFunding(coin: string, opts?: Opts): Promise<RealizedFunding | null>;
+  /** Rafraîchissement REST des données absentes du flux (OI, 24 h), ou null. */
+  snapshotPollMs: number | null;
+}
+
 /** Interface commune des adaptateurs d'exchange. */
 export interface MarketSource {
   exchange: ExchangeId;
+  kind: MarketKind;
   label: string;
   quote: QuoteCurrency;
   coins: readonly string[];
   intervals: readonly Interval[];
   instrument(coin: string): Instrument;
   fetchCandles(coin: string, interval: Interval, count: number, opts?: Opts): Promise<Candle[]>;
-  fetchSnapshot(coin: string, opts?: Opts): Promise<DerivativesSnapshot>;
-  fetchRealizedFunding(coin: string, opts?: Opts): Promise<RealizedFunding | null>;
   openStream(coin: string, interval: Interval, handlers: StreamHandlers): MarketStream;
-  /** Rafraîchissement REST des données absentes du flux (OI, 24 h), ou null. */
-  snapshotPollMs: number | null;
+  /** Funding, OI, mark… : null pour un marché spot. */
+  derivatives: DerivativesApi | null;
 }

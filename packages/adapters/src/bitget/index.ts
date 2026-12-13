@@ -16,6 +16,16 @@ import { ReconnectingSocket, parseJson } from '../ws.ts';
 export const BG_REST_URL = 'https://api.bitget.com/api/v2/mix/market';
 export const BG_WS_URL = 'wss://ws.bitget.com/v2/ws/public';
 export const BG_PRODUCT = 'USDT-FUTURES';
+export const BG_SPOT_REST_URL = 'https://api.bitget.com/api/v2/spot/market';
+
+/** Granularités spot (REST) : notation différente des contrats. */
+const SPOT_GRAN: Partial<Record<Interval, string>> = {
+  '5m': '5min',
+  '15m': '15min',
+  '1h': '1h',
+  '4h': '4h',
+  '1d': '1Dutc',
+};
 export const BG_MAX_CANDLES = 1000;
 
 /** Perpétuels USDT suivis, vérifiés dans /contracts le 13/12/2026. */
@@ -198,6 +208,8 @@ const wsTicker = z.object({
 export interface BitgetStreamOptions {
   createSocket?: ((url: string) => WebSocket) | undefined;
   backoffMs?: readonly number[] | undefined;
+  /** Spot : bougies seules, instType « SPOT ». */
+  spot?: boolean | undefined;
 }
 
 /** Bougies de l'intervalle et ticker (mark, indice, funding, OI). Ping texte toutes les 30 s. */
@@ -205,6 +217,7 @@ export class BitgetStream {
   private readonly socket: ReconnectingSocket;
   private readonly sym: string;
   private readonly channel: string;
+  private readonly instType: string;
   private readonly snapshot: (patch: Partial<DerivativesSnapshot>) => void;
 
   constructor(
@@ -216,10 +229,9 @@ export class BitgetStream {
     this.snapshot = throttlePatches<DerivativesSnapshot>((p) => handlers.onSnapshot?.(p));
     this.sym = bgSymbol(coin);
     this.channel = `candle${bgGranularity(interval)}`;
-    const args = [
-      { instType: BG_PRODUCT, channel: this.channel, instId: this.sym },
-      { instType: BG_PRODUCT, channel: 'ticker', instId: this.sym },
-    ];
+    this.instType = opts.spot ? 'SPOT' : BG_PRODUCT;
+    const args = [{ instType: this.instType, channel: this.channel, instId: this.sym }];
+    if (!opts.spot) args.push({ instType: BG_PRODUCT, channel: 'ticker', instId: this.sym });
     this.socket = new ReconnectingSocket({
       url: BG_WS_URL,
       createSocket: opts.createSocket,
@@ -243,7 +255,8 @@ export class BitgetStream {
 
   handleMessage(data: unknown): void {
     const r = wsMessage.safeParse(parseJson(data));
-    if (!r.success || r.data.arg.instId !== this.sym || r.data.arg.instType !== BG_PRODUCT) return;
+    if (!r.success || r.data.arg.instId !== this.sym || r.data.arg.instType !== this.instType)
+      return;
     const { arg, data: rows } = r.data;
     if (arg.channel === this.channel) {
       // L'instantané initial contient plusieurs bougies : chacune est fusionnée.
@@ -268,6 +281,7 @@ export class BitgetStream {
 }
 
 export const bitgetSource: MarketSource = {
+  kind: 'perp',
   exchange: 'bitget',
   label: 'Bitget (USDT)',
   quote: 'USDT',
@@ -276,9 +290,51 @@ export const bitgetSource: MarketSource = {
   instrument: bgPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchCandles(coin, interval, count, { signal: opts?.signal }),
-  fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
-  fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
   openStream: (coin, interval, h) => new BitgetStream(coin, interval, h),
-  // Le ticker du flux couvre déjà OI et 24 h : simple filet de sécurité.
-  snapshotPollMs: 60_000,
+  derivatives: {
+    fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
+    fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
+    snapshotPollMs: 60_000,
+  },
+};
+
+/** Bougies spot (paire BTCUSDT) : [ts, o, h, l, c, volume base, volume USDT, volume quote]. */
+export async function fetchSpotCandles(
+  coin: string,
+  interval: Interval,
+  count: number,
+  opts: HttpOpts = {},
+): Promise<Candle[]> {
+  const g = SPOT_GRAN[interval];
+  if (!g) throw new SourceError(`Intervalle ${interval} non proposé pour Bitget spot`, 'bitget');
+  const raw = await getJson(
+    `${BG_SPOT_REST_URL}/candles?symbol=${bgSymbol(coin)}&granularity=${g}&limit=${Math.min(count, BG_MAX_CANDLES)}`,
+    'bitget',
+    'Bitget',
+    opts,
+  );
+  const body = parseWith(schemas.candles, raw, 'bitget', 'Bitget', 'bougies spot');
+  if (body.code !== '00000')
+    throw new SourceError('Bitget a refusé la requête (bougies spot)', 'bitget');
+  return body.data.map((r) => toCandle(r, interval)).sort((a, b) => a.openTime - b.openTime);
+}
+
+export const bitgetSpotSource: MarketSource = {
+  kind: 'spot',
+  exchange: 'bitget',
+  label: 'Bitget spot',
+  quote: 'USDT',
+  coins: BG_PERPS,
+  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  instrument: (coin) => ({
+    exchange: 'bitget',
+    symbol: bgSymbol(coin),
+    base: coin,
+    quote: 'USDT',
+    kind: 'spot',
+  }),
+  fetchCandles: (coin, interval, count, opts) =>
+    fetchSpotCandles(coin, interval, count, { signal: opts?.signal }),
+  openStream: (coin, interval, h) => new BitgetStream(coin, interval, h, { spot: true }),
+  derivatives: null,
 };

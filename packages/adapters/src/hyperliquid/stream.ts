@@ -20,6 +20,8 @@ export interface HlStreamOptions {
   createSocket?: (url: string) => WebSocket;
   backoffMs?: readonly number[];
   pingMs?: number;
+  /** Contexte d'actif (mark, funding) : perpétuels uniquement. */
+  context?: boolean;
 }
 
 /**
@@ -33,10 +35,10 @@ export class HyperliquidStream {
     private readonly opts: HlStreamOptions,
     private readonly handlers: HlStreamHandlers,
   ) {
-    const subs = [
+    const subs: Record<string, string>[] = [
       { type: 'candle', coin: opts.coin, interval: opts.interval },
-      { type: 'activeAssetCtx', coin: opts.coin },
     ];
+    if (opts.context !== false) subs.push({ type: 'activeAssetCtx', coin: opts.coin });
     this.socket = new ReconnectingSocket({
       url: opts.url ?? HL_WS_URL,
       createSocket: opts.createSocket,

@@ -1,10 +1,16 @@
-import { EMA_WARMUP_BARS, closedCandles, type ExchangeId, type Interval } from '@sentinel/core';
+import {
+  EMA_WARMUP_BARS,
+  closedCandles,
+  type ExchangeId,
+  type Interval,
+  type MarketKind,
+} from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { Select } from '../../ui/Select.tsx';
 import { formatCountdown, formatDateTime, formatPrice } from '../market/format.ts';
 import { FEED_LABEL } from '../market/feedLabel.ts';
-import { EXCHANGE_LABEL, EXCHANGE_ORDER } from '../market/sources.ts';
+import { EXCHANGE_LABEL, EXCHANGE_ORDER, KIND_LABEL, KIND_ORDER } from '../market/sources.ts';
 import type { MarketState } from '../market/useMarket.ts';
 import { PriceChart } from './PriceChart.tsx';
 import {
@@ -34,6 +40,7 @@ export function ChartCard({
   size,
   exchange,
   onExchange,
+  onKind,
   onCoin,
   onInterval,
 }: {
@@ -42,6 +49,7 @@ export function ChartCard({
   size: number;
   exchange: ExchangeId;
   onExchange: (e: ExchangeId) => void;
+  onKind: (k: MarketKind) => void;
   onCoin: (c: string) => void;
   onInterval: (i: Interval) => void;
 }) {
@@ -57,7 +65,7 @@ export function ChartCard({
 
   return (
     <Card
-      title={`${coin} · Perpétuel · ${source.label}`}
+      title={`${coin} · ${KIND_LABEL[source.kind]} · ${EXCHANGE_LABEL[source.exchange]}`}
       aside={
         <div className="flex flex-wrap justify-end gap-2">
           <Select
@@ -66,6 +74,13 @@ export function ChartCard({
             value={exchange}
             onChange={onExchange}
             format={(e) => EXCHANGE_LABEL[e]}
+          />
+          <Segmented
+            label="Type de marché"
+            options={KIND_ORDER}
+            value={source.kind}
+            onChange={onKind}
+            format={(k) => KIND_LABEL[k]}
           />
           <Segmented label="Actif" options={source.coins} value={coin} onChange={onCoin} />
           <Segmented
@@ -149,7 +164,8 @@ export function ChartCard({
         )}
       </div>
       <p className="mt-2 text-[11px] text-muted">
-        Source : {source.label} · {instrument.symbol} perpétuel · prix du dernier échange en{' '}
+        Source : {source.label} · {instrument.symbol}{' '}
+        {source.kind === 'spot' ? 'spot' : 'perpétuel'} · prix du dernier échange en{' '}
         {instrument.quote} · flux {FEED_LABEL[market.feed]} · EMA sur clôtures, préchauffage de{' '}
         {EMA_WARMUP_BARS} bougies (EMA 50/200 affichées après 4 × leur période) · VWAP ancré à 00:00
         UTC, volume de cette plateforme · RSI de Wilder · graphique TradingView Lightweight Charts™

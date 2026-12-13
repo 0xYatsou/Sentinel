@@ -20,6 +20,11 @@ export const BN_REST_URL = 'https://fapi.binance.com';
 /** Nouvelle route « market » (l'ancienne URL est retirée depuis le 23/04/2026). */
 export const BN_WS_URL = 'wss://fstream.binance.com/market/stream';
 /** Funding Binance par défaut : 8 h, sauf exceptions publiées dans `fundingInfo`. */
+/** Spot : API publique de marché et flux combinés. */
+export const BN_SPOT_REST_URL = 'https://api.binance.com';
+export const BN_SPOT_WS_URL = 'wss://stream.binance.com:9443/stream';
+/** Paires spot USDT suivies (HYPE n'est pas vérifiable depuis l'environnement de développement). */
+export const BN_SPOT = ['BTC', 'ETH', 'SOL'] as const;
 export const BN_DEFAULT_FUNDING_HOURS = 8;
 export const BN_MAX_KLINES = 1500;
 
@@ -36,6 +41,8 @@ type Fetch = typeof fetch;
 interface Opts {
   signal?: AbortSignal | undefined;
   fetchImpl?: Fetch | undefined;
+  /** Hôte REST : USDⓈ-M par défaut, spot sinon. */
+  base?: string | undefined;
 }
 
 async function get(path: string, opts: Opts = {}): Promise<unknown> {
@@ -43,7 +50,7 @@ async function get(path: string, opts: Opts = {}): Promise<unknown> {
   if (opts.signal) init.signal = opts.signal;
   let res: Response;
   try {
-    res = await (opts.fetchImpl ?? fetch)(`${BN_REST_URL}${path}`, init);
+    res = await (opts.fetchImpl ?? fetch)(`${opts.base ?? BN_REST_URL}${path}`, init);
   } catch (err) {
     if (opts.signal?.aborted) throw err;
     // Le navigateur masque la cause : réseau coupé, blocage ou restriction géographique (451 sans CORS).
@@ -80,8 +87,9 @@ export async function fetchKlines(
   opts: Opts = {},
 ): Promise<Candle[]> {
   const limit = Math.min(count, BN_MAX_KLINES);
+  const prefix = opts.base === BN_SPOT_REST_URL ? '/api/v3' : '/fapi/v1';
   const raw = await get(
-    `/fapi/v1/klines?symbol=${bnSymbol(coin)}&interval=${interval}&limit=${limit}`,
+    `${prefix}/klines?symbol=${bnSymbol(coin)}&interval=${interval}&limit=${limit}`,
     opts,
   );
   return parse(bnKlinesSchema, raw, 'bougies').map((k) => ({
@@ -213,6 +221,8 @@ export async function fetchRatios(
 export interface BinanceStreamOptions {
   createSocket?: ((url: string) => WebSocket) | undefined;
   backoffMs?: readonly number[] | undefined;
+  /** Spot : bougies seules, sur le flux spot. */
+  spot?: boolean | undefined;
 }
 
 /** Flux combiné : bougie de l'intervalle et prix de marque (1 s). */
@@ -228,7 +238,9 @@ export class BinanceStream {
   ) {
     this.sym = bnSymbol(coin);
     const lower = this.sym.toLowerCase();
-    const url = `${BN_WS_URL}?streams=${lower}@kline_${interval}/${lower}@markPrice@1s`;
+    const url = opts.spot
+      ? `${BN_SPOT_WS_URL}?streams=${lower}@kline_${interval}`
+      : `${BN_WS_URL}?streams=${lower}@kline_${interval}/${lower}@markPrice@1s`;
     this.socket = new ReconnectingSocket({
       url,
       createSocket: opts.createSocket,
@@ -275,6 +287,7 @@ export class BinanceStream {
 }
 
 export const binanceSource: MarketSource = {
+  kind: 'perp',
   exchange: 'binance',
   label: 'Binance USDⓈ-M',
   quote: 'USDT',
@@ -283,8 +296,33 @@ export const binanceSource: MarketSource = {
   instrument: bnPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchKlines(coin, interval, count, { signal: opts?.signal }),
-  fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
-  fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
   openStream: (coin, interval, h) => new BinanceStream(coin, interval, h),
-  snapshotPollMs: 30_000,
+  derivatives: {
+    fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
+    fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
+    snapshotPollMs: 30_000,
+  },
+};
+
+export const binanceSpotSource: MarketSource = {
+  kind: 'spot',
+  exchange: 'binance',
+  label: 'Binance spot',
+  quote: 'USDT',
+  coins: BN_SPOT,
+  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  instrument: (coin) => ({
+    exchange: 'binance',
+    symbol: bnSymbol(coin),
+    base: coin,
+    quote: 'USDT',
+    kind: 'spot',
+  }),
+  fetchCandles: (coin, interval, count, opts) =>
+    fetchKlines(coin, interval, Math.min(count, 1000), {
+      signal: opts?.signal,
+      base: BN_SPOT_REST_URL,
+    }),
+  openStream: (coin, interval, h) => new BinanceStream(coin, interval, h, { spot: true }),
+  derivatives: null,
 };

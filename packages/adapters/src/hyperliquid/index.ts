@@ -37,6 +37,7 @@ export function snapshotFromCtx(ctx: HlAssetCtx, now = Date.now()): DerivativesS
 }
 
 export const hyperliquidSource: MarketSource = {
+  kind: 'perp',
   exchange: 'hyperliquid',
   label: 'Hyperliquid',
   quote: 'USDC',
@@ -45,19 +46,6 @@ export const hyperliquidSource: MarketSource = {
   instrument: hlPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchCandles(coin, interval, count, { signal: opts?.signal }),
-  async fetchSnapshot(coin, opts) {
-    const ctxs = await fetchAssetContexts({ signal: opts?.signal });
-    const ctx = ctxs.get(coin);
-    if (!ctx) throw new Error(`Instrument ${coin} introuvable sur Hyperliquid`);
-    return snapshotFromCtx(ctx);
-  },
-  async fetchRealizedFunding(coin, opts) {
-    const rows = await fetchFundingHistory(coin, Date.now() - 6 * 3_600_000, {
-      signal: opts?.signal,
-    });
-    const last = rows.at(-1);
-    return last ? { rate: last.fundingRate, time: last.time } : null;
-  },
   openStream(coin, interval, h) {
     return new HyperliquidStream(
       { coin, interval },
@@ -69,5 +57,62 @@ export const hyperliquidSource: MarketSource = {
       },
     );
   },
-  snapshotPollMs: null,
+  derivatives: {
+    async fetchSnapshot(coin, opts) {
+      const ctxs = await fetchAssetContexts({ signal: opts?.signal });
+      const ctx = ctxs.get(coin);
+      if (!ctx) throw new Error(`Instrument ${coin} introuvable sur Hyperliquid`);
+      return snapshotFromCtx(ctx);
+    },
+    async fetchRealizedFunding(coin, opts) {
+      const rows = await fetchFundingHistory(coin, Date.now() - 6 * 3_600_000, {
+        signal: opts?.signal,
+      });
+      const last = rows.at(-1);
+      return last ? { rate: last.fundingRate, time: last.time } : null;
+    },
+    snapshotPollMs: null,
+  },
+};
+
+/**
+ * Paires spot Hyperliquid contre USDC, vérifiées dans `spotMeta` le 13/12/2026.
+ * BTC, ETH et SOL y sont des jetons « Unit » (UBTC, UETH, USOL) adossés aux actifs natifs.
+ */
+export const HL_SPOT: Record<string, { pair: string; name: string }> = {
+  BTC: { pair: '@142', name: 'UBTC/USDC' },
+  ETH: { pair: '@151', name: 'UETH/USDC' },
+  SOL: { pair: '@156', name: 'USOL/USDC' },
+  HYPE: { pair: '@107', name: 'HYPE/USDC' },
+};
+
+function hlSpotPair(coin: string): string {
+  const p = HL_SPOT[coin];
+  if (!p) throw new Error(`Paire spot ${coin} inconnue sur Hyperliquid`);
+  return p.pair;
+}
+
+export const hyperliquidSpotSource: MarketSource = {
+  kind: 'spot',
+  exchange: 'hyperliquid',
+  label: 'Hyperliquid spot',
+  quote: 'USDC',
+  coins: Object.keys(HL_SPOT),
+  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  instrument: (coin) => ({
+    exchange: 'hyperliquid',
+    symbol: HL_SPOT[coin]?.name ?? coin,
+    base: coin,
+    quote: 'USDC',
+    kind: 'spot',
+  }),
+  fetchCandles: async (coin, interval, count, opts) =>
+    fetchCandles(hlSpotPair(coin), interval, count, { signal: opts?.signal }),
+  openStream(coin, interval, h) {
+    return new HyperliquidStream(
+      { coin: hlSpotPair(coin), interval, context: false },
+      { onCandle: h.onCandle, onState: h.onState, onReconnected: h.onReconnected },
+    );
+  },
+  derivatives: null,
 };

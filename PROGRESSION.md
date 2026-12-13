@@ -106,6 +106,14 @@ Limites connues :
 - Boutons d'activation au-dessus du graphique, choix mémorisé (`sentinel.indicators.v1`). RSI et Stoch RSI dans des panneaux séparés avec niveaux 70/30 et 80/20 ; le graphique s'agrandit quand un panneau est ouvert.
 - Vérifié à 390 et 1440 px : aucun débordement, aucune erreur.
 
+## Marchés spot
+
+- Sélecteur Perpétuel / Spot au-dessus du graphique, mémorisé avec l'exchange, l'actif et l'intervalle. Un actif absent du marché choisi revient à BTC.
+- `MarketSource` a maintenant un `kind` et un bloc `derivatives` (null en spot) : la carte Dérivés indique qu'il n'y a ni funding ni OI en spot.
+- Hyperliquid spot : paires UBTC, UETH, USOL (jetons « Unit ») et HYPE contre USDC, vérifiées dans `spotMeta` (@142, @151, @156, @107).
+- OKX (BTC-USDT…) et Bitget (BTCUSDT, granularités « 5min », « 1Dutc ») vérifiés en direct. Bybit spot (catégorie `spot`) et Binance spot (`api.binance.com`, BTC, ETH, SOL) écrits d'après la documentation : bloqués depuis l'environnement de développement, à valider depuis la France.
+- Vérifié à 390 et 1440 px : flux « en direct », aucun débordement, aucune erreur.
+
 ## Prochaine action
 
-Marchés spot (sélecteur spot / perpétuel), puis superpositions (Daily/Weekly/Monthly Open, hauts et bas précédents).
+Valider Bybit et Binance spot depuis la France, puis superpositions (Daily/Weekly/Monthly Open, hauts et bas précédents).

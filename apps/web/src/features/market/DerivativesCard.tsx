@@ -41,6 +41,16 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
   const { snapshot: s, coin, realizedFunding, source } = market;
   const title = `Dérivés · ${source.label}`;
   const q = source.quote;
+  if (!source.derivatives) {
+    return (
+      <Card title={`Dérivés · ${source.label}`}>
+        <Pending>
+          Marché spot : pas de funding, d’Open Interest ni de prix mark. Repasse en perpétuel pour
+          les voir.
+        </Pending>
+      </Card>
+    );
+  }
   if (!s) {
     return (
       <Card title={title}>

@@ -15,6 +15,7 @@ import { ReconnectingSocket, parseJson } from '../ws.ts';
 
 export const BY_REST_URL = 'https://api.bybit.com/v5';
 export const BY_WS_URL = 'wss://stream.bybit.com/v5/public/linear';
+export const BY_SPOT_WS_URL = 'wss://stream.bybit.com/v5/public/spot';
 export const BY_MAX_KLINES = 1000;
 
 /** Perpétuels USDT suivis (catégorie « linear »). */
@@ -109,11 +110,12 @@ export async function fetchKlines(
   coin: string,
   interval: Interval,
   count: number,
-  opts: HttpOpts = {},
+  opts: HttpOpts & { spot?: boolean } = {},
 ): Promise<Candle[]> {
   const limit = Math.min(count, BY_MAX_KLINES);
+  const category = opts.spot ? 'spot' : 'linear';
   const rows = await call(
-    `/market/kline?category=linear&symbol=${bySymbol(coin)}&interval=${byInterval(interval)}&limit=${limit}`,
+    `/market/kline?category=${category}&symbol=${bySymbol(coin)}&interval=${byInterval(interval)}&limit=${limit}`,
     schemas.klines,
     'bougies',
     opts,
@@ -216,6 +218,8 @@ const wsTicker = z.object({
 export interface BybitStreamOptions {
   createSocket?: ((url: string) => WebSocket) | undefined;
   backoffMs?: readonly number[] | undefined;
+  /** Spot : bougies seules, sur le flux spot. */
+  spot?: boolean | undefined;
 }
 
 /** Bougies de l'intervalle et ticker. Ping applicatif toutes les 20 s (recommandation Bybit). */
@@ -235,9 +239,9 @@ export class BybitStream {
     this.klineTopic = `kline.${byInterval(interval)}.${sym}`;
     this.tickerTopic = `tickers.${sym}`;
     this.snapshot = throttlePatches<DerivativesSnapshot>((p) => handlers.onSnapshot?.(p));
-    const args = [this.klineTopic, this.tickerTopic];
+    const args = opts.spot ? [this.klineTopic] : [this.klineTopic, this.tickerTopic];
     this.socket = new ReconnectingSocket({
-      url: BY_WS_URL,
+      url: opts.spot ? BY_SPOT_WS_URL : BY_WS_URL,
       createSocket: opts.createSocket,
       backoffMs: opts.backoffMs,
       ping: { payload: JSON.stringify({ op: 'ping' }), everyMs: 20_000 },
@@ -291,6 +295,7 @@ export class BybitStream {
 }
 
 export const bybitSource: MarketSource = {
+  kind: 'perp',
   exchange: 'bybit',
   label: 'Bybit (USDT)',
   quote: 'USDT',
@@ -299,8 +304,30 @@ export const bybitSource: MarketSource = {
   instrument: byPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchKlines(coin, interval, count, { signal: opts?.signal }),
-  fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
-  fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
   openStream: (coin, interval, h) => new BybitStream(coin, interval, h),
-  snapshotPollMs: 60_000,
+  derivatives: {
+    fetchSnapshot: (coin, opts) => fetchSnapshot(coin, { signal: opts?.signal }),
+    fetchRealizedFunding: (coin, opts) => fetchRealizedFunding(coin, { signal: opts?.signal }),
+    snapshotPollMs: 60_000,
+  },
+};
+
+export const bybitSpotSource: MarketSource = {
+  kind: 'spot',
+  exchange: 'bybit',
+  label: 'Bybit spot',
+  quote: 'USDT',
+  coins: BY_PERPS,
+  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  instrument: (coin) => ({
+    exchange: 'bybit',
+    symbol: bySymbol(coin),
+    base: coin,
+    quote: 'USDT',
+    kind: 'spot',
+  }),
+  fetchCandles: (coin, interval, count, opts) =>
+    fetchKlines(coin, interval, count, { signal: opts?.signal, spot: true }),
+  openStream: (coin, interval, h) => new BybitStream(coin, interval, h, { spot: true }),
+  derivatives: null,
 };

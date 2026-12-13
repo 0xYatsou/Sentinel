@@ -100,13 +100,13 @@ export function useMarket(source: MarketSource, coin: string, interval: Interval
       try {
         const [candles, snapshot, realized] = await Promise.all([
           source.fetchCandles(coin, interval, CHART_HISTORY_BARS, { signal }),
-          source.fetchSnapshot(coin, { signal }),
-          source.fetchRealizedFunding(coin, { signal }).catch(() => null),
+          source.derivatives?.fetchSnapshot(coin, { signal }) ?? null,
+          source.derivatives?.fetchRealizedFunding(coin, { signal }).catch(() => null) ?? null,
         ]);
         if (!current()) return;
         patch((s) => ({
           candles: mergeCandles(candles, s.candles),
-          snapshot: s.snapshot ? { ...snapshot, ...pickLive(s.snapshot) } : snapshot,
+          snapshot: snapshot && s.snapshot ? { ...snapshot, ...pickLive(s.snapshot) } : snapshot,
           realizedFunding: realized,
           lastUpdate: Date.now(),
           error: null,
@@ -118,10 +118,11 @@ export function useMarket(source: MarketSource, coin: string, interval: Interval
     })();
 
     // Données absentes du flux (OI, 24 h) : rafraîchies par REST.
+    const derivatives = source.derivatives;
     const poll =
-      source.snapshotPollMs &&
+      derivatives?.snapshotPollMs &&
       setInterval(() => {
-        source
+        derivatives
           .fetchSnapshot(coin, { signal })
           .then((snap) =>
             patch((s) => ({
@@ -129,7 +130,7 @@ export function useMarket(source: MarketSource, coin: string, interval: Interval
             })),
           )
           .catch(() => undefined);
-      }, source.snapshotPollMs);
+      }, derivatives.snapshotPollMs);
 
     const staleTimer = setInterval(() => {
       patch((s) =>

@@ -9,6 +9,8 @@ import { LongShortCard } from '../market/LongShortCard.tsx';
 import { EventCard } from '../macro/EventCard.tsx';
 import type { MarketState } from '../market/useMarket.ts';
 import { SessionsCard } from '../sessions/SessionsCard.tsx';
+import { MarketsCard } from '../markets/MarketsCard.tsx';
+import { useDailyMarkets } from '../markets/useMarkets.ts';
 import { ScannerCard } from '../scanner/ScannerCard.tsx';
 
 interface TerminalProps {
@@ -29,11 +31,12 @@ interface TerminalProps {
  */
 export function Terminal(props: TerminalProps) {
   const { now, market, layout, editing } = props;
+  const daily = useDailyMarkets();
 
   const render = (c: CardLayout): ReactNode => {
     const cards: Record<CardId, () => ReactNode> = {
       nyse: () => <SessionsCard now={now} />,
-      event: () => <EventCard now={now} />,
+      event: () => <EventCard now={now} figures={daily.data?.figures} />,
       chart: () => (
         <ChartCard
           market={market}
@@ -47,6 +50,7 @@ export function Terminal(props: TerminalProps) {
         />
       ),
       scanner: () => <ScannerCard />,
+      markets: () => <MarketsCard now={now} daily={daily} />,
       derivatives: () => <DerivativesCard market={market} now={now} />,
       longshort: () => (
         <LongShortCard

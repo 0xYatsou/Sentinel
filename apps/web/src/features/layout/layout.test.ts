@@ -18,6 +18,7 @@ describe('disposition des cartes', () => {
       'derivatives',
       'event',
       'longshort',
+      'markets',
       'nyse',
       'scanner',
     ]);
@@ -27,7 +28,7 @@ describe('disposition des cartes', () => {
     const hidden = update(DEFAULT_LAYOUT, 'derivatives', { hidden: true });
     const l = move(hidden, 'longshort', -1);
     const main = l.cards.filter((c) => c.zone === 'main').map((c) => c.id);
-    expect(main).toEqual(['chart', 'longshort', 'derivatives', 'scanner']);
+    expect(main).toEqual(['chart', 'scanner', 'longshort', 'derivatives', 'markets']);
   });
 
   it('ne déplace pas au-delà des bords', () => {

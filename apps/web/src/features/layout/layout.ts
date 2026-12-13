@@ -1,6 +1,14 @@
 /** Disposition des cartes : ordre, colonne, visibilité, taille. Pure et testable. */
 
-export const CARD_IDS = ['nyse', 'event', 'chart', 'scanner', 'derivatives', 'longshort'] as const;
+export const CARD_IDS = [
+  'nyse',
+  'event',
+  'chart',
+  'scanner',
+  'markets',
+  'derivatives',
+  'longshort',
+] as const;
 export type CardId = (typeof CARD_IDS)[number];
 export type Zone = 'side' | 'main';
 
@@ -22,6 +30,7 @@ export const CARD_TITLES: Record<CardId, string> = {
   event: 'Prochain événement',
   chart: 'Graphique',
   scanner: 'Scanner EMA',
+  markets: 'Marchés',
   derivatives: 'Dérivés',
   longshort: 'Ratio long/short',
 };
@@ -31,6 +40,7 @@ export const MAX_SIZE: Record<CardId, number> = {
   event: 1,
   chart: 3,
   scanner: 2,
+  markets: 2,
   derivatives: 2,
   longshort: 2,
 };
@@ -42,6 +52,7 @@ export const DEFAULT_LAYOUT: Layout = {
     { id: 'event', zone: 'side', hidden: false, size: 1 },
     { id: 'chart', zone: 'main', hidden: false, size: 2 },
     { id: 'scanner', zone: 'main', hidden: false, size: 2 },
+    { id: 'markets', zone: 'main', hidden: false, size: 2 },
     { id: 'derivatives', zone: 'main', hidden: false, size: 1 },
     { id: 'longshort', zone: 'main', hidden: false, size: 1 },
   ],

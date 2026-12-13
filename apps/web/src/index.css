@@ -40,6 +40,64 @@
   }
 }
 
+/* Graphique d'un indicateur : se déploie depuis la tuile (--from-x/y), panneau bas sur mobile. */
+.sheet {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 180ms ease-out,
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+.sheet::backdrop {
+  background-color: rgb(5 12 13 / 0);
+  transition:
+    background-color 220ms ease-out,
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+@media (min-width: 640px) {
+  .sheet {
+    transform: scale(0.9);
+    transform-origin: var(--from-x, 50%) var(--from-y, 50%);
+  }
+}
+.sheet[open] {
+  opacity: 1;
+  transform: none;
+}
+.sheet[open]::backdrop {
+  background-color: rgb(5 12 13 / 0.72);
+}
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  .sheet[open]::backdrop {
+    background-color: rgb(5 12 13 / 0);
+  }
+}
+@media (min-width: 640px) {
+  @starting-style {
+    .sheet[open] {
+      transform: scale(0.9);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop {
+    transition: none;
+  }
+}
+/* La page ne défile pas derrière le graphique ; la place de la barre est gardée. */
+html:has(.sheet[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

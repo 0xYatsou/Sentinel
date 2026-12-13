@@ -43,6 +43,30 @@ export function formatRate(rate: number, digits = 4): string {
   return `${s} %`;
 }
 
+/** Nombre signé, à décimales fixes. */
+export function formatSigned(value: number, digits: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: 'exceptZero',
+  }).format(value);
+}
+
+const dayFmt = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+});
+const monthFmt = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+});
+/** Date « AAAA-MM-JJ » d'une série : jour calendaire, sans conversion de fuseau. */
+export const formatDay = (date: string) => dayFmt.format(Date.parse(date));
+export const formatMonth = (date: string) => monthFmt.format(Date.parse(date));
+
 export function formatPct(ratio: number): string {
   return formatRate(ratio, 2);
 }

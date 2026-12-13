@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
-import { APP_FULL_NAME } from '@sentinel/core';
+import { APP_FULL_NAME, HISTORY_IDS } from '@sentinel/core';
 import type { Env } from './env.ts';
 import { macroCalendar } from './macro.ts';
+import { dailyMarkets, liveMarkets, marketHistory } from './markets.ts';
 
 export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
@@ -68,6 +69,29 @@ app.get('/macro/calendar', async (c) => {
   // Une réponse incomplète n'est pas gardée en cache : elle sera redemandée.
   c.header('cache-control', calendar.failed.length > 0 ? 'no-store' : 'public, max-age=900');
   return c.json(calendar);
+});
+
+/** Or, marché crypto global et sentiment. */
+app.get('/markets/live', async (c) => {
+  c.header('cache-control', 'no-store');
+  return c.json(await liveMarkets());
+});
+
+/** Séries journalières FRED et dernières valeurs macro. La clé reste dans le service. */
+app.get('/markets/daily', async (c) => {
+  const daily = await dailyMarkets(c.env.FRED_API_KEY);
+  const complete = daily.configured && daily.failed.length === 0;
+  c.header('cache-control', complete ? 'private, max-age=900' : 'no-store');
+  return c.json(daily);
+});
+
+/** Historique d'un indicateur. Liste blanche stricte : aucune autre série n'est accessible. */
+app.get('/markets/history/:id', async (c) => {
+  const id = HISTORY_IDS.find((known) => known === c.req.param('id'));
+  if (!id) return c.json({ error: 'Indicateur inconnu' }, 404);
+  const history = await marketHistory(id, c.env.FRED_API_KEY, Date.now());
+  c.header('cache-control', history.stale ? 'no-store' : 'private, max-age=900');
+  return c.json(history);
 });
 
 app.notFound((c) => c.json({ error: 'Ressource introuvable' }, 404));

@@ -156,6 +156,23 @@ Limites connues :
 - Limites : États-Unis seulement ; niveau d'impact attribué par SENTINEL ; ni consensus (aucune source officielle gratuite), ni valeurs précédentes et résultats (possibles ensuite avec une clé FRED gratuite) ; inscriptions hebdomadaires au chômage absentes.
 - Vérifié avec les sources réelles et dans Chrome à 390, 1440 et 1920 px, service disponible puis bloqué. Revue de sécurité : aucune vulnérabilité relevée. Non testé depuis Cloudflare en production.
 
+## Lot 3 : carte « Marchés »
+
+- Cotations récentes (toutes les minutes) : or XAU/USD, capitalisation crypto, dominance BTC et USDT, sentiment crypto. Chaque valeur porte sa devise et son heure.
+- Séries journalières officielles FRED : WTI, Brent, Nasdaq 100, S&P 500, VIX, taux US 2 et 10 ans, indice large du dollar, EUR/USD, USD/JPY. Date de la valeur toujours affichée, jamais présentée comme du temps réel.
+- Calendrier macro : dernière valeur publiée sous chaque événement (CPI, PPI, emploi, PCE, PIB, fourchette de la Fed). Un mois manquant donne une variation absente, jamais estimée.
+- Clé FRED lue par le Worker seulement (`apps/worker/.dev.vars`) ; un test vérifie qu'elle n'apparaît ni dans les réponses ni dans les journaux.
+- Limites des sources : des rechargements répétés ont provoqué des refus (429 CoinGecko, 403 FRED). Corrigé par une mémoire par source, une pause de 5 min après un refus et des lots de 4 requêtes. Pendant une panne, la dernière valeur connue reste affichée avec sa date et un avertissement.
+- Limites : DXY (ICE) non disponible gratuitement, remplacé par l'indice large de la Fed, nommé comme tel ; or sans variation ni place d'origine publiée. Non testé depuis Cloudflare en production.
+
+### Graphique de chaque indicateur
+
+- Chaque tuile ouvre une fenêtre intégrée (panneau bas sur mobile) : courbe, valeur qui suit le curseur, plus bas et plus haut, périodes 1 mois, 3 mois, 1 an et tout (5 ans au plus). Fermeture par Échap, la croix ou un clic à côté ; focus rendu à la tuile ; animations coupées si le système le demande.
+- Route `/api/markets/history/:id` à liste blanche stricte, appelée seulement à l'ouverture d'un graphique.
+- Courbes de remplacement, nommées comme telles : PAXG sur Hyperliquid (USDC) pour l'or, dont l'historique exige une clé ; capitalisation du Bitcoin seul, l'historique global étant payant.
+- Dominance BTC : aucun historique gratuit. Relevés réels gardés sur l'appareil (`sentinel.dominance.v1`), un toutes les 15 min au plus, pendant 90 jours ; la courbe commence donc vide.
+- Vérifié dans Chrome avec les données réelles à 390, 1440 et 1920 px. Non testé sur un vrai iPhone ni avec un lecteur d'écran.
+
 ## Prochaine action
 
-Suite du lot 3 : or, pétrole et indices, actualités, puis briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.
+Suite du lot 3 : actualités, puis briefing de 9 h 30 à New York. Restent aussi du lot 2 : hauts et bas par session et Killzones configurables, désormais possibles avec les sessions, historique du funding et comparaison prix / Open Interest.

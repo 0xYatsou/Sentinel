@@ -1,8 +1,21 @@
 import { useState } from 'react';
-import { BLS_SCHEDULE, MACRO_LABEL, type MacroEvent } from '@sentinel/core';
+import {
+  BLS_SCHEDULE,
+  MACRO_LABEL,
+  type MacroEvent,
+  type MacroFigures,
+  type MacroKind,
+} from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
-import { formatCountdown, formatDateTime } from '../market/format.ts';
+import {
+  formatAmount,
+  formatCountdown,
+  formatDateTime,
+  formatDay,
+  formatMonth,
+  formatSigned,
+} from '../market/format.ts';
 import { useMacro } from './useMacro.ts';
 
 const FILTERS = ['high', 'all'] as const;
@@ -21,7 +34,9 @@ function loadFilter(): Filter {
   }
 }
 
-export function EventCard({ now }: { now: number }) {
+type Figures = Partial<Record<MacroKind, MacroFigures | undefined>>;
+
+export function EventCard({ now, figures }: { now: number; figures: Figures | undefined }) {
   const { events, loading, failed } = useMacro();
   const [filter, setFilter] = useState<Filter>(loadFilter);
   const choose = (f: Filter) => {
@@ -61,11 +76,13 @@ export function EventCard({ now }: { now: number }) {
             </p>
           </div>
           <EventMeta event={next} />
+          <LastFigures kind={next.kind} figures={figures} />
           <ul className="mt-3 divide-y divide-line border-t border-line">
             {upcoming.slice(1, 1 + LIST_SIZE).map((e) => (
               <li key={e.id} className="py-2 text-xs">
                 <EventLink event={e} />
                 <EventMeta event={e} />
+                <LastFigures kind={e.kind} figures={figures} />
               </li>
             ))}
           </ul>
@@ -89,7 +106,8 @@ export function EventCard({ now }: { now: number }) {
       )}
       <p className="mt-3 text-[11px] text-muted">
         Calendriers officiels américains (BLS, BEA, Réserve fédérale), dans votre fuseau. Niveau
-        d’impact : classement SENTINEL. Consensus non affiché : aucune source officielle gratuite.
+        d’impact : classement SENTINEL. Dernières valeurs : FRED. Consensus non affiché : aucune
+        source officielle gratuite.
       </p>
     </Card>
   );
@@ -123,5 +141,32 @@ function EventMeta({ event }: { event: MacroEvent }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Dernière valeur publiée avant l'événement : jamais une prévision. */
+function LastFigures({ kind, figures }: { kind: MacroKind; figures: Figures | undefined }) {
+  const last = figures?.[kind];
+  if (!last) return null;
+  const period =
+    kind === 'fomc'
+      ? formatDay(last.period)
+      : kind === 'gdp'
+        ? `T${Math.floor((Number(last.period.slice(5, 7)) - 1) / 3) + 1} ${last.period.slice(0, 4)}`
+        : formatMonth(last.period);
+  const text = last.stats
+    .map((s) => {
+      if (s.unit === 'jobs') return `${formatSigned(s.value, 0)} ${s.label}`;
+      const value = s.signed ? formatSigned(s.value, 1) : formatAmount(s.value);
+      return `${value} % ${s.label}`;
+    })
+    .join(', ');
+  return (
+    <p className="tabular mt-0.5 text-xs">
+      <span className="text-muted">
+        {kind === 'fomc' ? 'Taux directeur' : 'Précédent'} ({period}) :
+      </span>{' '}
+      {text}
+    </p>
   );
 }

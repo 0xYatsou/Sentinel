@@ -86,9 +86,18 @@
     }
   }
 }
+.chart-in {
+  transition: opacity 240ms ease-out;
+}
+@starting-style {
+  .chart-in {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sheet,
-  .sheet::backdrop {
+  .sheet::backdrop,
+  .chart-in {
     transition: none;
   }
 }

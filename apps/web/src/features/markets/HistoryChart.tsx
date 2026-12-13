@@ -126,5 +126,5 @@ export function HistoryChart({
     return () => cancelAnimationFrame(frame);
   }, [points, from, intraday, format, onHover]);
 
-  return <div ref={host} role="img" aria-label={label} className="h-full w-full" />;
+  return <div ref={host} role="img" aria-label={label} className="chart-in h-full w-full" />;
 }

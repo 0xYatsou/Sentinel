@@ -21,6 +21,9 @@ export interface Selection {
   y: number;
 }
 
+/** Durée d'ouverture de la fenêtre (`.sheet` dans index.css). */
+const OPENING_MS = 280;
+
 const RANGE_LABEL: Record<HistoryRange, string> = {
   '1m': '1 mois',
   '3m': '3 mois',
@@ -79,6 +82,12 @@ function Detail({ id, onClose }: { id: IndicatorId; onClose: () => void }) {
   const { status, points, stale, retry } = useHistory(id);
   const [range, setRange] = useState<HistoryRange>('1y');
   const [hover, setHover] = useState<HistoryPoint | null>(null);
+  // Créer le graphique occupe le navigateur : on attend la fin de l'ouverture, qui reste fluide.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), OPENING_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const ranges = HISTORY_RANGES.filter((r) => hasRange(points, r));
   const active = ranges.includes(range) ? range : 'all';
@@ -136,7 +145,7 @@ function Detail({ id, onClose }: { id: IndicatorId; onClose: () => void }) {
       </header>
 
       <div className="mt-4 h-[min(46dvh,380px)] min-h-52">
-        {drawable ? (
+        {drawable && settled && (
           <HistoryChart
             points={points}
             from={from}
@@ -145,7 +154,8 @@ function Detail({ id, onClose }: { id: IndicatorId; onClose: () => void }) {
             format={meta.format}
             onHover={setHover}
           />
-        ) : (
+        )}
+        {!drawable && (
           <div
             role="status"
             className="grid h-full place-items-center text-center text-sm text-muted"

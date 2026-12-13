@@ -114,6 +114,13 @@ Limites connues :
 - OKX (BTC-USDT…) et Bitget (BTCUSDT, granularités « 5min », « 1Dutc ») vérifiés en direct. Bybit spot (catégorie `spot`) et Binance spot (`api.binance.com`, BTC, ETH, SOL) écrits d'après la documentation et confirmés par l'utilisateur depuis la France.
 - Vérifié à 390 et 1440 px : flux « en direct », aucun débordement, aucune erreur.
 
+## Superpositions de niveaux
+
+- Calcul pur dans `packages/core/src/levels.ts`, testé : Daily, Weekly et Monthly Open, haut et bas de la veille, de la semaine précédente et du mois précédent.
+- Conventions : jour 00:00 UTC, semaine du lundi 00:00 UTC, mois du 1er 00:00 UTC. Calcul sur les bougies 1d de la plateforme affichée (100 jours chargés). Un niveau dont la période n'est pas couverte en entier n'est jamais estimé : il n'est pas affiché.
+- Quatre boutons à côté des indicateurs (Opens D/W/M, Veille H/B, Sem. préc. H/B, Mois préc. H/B), choix mémorisé. Aucune requête supplémentaire tant qu'aucun groupe n'est actif. Les lignes n'apparaissent que si leur prix est dans la zone visible (l'échelle ne s'élargit pas pour elles).
+- Pas encore faits : hauts et bas par session et Killzones configurables (viendront avec les sessions Sydney, Tokyo, Londres et New York du lot 3).
+
 ## Prochaine action
 
-Superpositions (Daily/Weekly/Monthly Open, hauts et bas précédents).
+Dessins persistants (lignes, rectangles, Fibonacci, mesure, risque/rendement), puis lot 3 : sessions, macro, actualités, briefing (Daily/Weekly/Monthly Open, hauts et bas précédents).

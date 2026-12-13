@@ -8,12 +8,28 @@ import {
   createChart,
   LineStyle,
   type IChartApi,
+  type IPriceLine,
   type ISeriesApi,
   type UTCTimestamp,
 } from 'lightweight-charts';
-import { ema, emaDisplayFrom, rsi, stochRsi, vwapDaily, type Candle } from '@sentinel/core';
+import {
+  ema,
+  emaDisplayFrom,
+  rsi,
+  stochRsi,
+  vwapDaily,
+  type Candle,
+  type Levels,
+} from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
 import { INDICATOR_COLOR, INDICATORS, type IndicatorSet } from './useIndicators.ts';
+import {
+  GROUP_LEVELS,
+  LEVEL_COLOR,
+  LEVEL_GROUPS,
+  LEVEL_LABEL,
+  type LevelGroupSet,
+} from './useLevels.ts';
 
 const COLORS = {
   bg: '#131F21',
@@ -60,6 +76,9 @@ interface PriceChartProps {
   candles: readonly Candle[];
   /** Indicateurs facultatifs affichés (EMA 50/200, VWAP sur le graphique ; RSI et Stoch RSI en panneaux). */
   indicators: IndicatorSet;
+  /** Niveaux (Opens, hauts et bas précédents) et groupes affichés. */
+  levels: Levels | null;
+  levelGroups: LevelGroupSet;
   /** Change à chaque instrument/intervalle : force un rechargement complet. */
   seriesKey: string;
   /** Nombre de bougies de préchauffage à ne pas afficher. */
@@ -71,13 +90,22 @@ interface PriceChartProps {
  * Le logo d'attribution TradingView reste affiché (licence Apache 2.0).
  * Heures affichées dans le fuseau local du navigateur.
  */
-export function PriceChart({ candles, indicators, seriesKey, warmup }: PriceChartProps) {
+export function PriceChart({
+  candles,
+  indicators,
+  levels,
+  levelGroups,
+  seriesKey,
+  warmup,
+}: PriceChartProps) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<Series | null>(null);
   const loadedKey = useRef<string | null>(null);
   const loadedLen = useRef(0);
   const extra = useRef<Extra>({});
+  const levelLines = useRef<IPriceLine[]>([]);
+  const groupsKey = LEVEL_GROUPS.filter((g) => levelGroups[g]).join(',');
   const indicatorsKey = INDICATORS.filter((id) => indicators[id]).join(',');
 
   useEffect(() => {
@@ -149,6 +177,7 @@ export function PriceChart({ candles, indicators, seriesKey, warmup }: PriceChar
       chart.current = null;
       series.current = null;
       loadedKey.current = null;
+      levelLines.current = [];
     };
   }, []);
 
@@ -210,6 +239,31 @@ export function PriceChart({ candles, indicators, seriesKey, warmup }: PriceChar
     // Rechargement complet des données, sans réinitialiser le zoom de l'utilisateur.
     if (loadedKey.current) loadedKey.current = `${loadedKey.current.split('|')[0] ?? ''}|~`;
   }, [indicatorsKey]);
+
+  // Niveaux : lignes de prix sur la série de bougies, sans toucher aux données.
+  useEffect(() => {
+    const target = series.current?.candles;
+    if (!target) return;
+    for (const l of levelLines.current) target.removePriceLine(l);
+    levelLines.current = [];
+    if (!levels) return;
+    for (const g of groupsKey ? groupsKey.split(',') : []) {
+      for (const id of GROUP_LEVELS[g as keyof LevelGroupSet] ?? []) {
+        const price = levels[id];
+        if (price == null) continue;
+        levelLines.current.push(
+          target.createPriceLine({
+            price,
+            color: LEVEL_COLOR[id],
+            lineWidth: 1,
+            lineStyle: LineStyle.Dashed,
+            axisLabelVisible: true,
+            title: LEVEL_LABEL[id],
+          }),
+        );
+      }
+    }
+  }, [levels, groupsKey]);
 
   useEffect(() => {
     const s = series.current;

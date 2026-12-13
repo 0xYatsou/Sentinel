@@ -1,0 +1,93 @@
+/** Disposition des cartes : ordre, colonne, visibilité, taille. Pure et testable. */
+
+export const CARD_IDS = ['nyse', 'event', 'chart', 'derivatives', 'longshort'] as const;
+export type CardId = (typeof CARD_IDS)[number];
+export type Zone = 'side' | 'main';
+
+export interface CardLayout {
+  id: CardId;
+  zone: Zone;
+  hidden: boolean;
+  /** 1 à 3 : hauteur du graphique, largeur (demi / pleine) des autres cartes principales. */
+  size: number;
+}
+
+export interface Layout {
+  version: 1;
+  cards: CardLayout[];
+}
+
+export const CARD_TITLES: Record<CardId, string> = {
+  nyse: 'Sessions · NYSE',
+  event: 'Prochain événement',
+  chart: 'Graphique',
+  derivatives: 'Dérivés',
+  longshort: 'Ratio long/short',
+};
+
+export const MAX_SIZE: Record<CardId, number> = {
+  nyse: 1,
+  event: 1,
+  chart: 3,
+  derivatives: 2,
+  longshort: 2,
+};
+
+export const DEFAULT_LAYOUT: Layout = {
+  version: 1,
+  cards: [
+    { id: 'nyse', zone: 'side', hidden: false, size: 1 },
+    { id: 'event', zone: 'side', hidden: false, size: 1 },
+    { id: 'chart', zone: 'main', hidden: false, size: 2 },
+    { id: 'derivatives', zone: 'main', hidden: false, size: 1 },
+    { id: 'longshort', zone: 'main', hidden: false, size: 1 },
+  ],
+};
+
+/** Valide une disposition sauvegardée ; complète les cartes ajoutées depuis. */
+export function sanitize(raw: unknown): Layout {
+  if (!raw || typeof raw !== 'object' || (raw as Layout).version !== 1) return DEFAULT_LAYOUT;
+  const cards = Array.isArray((raw as Layout).cards) ? (raw as Layout).cards : [];
+  const seen = new Set<CardId>();
+  const out: CardLayout[] = [];
+  for (const c of cards) {
+    if (!c || !CARD_IDS.includes(c.id) || seen.has(c.id)) continue;
+    seen.add(c.id);
+    out.push({
+      id: c.id,
+      zone: c.zone === 'side' ? 'side' : 'main',
+      hidden: c.hidden === true,
+      size: clamp(Number(c.size) || 1, 1, MAX_SIZE[c.id]),
+    });
+  }
+  for (const d of DEFAULT_LAYOUT.cards) if (!seen.has(d.id)) out.push({ ...d });
+  return { version: 1, cards: out };
+}
+
+export function move(layout: Layout, id: CardId, delta: -1 | 1): Layout {
+  const cards = layout.cards.slice();
+  const i = cards.findIndex((c) => c.id === id);
+  const me = cards[i];
+  if (!me) return layout;
+  // Cherche la carte visible voisine dans la même colonne.
+  let j = i + delta;
+  while (j >= 0 && j < cards.length && (cards[j]?.zone !== me.zone || cards[j]?.hidden)) j += delta;
+  const other = cards[j];
+  if (!other) return layout;
+  cards[i] = other;
+  cards[j] = me;
+  return { ...layout, cards };
+}
+
+export function update(layout: Layout, id: CardId, patch: Partial<Omit<CardLayout, 'id'>>): Layout {
+  return {
+    ...layout,
+    cards: layout.cards.map((c) =>
+      c.id === id ? { ...c, ...patch, size: clamp(patch.size ?? c.size, 1, MAX_SIZE[id]) } : c,
+    ),
+  };
+}
+
+function clamp(n: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, Math.round(n)));
+}

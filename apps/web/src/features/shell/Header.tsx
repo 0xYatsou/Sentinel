@@ -1,7 +1,8 @@
 import { APP_NAME, APP_TAGLINE } from '@sentinel/core';
 import { RadarMark } from '../../ui/RadarMark.tsx';
 import { FEED_LABEL, FEED_TONE } from '../market/feedLabel.ts';
-import type { FeedState } from '../market/useHyperliquidMarket.ts';
+import type { FeedState } from '../market/useMarket.ts';
+import { useFullscreen } from './useFullscreen.ts';
 import { useOnline } from './useOnline.ts';
 import { useServiceHealth, type ServiceState } from './useServiceHealth.ts';
 
@@ -45,12 +46,19 @@ export function Header({
   onTab,
   now,
   feed,
+  feedSource,
+  editing,
+  onEditing,
 }: {
   tab: Tab;
   onTab: (t: Tab) => void;
   now: Date;
   feed: FeedState;
+  feedSource: string;
+  editing: boolean;
+  onEditing: (v: boolean) => void;
 }) {
+  const fullscreen = useFullscreen();
   const online = useOnline();
   const service = useServiceHealth();
   const serviceTone = service === 'online' ? 'ok' : service === 'offline' ? 'down' : 'idle';
@@ -90,12 +98,34 @@ export function Header({
               <Dot tone="warn" /> Hors ligne : données figées
             </span>
           )}
-          <span className="flex items-center gap-1.5" title="Flux Hyperliquid">
-            <Dot tone={FEED_TONE[feed]} /> Hyperliquid : {FEED_LABEL[feed]}
+          <span className="flex items-center gap-1.5" title={`Flux ${feedSource}`}>
+            <Dot tone={FEED_TONE[feed]} /> {feedSource} : {FEED_LABEL[feed]}
           </span>
           <span className="flex items-center gap-1.5">
             <Dot tone={serviceTone} /> {SERVICE_LABEL[service]}
           </span>
+          {tab === 'terminal' && (
+            <button
+              type="button"
+              aria-pressed={editing}
+              onClick={() => onEditing(!editing)}
+              className={`min-h-9 rounded-md border px-2.5 ${
+                editing ? 'border-mint text-mint' : 'border-line hover:text-text'
+              }`}
+            >
+              {editing ? 'Terminer' : 'Disposition'}
+            </button>
+          )}
+          {fullscreen.supported && (
+            <button
+              type="button"
+              onClick={fullscreen.toggle}
+              aria-pressed={fullscreen.active}
+              className="hidden min-h-9 rounded-md border border-line px-2.5 hover:text-text md:block"
+            >
+              {fullscreen.active ? 'Quitter le plein écran' : 'Plein écran'}
+            </button>
+          )}
           <time
             dateTime={now.toISOString()}
             className="tabular text-right text-sm text-text"

@@ -1,4 +1,5 @@
 import { INTERVAL_MS, type Candle, type Interval } from '@sentinel/core';
+import { SourceError } from '../errors.ts';
 import {
   hlCandlesSchema,
   hlFundingHistorySchema,
@@ -14,15 +15,7 @@ export const HL_MAX_CANDLES = 5000;
 /** Funding Hyperliquid : payé chaque heure. */
 export const HL_FUNDING_INTERVAL_HOURS = 1;
 
-export class SourceError extends Error {
-  constructor(
-    message: string,
-    readonly source: string,
-  ) {
-    super(message);
-    this.name = 'SourceError';
-  }
-}
+export { SourceError };
 
 type Fetch = typeof fetch;
 
@@ -38,7 +31,8 @@ async function info(
   };
   if (signal) init.signal = signal;
   const res = await fetchImpl(HL_INFO_URL, init);
-  if (!res.ok) throw new SourceError(`Hyperliquid a répondu ${res.status}`, 'hyperliquid');
+  if (!res.ok)
+    throw new SourceError(`Hyperliquid a répondu ${res.status}`, 'hyperliquid', res.status);
   return res.json();
 }
 
@@ -51,7 +45,7 @@ export async function fetchCandles(
   coin: string,
   interval: Interval,
   count: number,
-  options: { signal?: AbortSignal; now?: number; fetchImpl?: Fetch } = {},
+  options: { signal?: AbortSignal | undefined; now?: number; fetchImpl?: Fetch } = {},
 ): Promise<Candle[]> {
   if (interval === '1M')
     throw new SourceError('Intervalle mensuel non pris en charge ici', 'hyperliquid');
@@ -75,7 +69,7 @@ export interface HlMarketContext extends HlAssetCtx {
 
 /** Contexte de marché : funding estimé, OI, mark, oracle, prix de la veille. */
 export async function fetchAssetContexts(
-  options: { signal?: AbortSignal; fetchImpl?: Fetch } = {},
+  options: { signal?: AbortSignal | undefined; fetchImpl?: Fetch } = {},
 ): Promise<Map<string, HlMarketContext>> {
   const raw = await info({ type: 'metaAndAssetCtxs' }, options.signal, options.fetchImpl);
   const parsed = hlMetaAndAssetCtxsSchema.safeParse(raw);
@@ -94,7 +88,7 @@ export async function fetchAssetContexts(
 export async function fetchFundingHistory(
   coin: string,
   startTime: number,
-  options: { signal?: AbortSignal; fetchImpl?: Fetch } = {},
+  options: { signal?: AbortSignal | undefined; fetchImpl?: Fetch } = {},
 ) {
   const raw = await info(
     { type: 'fundingHistory', coin, startTime },

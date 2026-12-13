@@ -1,152 +1,116 @@
-import {
-  EMA_WARMUP_BARS,
-  INTERVAL_MS,
-  PRIORITY_INTERVALS,
-  closedCandles,
-  type Interval,
-} from '@sentinel/core';
-import { hyperliquid } from '@sentinel/adapters';
+import type { ReactNode } from 'react';
+import type { ExchangeId, Interval } from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
-import { PriceChart } from '../chart/PriceChart.tsx';
+import { ChartCard } from '../chart/ChartCard.tsx';
+import { CardFrame } from '../layout/CardFrame.tsx';
+import { CARD_TITLES, type CardId, type CardLayout } from '../layout/layout.ts';
+import type { LayoutApi } from '../layout/useLayout.ts';
 import { DerivativesCard } from '../market/DerivativesCard.tsx';
-import { formatCountdown, formatDateTime, formatPrice } from '../market/format.ts';
-import { FEED_LABEL } from '../market/feedLabel.ts';
-import type { MarketState } from '../market/useHyperliquidMarket.ts';
+import { LongShortCard } from '../market/LongShortCard.tsx';
+import type { MarketState } from '../market/useMarket.ts';
 import { NyseCard } from '../sessions/NyseCard.tsx';
 
 interface TerminalProps {
   now: number;
   market: MarketState;
+  exchange: ExchangeId;
+  onExchange: (e: ExchangeId) => void;
   onCoin: (c: string) => void;
   onInterval: (i: Interval) => void;
-}
-
-function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly T[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex overflow-hidden rounded-lg border border-line"
-    >
-      {options.map((o) => (
-        <button
-          key={o}
-          type="button"
-          role="radio"
-          aria-checked={o === value}
-          onClick={() => onChange(o)}
-          className={`min-h-9 min-w-11 px-2.5 text-xs font-medium transition-colors ${
-            o === value ? 'bg-mint/15 text-mint' : 'text-muted hover:text-text'
-          }`}
-        >
-          {o}
-        </button>
-      ))}
-    </div>
-  );
+  layout: LayoutApi;
+  editing: boolean;
 }
 
 /**
- * Disposition du cahier des charges : sessions et prochain événement empilés à gauche,
- * graphique large à droite, dérivés en dessous.
+ * Disposition du cahier des charges : sessions et prochain événement à gauche,
+ * graphique large à droite, puis dérivés et ratio. Réorganisable et sauvegardée.
  */
-export function Terminal({ now, market, onCoin, onInterval }: TerminalProps) {
-  const { candles, interval, coin } = market;
-  const closed = closedCandles(candles, now);
-  const lastClosed = closed.at(-1);
-  const current = candles.at(-1);
-  const intervalMs = interval === '1M' ? null : INTERVAL_MS[interval];
-  const closesIn = current && current.closeTime >= now ? current.closeTime + 1 - now : null;
+export function Terminal(props: TerminalProps) {
+  const { now, market, layout, editing } = props;
 
-  return (
-    <main className="mx-auto grid max-w-[1920px] gap-3 p-3 md:p-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
-      <div className="grid content-start gap-3">
-        <NyseCard now={now} />
+  const render = (c: CardLayout): ReactNode => {
+    const cards: Record<CardId, () => ReactNode> = {
+      nyse: () => <NyseCard now={now} />,
+      event: () => (
         <Card title="Prochain événement">
           <Pending>
             Calendrier macro officiel (CPI, NFP, FOMC…) : branchement prévu à l'étape 5.
           </Pending>
         </Card>
-      </div>
+      ),
+      chart: () => (
+        <ChartCard
+          market={market}
+          now={now}
+          size={c.size}
+          exchange={props.exchange}
+          onExchange={props.onExchange}
+          onCoin={props.onCoin}
+          onInterval={props.onInterval}
+        />
+      ),
+      derivatives: () => <DerivativesCard market={market} now={now} />,
+      longshort: () => (
+        <LongShortCard
+          coin={market.coin}
+          interval={market.interval}
+          chartExchange={market.source.exchange}
+        />
+      ),
+    };
+    const wide = c.zone === 'side' || c.id === 'chart' || c.size >= 2;
+    return (
+      <CardFrame
+        key={c.id}
+        card={c}
+        editing={editing}
+        api={layout}
+        className={`min-w-0 ${wide ? 'xl:col-span-2' : ''}`}
+      >
+        {cards[c.id]()}
+      </CardFrame>
+    );
+  };
 
-      <div className="grid min-w-0 content-start gap-3">
-        <Card
-          title={`${coin} · Perpétuel · Hyperliquid`}
-          aside={
-            <div className="flex flex-wrap justify-end gap-2">
-              <Segmented
-                label="Actif"
-                options={hyperliquid.HL_PERPS}
-                value={coin as hyperliquid.HlPerp}
-                onChange={onCoin}
-              />
-              <Segmented
-                label="Intervalle"
-                options={PRIORITY_INTERVALS}
-                value={interval}
-                onChange={onInterval}
-              />
-            </div>
-          }
+  const visible = layout.layout.cards.filter((c) => !c.hidden);
+  const hidden = layout.layout.cards.filter((c) => c.hidden);
+  const side = visible.filter((c) => c.zone === 'side');
+  const main = visible.filter((c) => c.zone === 'main');
+
+  return (
+    <main className="mx-auto max-w-[1920px] p-3 md:p-4">
+      {editing && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-panel px-3 py-2 text-xs text-muted">
+          <span className="mr-auto">
+            Disposition : déplacez, changez de colonne, redimensionnez ou masquez les cartes.
+            Sauvegarde automatique dans ce navigateur.
+          </span>
+          {hidden.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => layout.set(c.id, { hidden: false })}
+              className="min-h-9 rounded-md border border-line px-2.5 hover:border-mint hover:text-text"
+            >
+              Afficher « {CARD_TITLES[c.id]} »
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={layout.reset}
+            className="min-h-9 rounded-md border border-line px-2.5 hover:border-warn hover:text-warn"
+          >
+            Réinitialiser
+          </button>
+        </div>
+      )}
+      <div className="grid gap-3 lg:grid-cols-[minmax(280px,360px)_1fr]">
+        {side.length > 0 && <div className="grid content-start gap-3">{side.map(render)}</div>}
+        <div
+          className={`grid min-w-0 content-start gap-3 xl:grid-cols-2 ${side.length === 0 ? 'lg:col-span-2' : ''}`}
         >
-          <div className="mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-xs text-muted">
-            {current && (
-              <span>
-                Dernier échange{' '}
-                <span className="tabular text-base font-medium text-text">
-                  {formatPrice(current.close)}
-                </span>{' '}
-                USDC
-              </span>
-            )}
-            {lastClosed && (
-              <span>
-                Dernière clôture {interval}{' '}
-                <span className="tabular text-text">{formatPrice(lastClosed.close)}</span> ·{' '}
-                {formatDateTime(lastClosed.closeTime + 1)}
-              </span>
-            )}
-            {closesIn != null && intervalMs && (
-              <span>
-                Clôture dans <span className="tabular text-text">{formatCountdown(closesIn)}</span>
-              </span>
-            )}
-            <span className="flex items-center gap-3">
-              <span className="text-mint">EMA 9</span>
-              <span className="text-warn">EMA 26</span>
-            </span>
-          </div>
-          <div className="h-[360px] md:h-[460px]">
-            {market.feed === 'error' && candles.length === 0 ? (
-              <Pending>
-                Source Hyperliquid indisponible : {market.error}. Les autres cartes restent actives
-                ; nouvelle tentative au prochain changement d'actif ou d'intervalle.
-              </Pending>
-            ) : (
-              <PriceChart
-                candles={candles}
-                seriesKey={`${coin}:${interval}`}
-                warmup={EMA_WARMUP_BARS}
-              />
-            )}
-          </div>
-          <p className="mt-2 text-[11px] text-muted">
-            Source : Hyperliquid · {coin}-USDC perpétuel · prix du dernier échange · flux{' '}
-            {FEED_LABEL[market.feed]} · EMA sur clôtures, préchauffage de {EMA_WARMUP_BARS} bougies
-            · graphique TradingView Lightweight Charts™
-          </p>
-        </Card>
-        <DerivativesCard market={market} now={now} />
+          {main.map(render)}
+        </div>
       </div>
     </main>
   );

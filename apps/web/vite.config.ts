@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 /**
  * Politique de sécurité du contenu, injectée uniquement dans le build :
@@ -27,7 +28,7 @@ function cspOnBuild(): Plugin {
       {
         tag: 'meta',
         attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
-        injectTo: 'head-prepend',
+        injectTo: 'head',
       },
     ],
   };
@@ -35,7 +36,41 @@ function cspOnBuild(): Plugin {
 
 // Le Worker local écoute sur 127.0.0.1:8787 ; l'interface lui relaie /api.
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cspOnBuild()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    cspOnBuild(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'topo.svg'],
+      manifest: {
+        name: 'SENTINEL | Market Intelligence Terminal',
+        short_name: 'SENTINEL',
+        description: 'Surveillance personnelle des marchés : sessions, crypto, macro, alertes.',
+        lang: 'fr',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#0B1618',
+        theme_color: '#0B1618',
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // Seule l'interface est mise en cache : les données de marché ne le sont jamais,
+        // pour ne pas afficher d'anciens prix comme s'ils étaient actuels.
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
   server: {
     host: '127.0.0.1',
     proxy: {

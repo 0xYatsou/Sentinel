@@ -1,0 +1,204 @@
+{
+  "_note": "Réponses réelles de fapi.binance.com, obtenues le 13/12/2026 depuis la France (l'API refuse les IP américaines). Réservées aux tests.",
+  "exchangeInfoSymbols": [
+    {
+      "symbol": "BTCUSDT",
+      "contractType": "PERPETUAL",
+      "status": "TRADING",
+      "quoteAsset": "USDT",
+      "marginAsset": "USDT",
+      "baseAsset": "BTC"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "contractType": "PERPETUAL",
+      "status": "TRADING",
+      "quoteAsset": "USDT",
+      "marginAsset": "USDT",
+      "baseAsset": "ETH"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "contractType": "PERPETUAL",
+      "status": "TRADING",
+      "quoteAsset": "USDT",
+      "marginAsset": "USDT",
+      "baseAsset": "SOL"
+    },
+    {
+      "symbol": "HYPEUSDT",
+      "contractType": "PERPETUAL",
+      "status": "TRADING",
+      "quoteAsset": "USDT",
+      "marginAsset": "USDT",
+      "baseAsset": "HYPE"
+    }
+  ],
+  "klines": [
+    [
+      1797166800000,
+      "47737.00",
+      "48075.60",
+      "47671.40",
+      "47856.70",
+      "10318.313",
+      1797170399999,
+      "493807038.02180",
+      182096,
+      "5517.523",
+      "264045364.69190",
+      "0"
+    ],
+    [
+      1797170400000,
+      "47856.70",
+      "47959.60",
+      "47728.80",
+      "47799.40",
+      "6929.808",
+      1797173999999,
+      "331586857.64120",
+      122585,
+      "3307.516",
+      "158272964.98870",
+      "0"
+    ]
+  ],
+  "premiumIndex": {
+    "symbol": "BTCUSDT",
+    "markPrice": "47797.69395652",
+    "indexPrice": "47829.88586957",
+    "estimatedSettlePrice": "47871.60987048",
+    "lastFundingRate": "-0.00000037",
+    "interestRate": "0.00010000",
+    "nextFundingTime": 1797177600000,
+    "time": 1797172314000
+  },
+  "openInterest": {
+    "symbol": "BTCUSDT",
+    "openInterest": "106166.464",
+    "time": 1797172309105
+  },
+  "globalLongShortAccountRatio": [
+    {
+      "symbol": "BTCUSDT",
+      "longAccount": "0.6784",
+      "longShortRatio": "2.1095",
+      "shortAccount": "0.3216",
+      "timestamp": 1797166800000
+    },
+    {
+      "symbol": "BTCUSDT",
+      "longAccount": "0.6863",
+      "longShortRatio": "2.1878",
+      "shortAccount": "0.3137",
+      "timestamp": 1797170400000
+    }
+  ],
+  "topLongShortPositionRatio": [
+    {
+      "symbol": "BTCUSDT",
+      "longAccount": "0.6092",
+      "longShortRatio": "1.5587",
+      "shortAccount": "0.3908",
+      "timestamp": 1797170400000
+    }
+  ],
+  "topLongShortAccountRatio": [
+    {
+      "symbol": "BTCUSDT",
+      "longAccount": "0.7071",
+      "longShortRatio": "2.4141",
+      "shortAccount": "0.2929",
+      "timestamp": 1797170400000
+    }
+  ],
+  "fundingRate": [
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1797120000001,
+      "fundingRate": "0.00001966",
+      "markPrice": "47602.90000000",
+      "rateType": "Regular"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "fundingTime": 1797148800000,
+      "fundingRate": "-0.00000220",
+      "markPrice": "48631.17081884",
+      "rateType": "Regular"
+    }
+  ],
+  "fundingInfo": [
+    {
+      "symbol": "HYPEUSDT",
+      "adjustedFundingRateCap": "0.02000000",
+      "adjustedFundingRateFloor": "-0.02000000",
+      "fundingIntervalHours": 4,
+      "disclaimer": false,
+      "updateTime": 1748601134819
+    },
+    {
+      "symbol": "BTCUSDT",
+      "adjustedFundingRateCap": "0.00300",
+      "adjustedFundingRateFloor": "-0.00300",
+      "fundingIntervalHours": 8,
+      "disclaimer": true,
+      "updateTime": null
+    }
+  ],
+  "ticker24hr": {
+    "closeTime": 1797172399912,
+    "count": 3537706,
+    "firstId": 8509629415,
+    "highPrice": "48723.00",
+    "lastId": 8513167770,
+    "lastPrice": "47805.40",
+    "lastQty": "0.033",
+    "lowPrice": "47380.00",
+    "openPrice": "48078.90",
+    "openTime": 1797085980000,
+    "priceChange": "-273.50",
+    "priceChangePercent": "-0.569",
+    "quoteVolume": "7978115271.89",
+    "symbol": "BTCUSDT",
+    "volume": "166266.114",
+    "weightedAvgPrice": "47984.01"
+  },
+  "wsMessages": [
+    {
+      "stream": "btcusdt@kline_1m",
+      "data": {
+        "e": "kline",
+        "E": 1797172400000,
+        "s": "BTCUSDT",
+        "k": {
+          "t": 1797172380000,
+          "T": 1797172439999,
+          "s": "BTCUSDT",
+          "i": "1m",
+          "o": "47800.10",
+          "c": "47805.40",
+          "h": "47810.00",
+          "l": "47790.00",
+          "v": "52.114",
+          "x": false
+        }
+      }
+    },
+    {
+      "stream": "btcusdt@markPrice@1s",
+      "data": {
+        "e": "markPriceUpdate",
+        "E": 1797172400000,
+        "s": "BTCUSDT",
+        "p": "47797.69395652",
+        "P": "47871.60987048",
+        "i": "47829.88586957",
+        "r": "-0.00000037",
+        "T": 1797177600000
+      }
+    }
+  ],
+  "_noteWs": "wsMessages : format documenté (https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams), valeurs reprises des réponses REST réelles ; le flux WebSocket n'a pas pu être capturé depuis l'environnement de test."
+}

@@ -1,11 +1,11 @@
-import { fundingView, nextFundingTime } from '@sentinel/core';
-import { hyperliquid } from '@sentinel/adapters';
+import { fundingView } from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
-import type { MarketState } from './useHyperliquidMarket.ts';
+import type { MarketState } from './useMarket.ts';
 import {
   formatAmount,
   formatCompact,
   formatCountdown,
+  formatDateTime,
   formatPct,
   formatPrice,
   formatRate,
@@ -35,75 +35,84 @@ function Row({
 }
 
 const sign = (v: number): 'up' | 'down' | undefined => (v > 0 ? 'up' : v < 0 ? 'down' : undefined);
+const hours = (h: number) => `${h} h`;
 
 export function DerivativesCard({ market, now }: { market: MarketState; now: number }) {
-  const { ctx, coin, lastRealizedFunding } = market;
-  if (!ctx) {
+  const { snapshot: s, coin, realizedFunding, source } = market;
+  const title = `Dérivés · ${source.label}`;
+  const q = source.quote;
+  if (!s) {
     return (
-      <Card title="Dérivés · Hyperliquid">
+      <Card title={title}>
         <Pending>{market.error ?? 'Chargement du funding et de l’Open Interest…'}</Pending>
       </Card>
     );
   }
-  const f = fundingView(ctx.funding, hyperliquid.HL_FUNDING_INTERVAL_HOURS);
-  const nextPay = nextFundingTime(now, hyperliquid.HL_FUNDING_INTERVAL_HOURS);
-  const change24h = ctx.prevDayPx > 0 ? ctx.markPx / ctx.prevDayPx - 1 : null;
+  const f = fundingView(s.fundingRate, s.fundingIntervalHours);
 
   return (
-    <Card title="Dérivés · Hyperliquid" aside={<span className="text-xs text-muted">USDC</span>}>
+    <Card title={title} aside={<span className="text-xs text-muted">{q}</span>}>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
         <Row
           label="Prix mark"
-          value={formatPrice(ctx.markPx)}
+          value={formatPrice(s.markPx)}
           hint="Prix de marque utilisé pour la marge"
         />
         <Row
-          label="Prix oracle (indice)"
-          value={formatPrice(ctx.oraclePx)}
+          label="Prix indice"
+          value={formatPrice(s.indexPx)}
           hint="Indice agrégé de plusieurs places"
         />
-        {change24h != null && (
+        {s.change24h != null && (
           <Row
             label="Variation 24 h glissantes"
-            value={formatPct(change24h)}
-            tone={sign(change24h)}
-            hint="Prix mark comparé au prix d’il y a 24 h (base : 24 h glissantes)"
+            value={formatPct(s.change24h)}
+            tone={sign(s.change24h)}
+            hint={`Base : ${s.change24hBasis}`}
           />
         )}
         <Row
-          label="Funding estimé (1 h)"
+          label={`Funding estimé (${hours(s.fundingIntervalHours)})`}
           value={formatRate(f.rate)}
           tone={sign(f.rate)}
-          hint="Taux natif Hyperliquid, payé chaque heure ; estimation pour l’heure en cours"
+          hint={`Taux natif ${source.label}, payé toutes les ${hours(s.fundingIntervalHours)} ; estimation de la période en cours`}
         />
-        <Row
-          label="Équivalent simple 8 h"
-          value={formatRate(f.equivalent8h)}
-          hint="Taux horaire × 8, sans capitalisation, pour comparer avec les plateformes à 8 h"
-        />
-        <Row label="Annualisé simple" value={formatRate(f.annualized, 2)} />
-        <Row label="Prochain paiement" value={formatCountdown(nextPay - now)} />
-        {lastRealizedFunding && (
+        {s.fundingIntervalHours !== 8 && (
           <Row
-            label={`Dernier réalisé (${formatTime(lastRealizedFunding.time)})`}
-            value={formatRate(lastRealizedFunding.rate)}
-            tone={sign(lastRealizedFunding.rate)}
+            label="Équivalent simple 8 h"
+            value={formatRate(f.equivalent8h)}
+            hint="Taux natif ramené à 8 h, sans capitalisation, pour comparer les plateformes"
           />
         )}
-        <Row
-          label="Open Interest"
-          value={`${formatAmount(ctx.openInterest, 2)} ${coin}`}
-          hint="Positions ouvertes, en actif de base"
-        />
-        <Row
-          label="Open Interest (valeur)"
-          value={`${formatCompact(ctx.openInterest * ctx.markPx)} USDC`}
-          hint="Open Interest × prix mark"
-        />
-        <Row label="Volume 24 h" value={`${formatCompact(ctx.dayNtlVlm)} USDC`} />
+        <Row label="Annualisé simple" value={formatRate(f.annualized, 2)} />
+        <Row label="Prochain paiement" value={formatCountdown(s.nextFundingTime - now)} />
+        {realizedFunding && (
+          <Row
+            label={`Dernier réalisé (${formatDateTime(realizedFunding.time)})`}
+            value={formatRate(realizedFunding.rate)}
+            tone={sign(realizedFunding.rate)}
+          />
+        )}
+        {s.openInterest != null && (
+          <>
+            <Row
+              label="Open Interest"
+              value={`${formatAmount(s.openInterest, 2)} ${coin}`}
+              hint="Positions ouvertes, en actif de base"
+            />
+            <Row
+              label="Open Interest (valeur)"
+              value={`${formatCompact(s.openInterest * s.markPx)} ${q}`}
+              hint="Open Interest × prix mark"
+            />
+          </>
+        )}
+        {s.volume24hQuote != null && (
+          <Row label="Volume 24 h" value={`${formatCompact(s.volume24hQuote)} ${q}`} />
+        )}
       </dl>
       <p className="mt-3 text-[11px] text-muted">
-        Source : API publique Hyperliquid · {coin}-USDC perpétuel
+        Source : API publique {source.label} · {source.instrument(coin).symbol} perpétuel ({q})
         {market.lastUpdate ? ` · mis à jour à ${formatTime(market.lastUpdate)}` : ''}
       </p>
     </Card>

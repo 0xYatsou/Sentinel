@@ -1,4 +1,4 @@
-import type { FeedState } from './useHyperliquidMarket.ts';
+import type { FeedState } from './useMarket.ts';
 
 export const FEED_LABEL: Record<FeedState, string> = {
   idle: 'non connecté',

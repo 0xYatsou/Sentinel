@@ -21,6 +21,8 @@ export function formatAmount(value: number, maxDigits = 2): string {
 /** Taux exprimé en pourcentage signé (ex. 0.0000125 → +0,0013 %). */
 export function formatRate(rate: number, digits = 4): string {
   const pct = rate * 100;
+  // Petits taux : précision accrue pour ne jamais afficher « 0,0000 % » pour une valeur non nulle.
+  if (pct !== 0 && Math.abs(pct) < 10 ** -digits * 5) digits += 2;
   const s = new Intl.NumberFormat('fr-FR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,

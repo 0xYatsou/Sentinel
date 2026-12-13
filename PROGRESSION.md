@@ -45,6 +45,32 @@ Limites connues :
 - Binance n'est pas encore branché (étape 3).
 - Les séances écourtées 2027–2028 restent à revérifier sur la page officielle du NYSE.
 
+## Étape 3 — Binance, disposition modulable, PWA (terminée le 13/12/2026)
+
+Fait :
+
+- Adaptateur Binance USDⓈ-M (REST + WebSocket sur la nouvelle route `/market`), validé par Zod ; vérification des instruments ; période de funding par contrat (`fundingInfo`) ; message explicite en cas de blocage géographique ou réseau.
+- Interface commune `MarketSource` : graphique, dérivés et flux fonctionnent à l'identique sur Hyperliquid (USDC) et Binance (USDT), sans jamais mélanger les devises. Socket de reconnexion partagé.
+- Sélecteur d'exchange ; sélection mémorisée.
+- Carte « Ratio long/short · Binance USDⓈ-M » séparée : comptes (tous), meilleurs traders (comptes) et meilleurs traders (positions), période et heure de publication, mention « ne représente pas l'ensemble du marché », et avertissement « comparaison séparée » quand le graphique est sur Hyperliquid.
+- Carte dérivés générique : équivalent 8 h affiché seulement si la période native diffère de 8 h ; précision accrue pour les très petits taux.
+- Disposition : déplacer, changer de colonne, redimensionner (hauteur du graphique, largeur des cartes), masquer, réafficher, réinitialiser ; sauvegarde locale validée au chargement.
+- Plein écran (ordinateur). PWA : manifeste « SENTINEL | Market Intelligence Terminal » / « SENTINEL », icônes radar 192, 512, maskable et Apple, service worker qui ne met en cache que l'interface (jamais les prix). Marges de sécurité iPhone (encoche).
+
+Tests réellement exécutés :
+
+- `npm run check` : typage, lint, 58 tests (dont 11 Binance sur réponses réelles, disposition, formats), build avec génération du service worker.
+- API Binance interrogées depuis le navigateur de l'utilisateur en France (REST et ratios) : réponses valides, CORS ouvert.
+- Depuis l'environnement de développement (États-Unis) : Binance répond 451 ; l'interface affiche « Binance injoignable (réseau, bloqueur ou restriction géographique) » sans bloquer les autres cartes.
+- Navigateur : mode Disposition (masquer, agrandir, sauvegarde après rechargement, réinitialisation), Hyperliquid en direct, aucun débordement à 390, 1440 et 1920 px. Rendu de la vue Binance vérifié avec les réponses réelles enregistrées.
+- Icône radar contrôlée à 16 px.
+
+Limites connues :
+
+- Flux WebSocket Binance non testé en conditions réelles (bloqué ici) : à confirmer sur le PC de l'utilisateur ; les données OI et 24 h sont de toute façon rafraîchies par REST toutes les 30 s.
+- `npm audit` signale 4 vulnérabilités modérées dans `glob`/`minimatch`, dépendances de `workbox-build` utilisées seulement pendant le build (aucun impact dans l'application).
+- Installation PWA sur iPhone possible seulement après la mise en ligne HTTPS (étape 7).
+
 ## Prochaine action
 
-Étape 3 : Binance USDⓈ-M et ratio long/short séparé, disposition modulable et sauvegardée, PWA installable et mode hors ligne.
+Étape 4 : sélecteurs complets (spot), reconnexion et rattrapage éprouvés, scanner multi-unités de temps (sens et ancienneté du dernier croisement EMA 9/26), puis Bybit, OKX et Bitget.

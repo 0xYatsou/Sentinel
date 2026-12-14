@@ -301,7 +301,7 @@ Limites connues :
 
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (296 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés. Depuis : choix parmi tous les marchés des cinq plateformes, vue TradingView, page unifiée et panneau à huit onglets (liquidations, flux ETF, funding, Open Interest, ratio long/short, actualités, calendrier, briefing). `npm run check` passe (296 tests).
 
 À faire ensuite :
 

@@ -70,7 +70,7 @@ function Figure({
 const sign = (v: number): 'up' | 'down' | undefined => (v > 0 ? 'up' : v < 0 ? 'down' : undefined);
 const hours = (h: number) => `${h} h`;
 
-export type HistoryView = 'funding' | 'openInterest';
+export type HistoryView = 'funding' | 'openInterest' | 'longshort';
 
 export function DerivativesCard({
   market,
@@ -130,7 +130,7 @@ export function DerivativesCard({
             <Figure label="Volume 24 h" value={formatCompact(s.volume24hQuote)} unit={q} />
           )}
         </dl>
-        <dl className="mt-4 grid gap-x-8 border-t border-line pt-2 text-sm @md:grid-cols-2">
+        <dl className="mt-4 grid gap-x-8 border-t border-line pt-2 text-sm @md:grid-cols-2 @3xl:grid-cols-3">
           <Row
             label="Prix mark"
             value={formatPrice(s.markPx)}
@@ -165,6 +165,7 @@ export function DerivativesCard({
           <HistoryButton onClick={() => onHistory('openInterest')}>
             Prix et Open Interest
           </HistoryButton>
+          <HistoryButton onClick={() => onHistory('longshort')}>Ratio long/short</HistoryButton>
         </div>
       )}
       <p className="mt-3 text-xs text-muted">

@@ -20,6 +20,8 @@ export function useLongShort(
   exchange: RatioExchange,
   coin: string,
   interval: Interval,
+  /** Faux dans un onglet masqué : rien n'est demandé. */
+  enabled: boolean,
 ): RatiosState {
   const key = `${exchange}:${coin}:${interval}`;
   const [state, setState] = useState<RatiosState & { key: string }>({
@@ -30,6 +32,7 @@ export function useLongShort(
   });
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     const load = () =>
       fetchLongShort(exchange, coin, interval, {
@@ -52,7 +55,7 @@ export function useLongShort(
       controller.abort();
       clearInterval(id);
     };
-  }, [exchange, coin, interval, key]);
+  }, [exchange, coin, interval, key, enabled]);
 
   return state.key === key ? state : { data: null, error: null, loading: true };
 }

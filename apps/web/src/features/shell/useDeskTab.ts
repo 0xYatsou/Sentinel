@@ -5,6 +5,7 @@ export const DESK_TABS = [
   'etf',
   'funding',
   'openInterest',
+  'longshort',
   'news',
   'calendar',
   'briefing',

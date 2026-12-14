@@ -7,6 +7,7 @@ const LABEL: Record<DeskTab, string> = {
   etf: 'Flux ETF',
   funding: 'Funding',
   openInterest: 'Open Interest',
+  longshort: 'Ratio long/short',
   news: 'Actualités',
   calendar: 'Calendrier',
   briefing: 'Briefing',

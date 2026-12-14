@@ -284,9 +284,16 @@ Limites connues :
 - Hyperliquid ne publie pas d'historique d'Open Interest : Binance, Bybit ou OKX, au choix, avec un avertissement.
 - Vérifié dans Chrome de 360 à 1920 px : survol, 7 et 30 jours, changement de crypto, spot, clavier, rechargement, panne. Non testé : iPhone réel, lecteur d'écran.
 
+## Ratio long/short en onglet (14/12/2026)
+
+- Demande de l'utilisateur : la carte « Ratio long/short » rejoint le panneau à onglets, après Open Interest. Choix entre Binance, Bybit, OKX et Bitget ; les trois ratios côte à côte sur grand écran. Rien n'est demandé tant que l'onglet est masqué.
+- La carte Dérivés occupe toute la largeur sous le graphique, avec un troisième raccourci vers cet onglet.
+- Les dispositions enregistrées passent en version 3 : la carte retirée disparaît, les dérivés s'élargissent, l'ordre, les tailles et les cartes masquées sont gardés.
+- Vérifié dans Chrome de 360 à 1920 px à partir d'une ancienne disposition. Non testé : iPhone réel, lecteur d'écran.
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (295 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (296 tests).
 
 À faire ensuite :
 

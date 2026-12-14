@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { EXCHANGE_NAMES, type ExchangeId, type Interval } from '@sentinel/core';
 import {
   RATIO_EXCHANGES,
@@ -7,7 +7,8 @@ import {
   type RatioExchange,
 } from '@sentinel/adapters';
 import { Card, Pending } from '../../ui/Card.tsx';
-import { Select } from '../../ui/Select.tsx';
+import { PanelShown } from '../../ui/inPanel.ts';
+import { Segmented } from '../../ui/Segmented.tsx';
 import { formatAmount, formatDateTime } from './format.ts';
 import { useLongShort } from './useLongShort.ts';
 
@@ -31,7 +32,7 @@ function Ratio({ label, hint, r }: { label: string; hint: string; r: LongShortRa
     <div title={hint}>
       <div className="flex items-baseline justify-between text-sm">
         <span className="text-muted">{label}</span>
-        <span className="figure text-lg">{formatAmount(r.ratio, 2)}</span>
+        <span className="figure text-2xl">{formatAmount(r.ratio, 2)}</span>
       </div>
       <div className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
         <div className="bg-mint" style={{ width: `${longPct}%` }} />
@@ -70,19 +71,19 @@ export function LongShortCard({
   const name = EXCHANGE_NAMES[source];
   // Marché propre à Hyperliquid (action, indice, lot de 1 000 jetons) : aucun équivalent ailleurs.
   const comparable = /^[A-Z0-9]+$/.test(coin);
+  const title = `Ratio long/short, ${coin} perpétuel sur ${name}`;
   return (
-    <Card
-      title={`Ratio long/short ${name}`}
-      aside={
-        <Select
+    <Card title={title}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <h3 className="text-sm text-muted">{title}</h3>
+        <Segmented
           label="Source des ratios"
           options={RATIO_EXCHANGES}
           value={source}
           onChange={choose}
           format={(e) => EXCHANGE_NAMES[e]}
         />
-      }
-    >
+      </div>
       {comparable ? (
         <Ratios source={source} coin={coin} interval={interval} chartExchange={chartExchange} />
       ) : (
@@ -105,7 +106,7 @@ function Ratios({
   interval: Interval;
   chartExchange: ExchangeId;
 }) {
-  const { data, error, loading } = useLongShort(source, coin, interval);
+  const { data, error, loading } = useLongShort(source, coin, interval, use(PanelShown));
   const name = EXCHANGE_NAMES[source];
   const first = data?.rows.find((r) => r.value)?.value;
   return (
@@ -122,16 +123,18 @@ function Ratios({
       ) : loading && !data ? (
         <Pending>Chargement des ratios…</Pending>
       ) : data ? (
-        <div className="grid gap-4">
-          {data.rows.map((row) => (
-            <Ratio key={row.id} label={row.label} hint={row.hint} r={row.value} />
-          ))}
-          <p className="text-xs text-muted">
+        <>
+          <div className="grid gap-x-10 gap-y-5 lg:grid-cols-3">
+            {data.rows.map((row) => (
+              <Ratio key={row.id} label={row.label} hint={row.hint} r={row.value} />
+            ))}
+          </div>
+          <p className="mt-5 text-xs text-muted">
             Source : statistiques publiques {name}, {data.instrument}, période {data.period}
             {first ? `, publiée ${formatDateTime(first.time)}` : ''}. Ne représente pas l’ensemble
             du marché.
           </p>
-        </div>
+        </>
       ) : null}
     </>
   );

@@ -1,14 +1,6 @@
 /** Disposition des cartes : ordre, colonne, visibilité, taille. Pure et testable. */
 
-export const CARD_IDS = [
-  'nyse',
-  'event',
-  'chart',
-  'derivatives',
-  'longshort',
-  'desk',
-  'markets',
-] as const;
+export const CARD_IDS = ['nyse', 'event', 'chart', 'derivatives', 'desk', 'markets'] as const;
 export type CardId = (typeof CARD_IDS)[number];
 /** `wide` : toute la largeur, sous les deux colonnes. */
 export const ZONES = ['side', 'main', 'wide'] as const;
@@ -23,7 +15,7 @@ export interface CardLayout {
 }
 
 export interface Layout {
-  version: 2;
+  version: 3;
   cards: CardLayout[];
 }
 
@@ -32,7 +24,6 @@ export const CARD_TITLES: Record<CardId, string> = {
   event: 'Prochain événement',
   chart: 'Graphique',
   derivatives: 'Dérivés',
-  longshort: 'Ratio long/short',
   desk: 'Panneau à onglets',
   markets: 'Marchés',
 };
@@ -42,19 +33,17 @@ export const MAX_SIZE: Record<CardId, number> = {
   event: 1,
   chart: 3,
   derivatives: 2,
-  longshort: 2,
   desk: 2,
   markets: 2,
 };
 
 export const DEFAULT_LAYOUT: Layout = {
-  version: 2,
+  version: 3,
   cards: [
     { id: 'nyse', zone: 'side', hidden: false, size: 1 },
     { id: 'event', zone: 'side', hidden: false, size: 1 },
     { id: 'chart', zone: 'main', hidden: false, size: 2 },
-    { id: 'derivatives', zone: 'main', hidden: false, size: 1 },
-    { id: 'longshort', zone: 'main', hidden: false, size: 1 },
+    { id: 'derivatives', zone: 'main', hidden: false, size: 2 },
     { id: 'desk', zone: 'wide', hidden: false, size: 2 },
     { id: 'markets', zone: 'wide', hidden: false, size: 2 },
   ],
@@ -64,7 +53,7 @@ export const DEFAULT_LAYOUT: Layout = {
 export function sanitize(raw: unknown): Layout {
   if (!raw || typeof raw !== 'object') return DEFAULT_LAYOUT;
   const { version } = raw as { version?: unknown };
-  if (version !== 1 && version !== 2) return DEFAULT_LAYOUT;
+  if (version !== 1 && version !== 2 && version !== 3) return DEFAULT_LAYOUT;
   const cards = Array.isArray((raw as Layout).cards) ? (raw as Layout).cards : [];
   if (version === 1) return migrate(cards);
   const seen = new Set<CardId>();
@@ -72,28 +61,31 @@ export function sanitize(raw: unknown): Layout {
   for (const c of cards) {
     if (!c || !CARD_IDS.includes(c.id) || seen.has(c.id)) continue;
     seen.add(c.id);
+    // Le ratio long/short a rejoint les onglets : les dérivés, seuls sur leur rangée, l'occupent.
+    const alone = version === 2 && c.id === 'derivatives';
     out.push({
       id: c.id,
       zone: ZONES.includes(c.zone) ? c.zone : 'main',
       hidden: c.hidden === true,
-      size: clamp(Number(c.size) || 1, 1, MAX_SIZE[c.id]),
+      size: alone ? MAX_SIZE.derivatives : clamp(Number(c.size) || 1, 1, MAX_SIZE[c.id]),
     });
   }
   for (const d of DEFAULT_LAYOUT.cards) if (!seen.has(d.id)) out.push({ ...d });
-  return { version: 2, cards: out };
+  return { version: 3, cards: out };
 }
 
 /** Ancienne disposition en deux colonnes : les cartes masquées et les tailles sont reprises. */
 function migrate(old: readonly CardLayout[]): Layout {
   return {
-    version: 2,
+    version: 3,
     cards: DEFAULT_LAYOUT.cards.map((d) => {
       const was = old.find((c) => c?.id === d.id);
       if (!was) return d;
       return {
         ...d,
         hidden: was.hidden === true,
-        size: clamp(Number(was.size) || d.size, 1, MAX_SIZE[d.id]),
+        size:
+          d.id === 'derivatives' ? d.size : clamp(Number(was.size) || d.size, 1, MAX_SIZE[d.id]),
       };
     }),
   };

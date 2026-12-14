@@ -40,7 +40,7 @@ interface TerminalProps {
 
 /**
  * Disposition du cahier des charges : bandeau de cotations, sessions et prochain événement à
- * gauche, graphique large à droite avec dérivés et ratio, puis le panneau à onglets et les
+ * gauche, graphique large à droite avec les dérivés, puis le panneau à onglets et les
  * marchés en pleine largeur. Réorganisable et sauvegardée.
  */
 export function Terminal(props: TerminalProps) {
@@ -86,6 +86,13 @@ export function Terminal(props: TerminalProps) {
             etf: () => <EtfCard now={now} />,
             funding: () => <FundingHistoryCard source={market.source} coin={market.coin} />,
             openInterest: () => <OpenInterestCard source={market.source} coin={market.coin} />,
+            longshort: () => (
+              <LongShortCard
+                coin={market.coin}
+                interval={market.interval}
+                chartExchange={market.source.exchange}
+              />
+            ),
             news: () => <NewsCard now={now} />,
             calendar: () => <CalendarCard now={now} macro={macro} figures={daily.data?.figures} />,
             briefing: () => <BriefingCard now={now} briefing={briefing} />,
@@ -98,13 +105,6 @@ export function Terminal(props: TerminalProps) {
           market={market}
           now={now}
           onHistory={deskShown ? showHistory : undefined}
-        />
-      ),
-      longshort: () => (
-        <LongShortCard
-          coin={market.coin}
-          interval={market.interval}
-          chartExchange={market.source.exchange}
         />
       ),
     };
@@ -128,7 +128,7 @@ export function Terminal(props: TerminalProps) {
   const main = visible.filter((c) => c.zone === 'main');
   const wide = visible.filter((c) => c.zone === 'wide');
   // Sur mobile, les colonnes s'effacent : une seule liste, le graphique en premier.
-  const column = 'contents lg:grid lg:min-w-0 lg:content-start lg:gap-3';
+  const column = 'contents lg:grid lg:min-w-0 lg:gap-3';
 
   return (
     <>

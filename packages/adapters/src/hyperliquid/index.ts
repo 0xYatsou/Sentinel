@@ -6,20 +6,23 @@ import {
   fetchFundingHistory,
   HL_FUNDING_INTERVAL_HOURS,
 } from './rest.ts';
+import { isHlCoin, splitHlCoin } from './markets.ts';
 import type { HlAssetCtx } from './schemas.ts';
 import { HyperliquidStream } from './stream.ts';
 
 export * from './schemas.ts';
 export * from './rest.ts';
+export * from './markets.ts';
 export * from './stream.ts';
 
-/** Perpétuels Hyperliquid suivis, vérifiés dans `metaAndAssetCtxs` le 13/12/2026. */
+/** Perpétuels du briefing et favoris de départ, vérifiés dans `metaAndAssetCtxs` le 13/12/2026. */
 export const HL_PERPS = ['BTC', 'ETH', 'SOL', 'HYPE'] as const;
 export type HlPerp = (typeof HL_PERPS)[number];
 
 /** Les perpétuels Hyperliquid sont marginés et réglés en USDC. */
 export function hlPerpInstrument(coin: string): Instrument {
-  return { exchange: 'hyperliquid', symbol: coin, base: coin, quote: 'USDC', kind: 'perp' };
+  const { label: base } = splitHlCoin(coin);
+  return { exchange: 'hyperliquid', symbol: coin, base, quote: 'USDC', kind: 'perp' };
 }
 
 export function snapshotFromCtx(ctx: HlAssetCtx, now = Date.now()): DerivativesSnapshot {
@@ -42,6 +45,7 @@ export const hyperliquidSource: MarketSource = {
   label: 'Hyperliquid',
   quote: 'USDC',
   coins: HL_PERPS,
+  accepts: isHlCoin,
   intervals: ['5m', '15m', '1h', '4h', '1d'],
   instrument: hlPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
@@ -59,7 +63,8 @@ export const hyperliquidSource: MarketSource = {
   },
   derivatives: {
     async fetchSnapshot(coin, opts) {
-      const ctxs = await fetchAssetContexts({ signal: opts?.signal });
+      const { dex } = splitHlCoin(coin);
+      const ctxs = await fetchAssetContexts({ signal: opts?.signal, dex });
       const ctx = ctxs.get(coin);
       if (!ctx) throw new Error(`Instrument ${coin} introuvable sur Hyperliquid`);
       return snapshotFromCtx(ctx);

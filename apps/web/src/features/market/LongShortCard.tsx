@@ -67,9 +67,9 @@ export function LongShortCard({
       // Stockage indisponible : le choix vaut pour la session.
     }
   };
-  const { data, error, loading } = useLongShort(source, coin, interval);
   const name = EXCHANGE_NAMES[source];
-  const first = data?.rows.find((r) => r.value)?.value;
+  // Marché propre à Hyperliquid (action, indice, lot de 1 000 jetons) : aucun équivalent ailleurs.
+  const comparable = /^[A-Z0-9]+$/.test(coin);
   return (
     <Card
       title={`Ratio long/short ${name}`}
@@ -83,6 +83,33 @@ export function LongShortCard({
         />
       }
     >
+      {comparable ? (
+        <Ratios source={source} coin={coin} interval={interval} chartExchange={chartExchange} />
+      ) : (
+        <Pending>
+          Ce marché n’existe que sur Hyperliquid, qui ne publie pas de ratio long/short.
+        </Pending>
+      )}
+    </Card>
+  );
+}
+
+function Ratios({
+  source,
+  coin,
+  interval,
+  chartExchange,
+}: {
+  source: RatioExchange;
+  coin: string;
+  interval: Interval;
+  chartExchange: ExchangeId;
+}) {
+  const { data, error, loading } = useLongShort(source, coin, interval);
+  const name = EXCHANGE_NAMES[source];
+  const first = data?.rows.find((r) => r.value)?.value;
+  return (
+    <>
       {chartExchange !== source && (
         <p className="mb-4 text-xs leading-relaxed text-muted">
           Comparaison séparée : le graphique affiche {EXCHANGE_NAMES[chartExchange]}, ces ratios
@@ -106,6 +133,6 @@ export function LongShortCard({
           </p>
         </div>
       ) : null}
-    </Card>
+    </>
   );
 }

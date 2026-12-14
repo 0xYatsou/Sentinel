@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { INTERVALS, type ExchangeId, type Interval, type MarketKind } from '@sentinel/core';
-import { SOURCES, sourceFor } from '../market/sources.ts';
+import { SOURCES, hasCoin, sourceFor } from '../market/sources.ts';
 
 export interface Prefs {
   exchange: ExchangeId;
@@ -22,7 +22,7 @@ function load(): Prefs {
     return {
       exchange,
       kind,
-      coin: p.coin && src.coins.includes(p.coin) ? p.coin : DEFAULT.coin,
+      coin: typeof p.coin === 'string' && hasCoin(src, p.coin) ? p.coin : DEFAULT.coin,
       interval:
         p.interval &&
         (INTERVALS as readonly string[]).includes(p.interval) &&
@@ -42,7 +42,7 @@ export function usePrefs() {
     setPrefs((p) => {
       const next = { ...p, ...patch };
       // Un actif absent du nouveau marché (ex. HYPE en spot Binance) revient à BTC.
-      if (!sourceFor(next.exchange, next.kind).coins.includes(next.coin)) next.coin = DEFAULT.coin;
+      if (!hasCoin(sourceFor(next.exchange, next.kind), next.coin)) next.coin = DEFAULT.coin;
       try {
         localStorage.setItem(KEY, JSON.stringify(next));
       } catch {

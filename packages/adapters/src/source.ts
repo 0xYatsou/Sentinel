@@ -64,6 +64,8 @@ export interface MarketSource {
   label: string;
   quote: QuoteCurrency;
   coins: readonly string[];
+  /** Remplace `coins` quand la plateforme propose une liste ouverte. */
+  accepts?: (coin: string) => boolean;
   intervals: readonly Interval[];
   instrument(coin: string): Instrument;
   fetchCandles(coin: string, interval: Interval, count: number, opts?: Opts): Promise<Candle[]>;

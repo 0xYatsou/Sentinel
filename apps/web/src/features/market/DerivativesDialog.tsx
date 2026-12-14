@@ -98,7 +98,7 @@ function FundingView({ source, coin, onClose }: ViewProps) {
 
   return (
     <Layout
-      title={`Historique du funding, ${coin} perpétuel sur ${source.label}`}
+      title={`Historique du funding, ${source.instrument(coin).base} perpétuel sur ${source.label}`}
       onClose={onClose}
       headline={headline}
       state={state}
@@ -108,7 +108,7 @@ function FundingView({ source, coin, onClose }: ViewProps) {
         <DerivativesChart
           times={times}
           series={series}
-          label={`Taux de funding réalisés de ${coin} sur ${source.label}. Le résumé suit le graphique.`}
+          label={`Taux de funding réalisés de ${source.instrument(coin).base} sur ${source.label}. Le résumé suit le graphique.`}
           format={axisRate}
           onHover={setHover}
         />

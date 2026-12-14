@@ -45,12 +45,18 @@ export function Sheet<T extends Origin>({
   );
 }
 
-export function CloseButton({ onClose }: { onClose: () => void }) {
+export function CloseButton({
+  onClose,
+  label = 'Fermer le graphique',
+}: {
+  onClose: () => void;
+  label?: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClose}
-      aria-label="Fermer le graphique"
+      aria-label={label}
       className="-mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-line/60 hover:text-text"
     >
       <svg

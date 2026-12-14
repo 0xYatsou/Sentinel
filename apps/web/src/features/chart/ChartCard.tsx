@@ -13,6 +13,8 @@ import { Select } from '../../ui/Select.tsx';
 import { formatCountdown, formatDateTime, formatPct, formatPrice } from '../market/format.ts';
 import { FEED_LABEL } from '../market/feedLabel.ts';
 import { EXCHANGE_LABEL, EXCHANGE_ORDER, KIND_LABEL, KIND_ORDER } from '../market/sources.ts';
+import { MarketPicker } from '../picker/MarketPicker.tsx';
+import type { FavoritesApi } from '../picker/useFavorites.ts';
 import type { MarketState } from '../market/useMarket.ts';
 import { DrawingBar } from './DrawingBar.tsx';
 import { PriceChart } from './PriceChart.tsx';
@@ -58,6 +60,8 @@ export function ChartCard({
   onExchange,
   onKind,
   onInterval,
+  favorites,
+  onMarket,
 }: {
   market: MarketState;
   now: number;
@@ -66,6 +70,8 @@ export function ChartCard({
   onExchange: (e: ExchangeId) => void;
   onKind: (k: MarketKind) => void;
   onInterval: (i: Interval) => void;
+  favorites: FavoritesApi;
+  onMarket: (coin: string) => void;
 }) {
   const { candles, interval, coin, source } = market;
   const indicators = useIndicators();
@@ -105,9 +111,21 @@ export function ChartCard({
     Number(zones.sessions) +
     Number(zones.killzones && bandsAvailable);
 
+  // « xyz:NVDA » : marché ouvert sur Hyperliquid par un tiers.
+  const operator = instrument.symbol.includes(':') ? instrument.symbol.split(':')[0] : null;
+  const title = `${instrument.base} ${KIND_LABEL[source.kind].toLowerCase()}`;
+
   return (
     <Card
-      title={`${coin} ${KIND_LABEL[source.kind].toLowerCase()}`}
+      title={title}
+      heading={
+        <MarketPicker
+          title={title}
+          current={source.exchange === 'hyperliquid' && source.kind === 'perp' ? coin : null}
+          favorites={favorites}
+          onPick={onMarket}
+        />
+      }
       aside={
         <div className="flex flex-wrap gap-2 sm:justify-end">
           <Select
@@ -160,6 +178,8 @@ export function ChartCard({
             )}
             <span className="block text-xs text-muted">
               Dernier échange {EXCHANGE_LABEL[source.exchange]}, flux {FEED_LABEL[market.feed]}
+              {operator &&
+                `. Contrat synthétique de l’opérateur ${operator}, pas le titre coté en Bourse`}
             </span>
           </p>
         )}
@@ -260,7 +280,7 @@ export function ChartCard({
       <div className="flex flex-col gap-2 md:flex-row">
         <DrawingBar
           drawings={drawings}
-          marketLabel={`${coin} ${KIND_LABEL[source.kind]} ${EXCHANGE_LABEL[source.exchange]}`}
+          marketLabel={`${instrument.base} ${KIND_LABEL[source.kind]} ${EXCHANGE_LABEL[source.exchange]}`}
         />
         <div
           className={`relative min-w-0 md:flex-1 ${(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}`}

@@ -5,7 +5,7 @@ import { Terminal } from './features/shell/Terminal.tsx';
 import { useNow } from './features/shell/useNow.ts';
 import { usePrefs } from './features/shell/usePrefs.ts';
 import { useLayout } from './features/layout/useLayout.ts';
-import { sourceFor } from './features/market/sources.ts';
+import { hasCoin, sourceFor } from './features/market/sources.ts';
 import { useMarket } from './features/market/useMarket.ts';
 
 export function App() {
@@ -16,6 +16,8 @@ export function App() {
   const now = useNow();
   const source = sourceFor(prefs.exchange, prefs.kind);
   const market = useMarket(source, prefs.coin, prefs.interval);
+
+  const openPerp = (coin: string) => setPrefs({ coin, exchange: 'hyperliquid', kind: 'perp' });
 
   return (
     <>
@@ -35,7 +37,8 @@ export function App() {
           exchange={prefs.exchange}
           onExchange={(exchange) => setPrefs({ exchange })}
           onKind={(kind) => setPrefs({ kind })}
-          onCoin={(coin) => setPrefs({ coin })}
+          onCoin={(coin) => (hasCoin(source, coin) ? setPrefs({ coin }) : openPerp(coin))}
+          onMarket={openPerp}
           onInterval={(interval) => setPrefs({ interval })}
           layout={layout}
           editing={editing}

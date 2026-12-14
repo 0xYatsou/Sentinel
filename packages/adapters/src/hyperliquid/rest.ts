@@ -4,6 +4,7 @@ import {
   hlCandlesSchema,
   hlFundingHistorySchema,
   hlMetaAndAssetCtxsSchema,
+  hlPerpCategoriesSchema,
   type HlAssetCtx,
   type HlCandle,
 } from './schemas.ts';
@@ -18,6 +19,11 @@ export const HL_FUNDING_INTERVAL_HOURS = 1;
 export { SourceError };
 
 type Fetch = typeof fetch;
+
+export interface HlOpts {
+  signal?: AbortSignal | undefined;
+  fetchImpl?: Fetch;
+}
 
 async function info(
   body: unknown,
@@ -65,13 +71,19 @@ export async function fetchCandles(
 
 export interface HlMarketContext extends HlAssetCtx {
   coin: string;
+  maxLeverage: number;
 }
 
-/** Contexte de marché : funding estimé, OI, mark, oracle, prix de la veille. */
+/**
+ * Contexte de marché : funding estimé, OI, mark, oracle, prix de la veille. `dex` désigne un marché
+ * d'opérateur tiers (HIP-3), vide pour Hyperliquid même.
+ */
 export async function fetchAssetContexts(
-  options: { signal?: AbortSignal | undefined; fetchImpl?: Fetch } = {},
+  options: HlOpts & { dex?: string } = {},
 ): Promise<Map<string, HlMarketContext>> {
-  const raw = await info({ type: 'metaAndAssetCtxs' }, options.signal, options.fetchImpl);
+  const { dex } = options;
+  const body = { type: 'metaAndAssetCtxs', ...(dex ? { dex } : {}) };
+  const raw = await info(body, options.signal, options.fetchImpl);
   const parsed = hlMetaAndAssetCtxsSchema.safeParse(raw);
   if (!parsed.success)
     throw new SourceError('Réponse de contexte Hyperliquid invalide', 'hyperliquid');
@@ -79,7 +91,8 @@ export async function fetchAssetContexts(
   const out = new Map<string, HlMarketContext>();
   meta.universe.forEach((asset, i) => {
     const ctx = ctxs[i];
-    if (ctx && !asset.isDelisted) out.set(asset.name, { coin: asset.name, ...ctx });
+    if (!ctx || asset.isDelisted) return;
+    out.set(asset.name, { coin: asset.name, maxLeverage: asset.maxLeverage, ...ctx });
   });
   return out;
 }
@@ -99,4 +112,12 @@ export async function fetchFundingHistory(
   if (!parsed.success)
     throw new SourceError('Historique de funding Hyperliquid invalide', 'hyperliquid');
   return parsed.data;
+}
+
+/** Catégories publiées pour les marchés d'opérateurs tiers : « stocks », « indices »… */
+export async function fetchPerpCategories(options: HlOpts = {}): Promise<Map<string, string>> {
+  const raw = await info({ type: 'perpCategories' }, options.signal, options.fetchImpl);
+  const parsed = hlPerpCategoriesSchema.safeParse(raw);
+  if (!parsed.success) throw new SourceError('Catégories Hyperliquid invalides', 'hyperliquid');
+  return new Map(parsed.data);
 }

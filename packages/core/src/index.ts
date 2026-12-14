@@ -1,5 +1,6 @@
 export * from './brand.ts';
 export * from './market.ts';
+export * from './marketList.ts';
 export * from './candles.ts';
 export * from './ema.ts';
 export * from './indicators.ts';

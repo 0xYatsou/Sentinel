@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown, formatDuration, formatPriceDelta, formatRate } from './format.ts';
+import {
+  formatCountdown,
+  formatDuration,
+  formatPrice,
+  formatPriceDelta,
+  formatRate,
+} from './format.ts';
 
 describe('formats', () => {
   it('affiche un petit taux non nul avec assez de précision', () => {
@@ -11,6 +17,12 @@ describe('formats', () => {
   it('garde pour un écart la précision du prix de référence', () => {
     expect(formatPriceDelta(-711.288, 46_000)).toBe('-711,3');
     expect(formatPriceDelta(0.5, 150)).toBe('+0,500');
+  });
+
+  it('garde des chiffres significatifs pour un très petit prix', () => {
+    expect(formatPrice(0.000097)).toBe('0,00009700');
+    expect(formatPrice(0.004321)).toBe('0,004321');
+    expect(formatPrice(0)).toBe('0,00000');
   });
 
   it('formate un compte à rebours', () => {

@@ -48,6 +48,7 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
     setSelection({ view, source, coin, ...originOf(el) });
   const title = `Dérivés ${source.label}`;
   const q = source.quote;
+  const { base, symbol } = source.instrument(coin);
   if (!source.derivatives) {
     return (
       <Card title={title}>
@@ -114,7 +115,7 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
           <>
             <Row
               label="Open Interest"
-              value={`${formatAmount(s.openInterest, 2)} ${coin}`}
+              value={`${formatAmount(s.openInterest, 2)} ${base}`}
               hint="Positions ouvertes, en actif de base"
             />
             <Row
@@ -135,7 +136,7 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
         </HistoryButton>
       </div>
       <p className="mt-3 text-xs text-muted">
-        Source : API publique {source.label}, {source.instrument(coin).symbol} perpétuel ({q})
+        Source : API publique {source.label}, {symbol} perpétuel ({q})
         {market.lastUpdate ? `, mis à jour à ${formatTime(market.lastUpdate)}` : ''}
       </p>
       <DerivativesDialog selection={selection} onClose={close} />

@@ -33,6 +33,9 @@ export const SPOT_SOURCES: Record<ExchangeId, MarketSource> = {
 export const sourceFor = (exchange: ExchangeId, kind: MarketKind): MarketSource =>
   (kind === 'spot' ? SPOT_SOURCES : SOURCES)[exchange];
 
+export const hasCoin = (source: MarketSource, coin: string): boolean =>
+  source.accepts ? source.accepts(coin) : source.coins.includes(coin);
+
 export const KIND_ORDER: readonly MarketKind[] = ['perp', 'spot'];
 export const KIND_LABEL: Record<MarketKind, string> = { perp: 'Perpétuel', spot: 'Spot' };
 

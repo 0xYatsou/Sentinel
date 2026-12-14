@@ -16,6 +16,7 @@ import { MarketsCard } from '../markets/MarketsCard.tsx';
 import { NewsCard } from '../news/NewsCard.tsx';
 import { useDailyMarkets, useLiveMarkets } from '../markets/useMarkets.ts';
 import { LiquidationsCard } from '../liquidations/LiquidationsCard.tsx';
+import { useFavorites } from '../picker/useFavorites.ts';
 import { Desk } from './Desk.tsx';
 import { QuoteBand } from './QuoteBand.tsx';
 
@@ -26,6 +27,8 @@ interface TerminalProps {
   onExchange: (e: ExchangeId) => void;
   onKind: (k: MarketKind) => void;
   onCoin: (c: string) => void;
+  /** Ouvre un perpétuel Hyperliquid choisi dans la liste des marchés. */
+  onMarket: (c: string) => void;
   onInterval: (i: Interval) => void;
   layout: LayoutApi;
   editing: boolean;
@@ -42,6 +45,7 @@ export function Terminal(props: TerminalProps) {
   const daily = useDailyMarkets();
   const live = useLiveMarkets();
   const macro = useMacro();
+  const favorites = useFavorites();
   // Ici et non dans la carte : le briefing est produit même si la carte est masquée.
   const briefing = useBriefing(now);
 
@@ -58,6 +62,8 @@ export function Terminal(props: TerminalProps) {
           onExchange={props.onExchange}
           onKind={props.onKind}
           onInterval={props.onInterval}
+          favorites={favorites}
+          onMarket={props.onMarket}
         />
       ),
       desk: () => (
@@ -106,7 +112,7 @@ export function Terminal(props: TerminalProps) {
     <>
       <QuoteBand
         coin={market.coin}
-        coins={market.source.coins}
+        favorites={favorites.favorites}
         onCoin={props.onCoin}
         now={now}
         live={live.data}

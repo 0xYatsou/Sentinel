@@ -16,104 +16,107 @@ const REFRESH_MS = 10_000;
 const STALE_MS = 60_000;
 
 interface Quote {
-  coin: string;
   price: number;
   change: number | null;
+  at: number;
 }
 
-/** Prix mark des quatre perpétuels Hyperliquid, en une seule requête. */
-function useCryptoQuotes() {
-  const [state, setState] = useState<{ quotes: Quote[]; at: number } | null>(null);
+const NO_QUOTES: ReadonlyMap<string, Quote> = new Map();
+const { splitHlCoin } = hyperliquid;
+
+/** Prix mark des favoris, en une requête par opérateur de marché. */
+function useFavoriteQuotes(coins: readonly string[]) {
+  const dexes = JSON.stringify([...new Set(coins.map((c) => splitHlCoin(c).dex))].sort());
+  const [quotes, setQuotes] = useState(NO_QUOTES);
   useEffect(() => {
     const controller = new AbortController();
-    const load = async () => {
-      if (document.hidden) return;
+    const { signal } = controller;
+    const read = async (dex: string) => {
       try {
-        const all = await hyperliquid.fetchAssetContexts({ signal: controller.signal });
-        const quotes = hyperliquid.HL_PERPS.flatMap((coin) => {
-          const c = all.get(coin);
-          if (!c) return [];
-          return [
-            { coin, price: c.markPx, change: c.prevDayPx > 0 ? c.markPx / c.prevDayPx - 1 : null },
-          ];
+        const all = await hyperliquid.fetchAssetContexts({ signal, dex });
+        if (signal.aborted) return;
+        const at = Date.now();
+        setQuotes((old) => {
+          const next = new Map(old);
+          for (const [coin, c] of all) {
+            const change = c.prevDayPx > 0 ? c.markPx / c.prevDayPx - 1 : null;
+            next.set(coin, { price: c.markPx, change, at });
+          }
+          return next;
         });
-        if (!controller.signal.aborted) setState({ quotes, at: Date.now() });
       } catch {
         // Source muette : les derniers prix restent affichés, puis sont signalés comme anciens.
       }
     };
-    void load();
-    const id = setInterval(() => void load(), REFRESH_MS);
-    const onVisible = () => void load();
-    document.addEventListener('visibilitychange', onVisible);
+    const load = () => {
+      if (!document.hidden) (JSON.parse(dexes) as string[]).forEach((dex) => void read(dex));
+    };
+    load();
+    const id = setInterval(load, REFRESH_MS);
+    document.addEventListener('visibilitychange', load);
     return () => {
       controller.abort();
       clearInterval(id);
-      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('visibilitychange', load);
     };
-  }, []);
-  return state;
+  }, [dexes]);
+  return quotes;
 }
 
 const DAILY: readonly DailySeriesId[] = ['sp500', 'nasdaq100', 'vix', 'us10y', 'wti'];
 const tone = (v: number) => (v > 0 ? 'text-mint' : v < 0 ? 'text-down' : 'text-muted');
 
 /**
- * Bandeau de cotations. Les cryptos sont des boutons : elles choisissent l'actif du graphique.
+ * Bandeau de cotations. Les favoris sont des boutons : ils choisissent le marché du graphique.
  * Chaque valeur garde sa devise, son origine et, hors direct, sa date.
  */
 export function QuoteBand({
   coin,
-  coins,
+  favorites,
   onCoin,
   now,
   live,
   daily,
 }: {
   coin: string;
-  coins: readonly string[];
+  favorites: readonly string[];
   onCoin: (c: string) => void;
   now: number;
   live: LiveMarkets | null;
   daily: DailyMarkets | null;
 }) {
-  const crypto = useCryptoQuotes();
-  const stale = crypto !== null && now - crypto.at > STALE_MS;
+  const quotes = useFavoriteQuotes(favorites);
 
   return (
     <div
       role="region"
-      aria-label="Cotations. Cryptos : prix mark Hyperliquid en USDC, variation sur 24 heures glissantes."
+      aria-label="Cotations. Favoris : prix mark Hyperliquid en USDC, variation sur 24 heures glissantes."
       className="band border-b border-line"
     >
       <div className="mx-auto flex max-w-[1920px] snap-x items-stretch overflow-x-auto px-1">
-        {hyperliquid.HL_PERPS.map((c) => {
-          const q = crypto?.quotes.find((x) => x.coin === c);
+        {favorites.map((c) => {
+          const q = quotes.get(c);
+          const { label } = splitHlCoin(c);
           const active = c === coin;
           return (
             <button
               key={c}
               type="button"
               aria-pressed={active}
-              disabled={!coins.includes(c)}
-              title={
-                coins.includes(c)
-                  ? `Afficher ${c}. Prix mark Hyperliquid, USDC`
-                  : `${c} n’est pas disponible sur ce marché`
-              }
+              title={`Afficher ${label}. Prix mark Hyperliquid, USDC`}
               onClick={() => onCoin(c)}
-              className={`relative shrink-0 snap-start px-3 py-2.5 text-left transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full disabled:cursor-default min-[1600px]:px-4 min-[1600px]:after:inset-x-4 ${
+              className={`relative shrink-0 snap-start px-3 py-2.5 text-left transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full min-[1600px]:px-4 min-[1600px]:after:inset-x-4 ${
                 active ? 'after:bg-mint' : 'hover:bg-panel'
               }`}
             >
               <Item
-                name={c}
+                name={label}
                 strong={active}
                 value={q ? formatPrice(q.price) : '…'}
                 unit="USDC"
                 foot={
-                  stale && crypto ? (
-                    <span className="text-warn">figé {formatDateTime(crypto.at)}</span>
+                  q && now - q.at > STALE_MS ? (
+                    <span className="text-warn">figé {formatDateTime(q.at)}</span>
                   ) : q && q.change !== null ? (
                     <span className={tone(q.change)}>{formatPct(q.change)}</span>
                   ) : null

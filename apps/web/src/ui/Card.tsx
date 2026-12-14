@@ -3,13 +3,15 @@ import { InPanel } from './inPanel.ts';
 
 interface CardProps {
   title: string;
+  /** Titre affiché quand il est interactif ; `title` reste le nom de la carte. */
+  heading?: ReactNode;
   children: ReactNode;
   aside?: ReactNode;
   /** Sources, conventions et limites : repliées, toujours à un clic. */
   note?: ReactNode;
 }
 
-export function Card({ title, children, aside, note }: CardProps) {
+export function Card({ title, heading, children, aside, note }: CardProps) {
   const inPanel = use(InPanel);
   const body = (
     <>
@@ -28,7 +30,7 @@ export function Card({ title, children, aside, note }: CardProps) {
   return (
     <section aria-label={title} className="h-full rounded-card border border-line bg-panel p-4">
       <header className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-base font-semibold">{heading ?? title}</h2>
         {aside}
       </header>
       {body}

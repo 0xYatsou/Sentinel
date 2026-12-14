@@ -6,7 +6,8 @@ import { collectBriefing } from './collect.ts';
 const KEY = 'sentinel.briefings.v1';
 const RETRY_MS = 60_000;
 
-function load(): Briefing[] {
+/** Briefings archivés, du plus récent au plus ancien. */
+export function loadBriefings(): Briefing[] {
   try {
     const r = briefingArchiveSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? '[]'));
     return r.success ? r.data : [];
@@ -38,7 +39,7 @@ export interface BriefingState {
  * rattrapé à son ouverture pendant la séance.
  */
 export function useBriefing(now: number): BriefingState {
-  const [archive, setArchive] = useState<Briefing[]>(load);
+  const [archive, setArchive] = useState<Briefing[]>(loadBriefings);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -46,7 +47,7 @@ export function useBriefing(now: number): BriefingState {
     let done = false;
     await exclusive(signal, async () => {
       // Relu sous verrou : un autre onglet a pu produire ce briefing entre-temps.
-      const stored = load();
+      const stored = loadBriefings();
       const due = dueBriefing(Date.now(), sessionsDone(stored));
       const kind: BriefingKind | null = manual ? 'manual' : (due?.kind ?? null);
       if (!kind) {
@@ -99,7 +100,7 @@ export function useBriefing(now: number): BriefingState {
   // Un autre onglet vient d'archiver un briefing.
   useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (e.key === KEY) setArchive(load());
+      if (e.key === KEY) setArchive(loadBriefings());
     };
     addEventListener('storage', sync);
     return () => removeEventListener('storage', sync);

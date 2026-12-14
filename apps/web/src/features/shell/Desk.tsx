@@ -11,9 +11,10 @@ const LABEL: Record<DeskTab, string> = {
   news: 'Actualités',
   calendar: 'Calendrier',
   briefing: 'Briefing',
+  alerts: 'Alertes',
 };
 
-/** Panneau à onglets : liquidations, ETF, dérivés, actualités, calendrier et briefing. */
+/** Panneau à onglets : liquidations, ETF, dérivés, actualités, calendrier, briefing et alertes. */
 export function Desk({
   state: { tab, opened, choose },
   panels,
@@ -54,7 +55,7 @@ export function Desk({
       <div
         ref={list}
         role="tablist"
-        aria-label="Liquidations, ETF, dérivés, actualités, calendrier et briefing"
+        aria-label="Liquidations, ETF, dérivés, actualités, calendrier, briefing et alertes"
         onKeyDown={onKey}
         className="flex overflow-x-auto [scrollbar-width:none] border-b border-line px-1"
       >

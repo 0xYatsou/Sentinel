@@ -1,4 +1,5 @@
 import { APP_NAME, APP_TAGLINE } from '@sentinel/core';
+import { AlertBell } from '../alerts/AlertBell.tsx';
 import { RadarMark } from '../../ui/RadarMark.tsx';
 import { FEED_LABEL, FEED_TONE } from '../market/feedLabel.ts';
 import type { FeedState } from '../market/useMarket.ts';
@@ -49,6 +50,7 @@ export function Header({
   feedSource,
   editing,
   onEditing,
+  onAlerts,
 }: {
   tab: Tab;
   onTab: (t: Tab) => void;
@@ -57,6 +59,7 @@ export function Header({
   feedSource: string;
   editing: boolean;
   onEditing: (v: boolean) => void;
+  onAlerts: () => void;
 }) {
   const fullscreen = useFullscreen();
   const online = useOnline();
@@ -65,23 +68,23 @@ export function Header({
 
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-[1920px] flex-wrap items-center gap-x-3 px-4 md:gap-x-8">
-        <div className="flex items-center gap-2.5">
-          <RadarMark size={28} className="text-mint" />
+      <div className="mx-auto flex max-w-[1920px] flex-wrap items-center gap-x-1 px-3 sm:gap-x-3 sm:px-4 lg:gap-x-8">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <RadarMark size={28} className="size-6 text-mint sm:size-7" />
           <div className="leading-tight">
             <h1 className="wordmark text-[15px] md:text-base">{APP_NAME}</h1>
             <div className="hidden text-xs text-muted xl:block">{APP_TAGLINE}</div>
           </div>
         </div>
 
-        <nav aria-label="Navigation principale" className="flex gap-1">
+        <nav aria-label="Navigation principale" className="flex sm:gap-1">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => onTab(t.id)}
               aria-current={tab === t.id ? 'page' : undefined}
-              className={`-mb-px min-h-14 border-b-2 px-2 text-sm font-medium transition-colors md:px-3 ${
+              className={`-mb-px min-h-14 border-b-2 px-1.5 text-sm font-medium transition-colors sm:px-2 md:px-3 ${
                 tab === t.id
                   ? 'border-mint text-text'
                   : 'border-transparent text-muted hover:text-text'
@@ -92,14 +95,14 @@ export function Header({
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-x-5 text-xs text-muted">
+        <div className="ml-auto flex items-center gap-x-3 lg:gap-x-5 text-xs text-muted">
           {!online && (
             <span role="status" className="flex items-center gap-1.5 text-warn">
               <Dot tone="warn" /> Hors ligne
               <span className="hidden md:inline"> : données figées</span>
             </span>
           )}
-          <span className="hidden items-center gap-1.5 md:flex" title={`Flux ${feedSource}`}>
+          <span className="hidden items-center gap-1.5 lg:flex" title={`Flux ${feedSource}`}>
             <Dot tone={FEED_TONE[feed]} /> {feedSource} : {FEED_LABEL[feed]}
           </span>
           <span
@@ -137,6 +140,7 @@ export function Header({
             <span className="mr-2 hidden text-muted lg:inline">{dateFmt.format(now)}</span>
             {timeFmt.format(now)}
           </time>
+          <AlertBell onOpen={onAlerts} />
         </div>
       </div>
     </header>

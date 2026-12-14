@@ -11,3 +11,4 @@ Décisions :
 - Surveillance serveur limitée à Hyperliquid au départ : Binance Futures refuse les IP américaines, où le cron Cloudflare peut s'exécuter. À tester sans contournement à l'étape 7.
 - Indices boursiers en séries journalières FRED étiquetées, faute de source officielle gratuite en direct.
 - Consensus macro non affiché (aucune source officielle gratuite).
+- Alertes : le moteur (`alertEngine.ts`) reçoit les données et l'heure en paramètres et rend un état à conserver. Le navigateur l'utilise aujourd'hui ; le Worker pourra l'appeler tel quel au lot 5.

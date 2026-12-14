@@ -1,20 +1,8 @@
+import { priceDigits } from '@sentinel/core';
+
+export { formatPrice } from '@sentinel/core';
+
 /** Formats français, chiffres tabulaires. */
-
-/** Au moins quatre chiffres significatifs, même pour un jeton à 0,0001. */
-const priceDigits = (price: number) => {
-  if (price >= 1000) return 1;
-  if (price >= 1) return 3;
-  if (price >= 0.01 || price <= 0) return 5;
-  return Math.min(12, 3 - Math.floor(Math.log10(price)));
-};
-
-export function formatPrice(value: number): string {
-  const digits = priceDigits(value);
-  return new Intl.NumberFormat('fr-FR', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value);
-}
 
 /** Écart de prix signé, avec la précision du prix de référence. */
 export function formatPriceDelta(delta: number, reference: number): string {

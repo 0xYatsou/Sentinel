@@ -299,14 +299,28 @@ Limites connues :
 - Un seul style de bouton secondaire (`btn`), champs de recherche et sélecteurs dans le même ton. Fondu court au changement d'onglet, coupé si les animations sont réduites.
 - Vérifié dans Chrome de 360 à 1920 px, mode Disposition compris ; essais des fonctions rejoués. Non testé : iPhone réel, lecteur d'écran.
 
+## Lot 4 : centre d'alertes dans le navigateur (14/12/2026)
+
+- Onglet « Alertes » et cloche dans l'en-tête, avec le nombre d'alertes non lues. Règles, historique et réglages gardés dans ce navigateur (`sentinel.alerts.*.v1`).
+- Douze conditions combinables en ET ou OU, quatre au plus par règle : croisement et alignement des EMA 9/26, prix, niveaux, volume, funding, Open Interest, ratio long/short, ouverture ou clôture de Bourse, annonce macro, actualité officielle, briefing. Trente règles au plus.
+- Règles de départ : croisements 1 h et 4 h de BTC, ETH, SOL et HYPE, annonces à fort impact 15 min avant, briefing. Une règle en 5 min est proposée en priorité « Information », donc sans son ni notification.
+- Une alerte part au passage de faux à vrai, ou une fois par événement. Jamais au premier contrôle, sauf événement à venir. Donnée absente ou périmée : condition bloquée, avec la raison. Après une interruption, l'alerte est signalée comme tardive.
+- Quatre priorités, son et notification réglables, coupés au départ et activés par un clic. Pause de 1, 4 ou 24 h, plage silencieuse, répétition limitée, bouton de test. Le résultat de chaque envoi est gardé.
+- Contrôle toutes les 30 s environ, dans un seul onglet à la fois. Une file par source : une plateforme muette ne retarde pas les autres de plus de 20 s.
+- Open Interest : relevés horaires publiés par Binance, Bybit et OKX ; pour Hyperliquid et Bitget, relevés faits par l'application, donc disponibles après la durée choisie.
+- Moteur : `packages/core/src/alerts.ts` et `alertEngine.ts`, sans réseau, réutilisable par le Worker. Interface : `apps/web/src/features/alerts`.
+- **Erreurs corrigées pendant les essais** : surveillance jamais démarrée en développement (verrou gardé par le premier montage de React) ; en-tête sur deux lignes à cause de la cloche (reste sur deux lignes à 320 px).
+- Vérifié dans Chrome, données réelles : les douze conditions, les cinq plateformes, spot compris ; règle créée et refusée, son, notification, rechargement sans doublon, pause, interruption, deux onglets, réseau coupé, Binance muet, de 320 à 1920 px sans débordement. Version de production en local : CSP, notification par le service worker. La transition a été provoquée en modifiant la mémoire de la règle, avec des prix réels.
+- Non testé : croisement réel en direct, fenêtre masquée pendant des heures, iPhone réel, lecteur d'écran. Telegram et la surveillance sur serveur ne sont pas branchés.
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés. Depuis : choix parmi tous les marchés des cinq plateformes, vue TradingView, page unifiée et panneau à huit onglets (liquidations, flux ETF, funding, Open Interest, ratio long/short, actualités, calendrier, briefing). `npm run check` passe (296 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, lot 4 livré sans Telegram. `npm run check` passe (329 tests).
 
-À faire ensuite :
+À faire ensuite, chacun après accord de l'utilisateur :
 
-1. Lot 4, centre d'alertes : règles, transitions, historique, pauses, sons et notifications du navigateur sur action volontaire. Proposé à l'utilisateur, qui n'a pas encore donné son feu vert. Telegram ensuite, après son accord.
-2. Lot 5, mise en ligne sur Cloudflare, après accord de l'utilisateur.
+1. Telegram : création du bot par l'utilisateur, secrets côté Worker, état d'envoi et reprises limitées.
+2. Lot 5, mise en ligne sur Cloudflare et surveillance des règles sans navigateur ouvert.
 
 À vérifier :
 

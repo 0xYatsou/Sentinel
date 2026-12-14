@@ -9,6 +9,7 @@ export const DESK_TABS = [
   'news',
   'calendar',
   'briefing',
+  'alerts',
 ] as const;
 export type DeskTab = (typeof DESK_TABS)[number];
 const KEY = 'sentinel.desk.v1';
@@ -23,6 +24,14 @@ function load(): DeskTab {
 }
 
 export const tabId = (t: DeskTab) => `desk-tab-${t}`;
+
+/** Amène le panneau à l'écran, sur l'onglet demandé. */
+export function revealTab(t: DeskTab) {
+  const el = document.getElementById(tabId(t));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el?.focus({ preventScroll: true });
+  el?.parentElement?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+}
 
 /** Onglet affiché. Un onglet déjà ouvert reste monté : recherche, filtre et traduction sont conservés. */
 export function useDeskTab() {

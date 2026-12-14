@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { ExchangeId, MarketKind, Interval } from '@sentinel/core';
+import { AlertsCard } from '../alerts/AlertsCard.tsx';
 import { BriefingCard } from '../briefing/BriefingCard.tsx';
 import { useBriefing } from '../briefing/useBriefing.ts';
 import { ChartCard } from '../chart/ChartCard.tsx';
@@ -22,7 +23,7 @@ import { EtfCard } from '../etf/EtfCard.tsx';
 import { useFavorites } from '../picker/useFavorites.ts';
 import { Desk } from './Desk.tsx';
 import { QuoteBand } from './QuoteBand.tsx';
-import { tabId, useDeskTab } from './useDeskTab.ts';
+import { revealTab, type DeskState } from './useDeskTab.ts';
 
 interface TerminalProps {
   now: number;
@@ -34,6 +35,7 @@ interface TerminalProps {
   onMarket: (m: MarketRef) => void;
   onInterval: (i: Interval) => void;
   layout: LayoutApi;
+  desk: DeskState;
   editing: boolean;
   onEditing: (v: boolean) => void;
 }
@@ -44,19 +46,15 @@ interface TerminalProps {
  * marchés en pleine largeur. Réorganisable et sauvegardée.
  */
 export function Terminal(props: TerminalProps) {
-  const { now, market, layout, editing } = props;
+  const { now, market, layout, editing, desk } = props;
   const daily = useDailyMarkets();
   const live = useLiveMarkets();
   const macro = useMacro();
   const favorites = useFavorites();
-  const desk = useDeskTab();
   const deskShown = layout.layout.cards.some((c) => c.id === 'desk' && !c.hidden);
   const showHistory = (view: HistoryView) => {
     desk.choose(view);
-    const el = document.getElementById(tabId(view));
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el?.focus({ preventScroll: true });
-    el?.parentElement?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    revealTab(view);
   };
   // Ici et non dans la carte : le briefing est produit même si la carte est masquée.
   const briefing = useBriefing(now);
@@ -96,6 +94,17 @@ export function Terminal(props: TerminalProps) {
             news: () => <NewsCard now={now} />,
             calendar: () => <CalendarCard now={now} macro={macro} figures={daily.data?.figures} />,
             briefing: () => <BriefingCard now={now} briefing={briefing} />,
+            alerts: () => (
+              <AlertsCard
+                now={now}
+                current={{
+                  exchange: props.exchange,
+                  kind: market.source.kind,
+                  coin: market.coin,
+                }}
+                favorites={favorites.favorites}
+              />
+            ),
           }}
         />
       ),

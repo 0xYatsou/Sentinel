@@ -17,6 +17,7 @@ import { NewsCard } from '../news/NewsCard.tsx';
 import { useDailyMarkets, useLiveMarkets } from '../markets/useMarkets.ts';
 import { LiquidationsCard } from '../liquidations/LiquidationsCard.tsx';
 import type { MarketRef } from '../picker/marketRef.ts';
+import { EtfCard } from '../etf/EtfCard.tsx';
 import { useFavorites } from '../picker/useFavorites.ts';
 import { Desk } from './Desk.tsx';
 import { QuoteBand } from './QuoteBand.tsx';
@@ -70,6 +71,7 @@ export function Terminal(props: TerminalProps) {
         <Desk
           panels={{
             liquidations: () => <LiquidationsCard now={now} />,
+            etf: () => <EtfCard now={now} />,
             news: () => <NewsCard now={now} />,
             calendar: () => <CalendarCard now={now} macro={macro} figures={daily.data?.figures} />,
             briefing: () => <BriefingCard now={now} briefing={briefing} />,

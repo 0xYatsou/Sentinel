@@ -255,9 +255,19 @@ Limites connues :
 - Code : `tradingView.ts`, `TradingViewChart.tsx`, `useChartView.ts` ; `frame-src` ajouté à la CSP.
 - Vérifié dans Chrome, données réelles, de 360 à 1920 px : cinq plateformes, dessin posé, recherche d'indicateur, agrandissement, rechargement, version de production en local. Non testé : iPhone réel, lecteur d'écran.
 
+## Flux des ETF (14/12/2026)
+
+- Demande de l'utilisateur : entrées et sorties des ETF BTC, ETH et HYPE, dans un onglet à côté des liquidations et du briefing. Onglet « Flux ETF » (« ETF » sur téléphone), chargé à sa première ouverture.
+- Par actif : flux net de la dernière séance publiée, 30 séances en barres (survol, doigt ou flèches du clavier), sommes sur 5 et 20 séances, cumul depuis le lancement, principaux fonds. En USD.
+- Source : CoinBoss, d'après Farside Investors. Farside et DefiLlama bloquent les programmes ; les autres API demandent une clé ou un abonnement.
+- Recoupé avec la presse et SoSoValue : BTC -197,2 M le 11/12 et +571,3 M sur la semaine ; HYPE +1,3 M le 8/12 et -1,2 M le 10/12.
+- Précautions : une séance annoncée à zéro sans confirmation d'un fonds n'est pas affichée (la source met « 0 » avant publication). Cumul HYPE non affiché : historique commencé le 23/06/2026, 38 séances absentes entre juillet et septembre. Retard et séances manquantes signalés.
+- **Service instable le jour de l'essai** (réponses 503 ou sans fin, jusqu'à deux minutes pour tout obtenir). Dernier relevé gardé sur l'appareil (`sentinel.etf.v1`), réessais automatiques.
+- Vérifié dans une vraie fenêtre Chrome, de 360 à 1920 px : survol, clavier, rechargement, panne avec et sans relevé. Non testé : iPhone réel, lecteur d'écran, site déployé.
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (287 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (294 tests).
 
 À faire ensuite :
 

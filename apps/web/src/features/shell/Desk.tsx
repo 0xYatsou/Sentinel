@@ -1,11 +1,12 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { InPanel } from '../../ui/inPanel.ts';
 
-const DESK_TABS = ['liquidations', 'news', 'calendar', 'briefing'] as const;
+const DESK_TABS = ['liquidations', 'etf', 'news', 'calendar', 'briefing'] as const;
 type DeskTab = (typeof DESK_TABS)[number];
 
 const LABEL: Record<DeskTab, string> = {
   liquidations: 'Liquidations',
+  etf: 'ETF',
   news: 'Actualités',
   calendar: 'Calendrier',
   briefing: 'Briefing',
@@ -21,7 +22,7 @@ function load(): DeskTab {
   }
 }
 
-/** Panneau à onglets : liquidations, actualités, calendrier et briefing partagent la même place. */
+/** Panneau à onglets : liquidations, flux des ETF, actualités, calendrier et briefing partagent la même place. */
 export function Desk({ panels }: { panels: Record<DeskTab, () => ReactNode> }) {
   const [tab, setTab] = useState<DeskTab>(load);
   // Un onglet déjà ouvert reste monté : recherche, filtre et traduction sont conservés.
@@ -59,9 +60,9 @@ export function Desk({ panels }: { panels: Record<DeskTab, () => ReactNode> }) {
     <div className="rounded-card border border-line bg-panel">
       <div
         role="tablist"
-        aria-label="Liquidations, actualités, calendrier et briefing"
+        aria-label="Liquidations, flux des ETF, actualités, calendrier et briefing"
         onKeyDown={onKey}
-        className="flex overflow-x-auto border-b border-line px-1 sm:px-2"
+        className="flex overflow-x-auto [scrollbar-width:none] border-b border-line px-1 sm:px-2"
       >
         {DESK_TABS.map((t) => (
           <button
@@ -77,6 +78,8 @@ export function Desk({ panels }: { panels: Record<DeskTab, () => ReactNode> }) {
               t === tab ? 'border-mint text-text' : 'border-transparent text-muted hover:text-text'
             }`}
           >
+            {/* Cinq onglets sur un téléphone : libellé raccourci. */}
+            {t === 'etf' && <span className="max-sm:hidden">Flux </span>}
             {LABEL[t]}
           </button>
         ))}

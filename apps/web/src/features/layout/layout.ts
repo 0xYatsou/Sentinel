@@ -33,7 +33,7 @@ export const CARD_TITLES: Record<CardId, string> = {
   chart: 'Graphique',
   derivatives: 'Dérivés',
   longshort: 'Ratio long/short',
-  desk: 'Liquidations, actualités, calendrier, briefing',
+  desk: 'Liquidations, ETF, actualités, calendrier, briefing',
   markets: 'Marchés',
 };
 

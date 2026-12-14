@@ -14,5 +14,6 @@ export * from './derivativesHistory.ts';
 export * from './marketList.ts';
 export * from './liquidations.ts';
 export * from './marketLiquidations.ts';
+export * from './etfFlows.ts';
 export * from './errors.ts';
 export type { StreamState } from './ws.ts';

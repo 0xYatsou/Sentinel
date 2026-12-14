@@ -20,3 +20,4 @@ export * from './funding.ts';
 export * from './killzones.ts';
 export * from './liquidations.ts';
 export * from './openInterest.ts';
+export * from './etf.ts';

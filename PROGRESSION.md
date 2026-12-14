@@ -246,9 +246,18 @@ Limites connues :
 - Changer de plateforme garde l'actif s'il y est coté, sinon revient à BTC (exemple : 1000PEPE de Binance absent d'OKX).
 - Vérifié dans Chrome, données réelles, de 360 à 1920 px : LINK spot et XRP perpétuel sur les quatre plateformes, dérivés, favori OKX, actif absent, rechargement, Bybit coupé. Non testé : iPhone réel, lecteur d'écran, accès depuis un autre pays.
 
+## Vue TradingView (14/12/2026)
+
+- Demande de l'utilisateur : toutes les options de TradingView. Une bascule « Sentinel / TradingView » au-dessus du graphique ouvre le graphique complet de TradingView sur le même marché : outils de dessin, indicateurs, types de graphiques, intervalles, plages de dates, capture. EMA 9 et 26 posées d'avance.
+- Solution retenue : le cadre public et gratuit de TradingView. Leur bibliothèque complète (Advanced Charts) est réservée aux sites publics et refusée pour un usage personnel.
+- Chargé seulement à l'ouverture de la vue. Il reste en place pendant un aller-retour avec la vue Sentinel ; « Agrandir » l'étend à toute la fenêtre sans le recharger.
+- Limites : indicateurs et dessins effacés au rechargement de la page ou au changement de marché (un compte TradingView gratuit, par le lien « ouvrir sur TradingView », permet de les garder). Ni scripts de la communauté ni alertes. Niveaux, Killzones et dessins de SENTINEL restent dans la vue Sentinel. Marchés d'opérateurs tiers d'Hyperliquid (xyz, io, para) absents : annoncé.
+- Code : `tradingView.ts`, `TradingViewChart.tsx`, `useChartView.ts` ; `frame-src` ajouté à la CSP.
+- Vérifié dans Chrome, données réelles, de 360 à 1920 px : cinq plateformes, dessin posé, recherche d'indicateur, agrandissement, rechargement, version de production en local. Non testé : iPhone réel, lecteur d'écran.
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (284 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (287 tests).
 
 À faire ensuite :
 

@@ -19,6 +19,9 @@ import type { FavoritesApi } from '../picker/useFavorites.ts';
 import type { MarketState } from '../market/useMarket.ts';
 import { DrawingBar } from './DrawingBar.tsx';
 import { PriceChart } from './PriceChart.tsx';
+import { TradingViewChart } from './TradingViewChart.tsx';
+import { tradingViewSymbol } from './tradingView.ts';
+import { CHART_VIEWS, CHART_VIEW_LABEL, useChartView, type ChartView } from './useChartView.ts';
 import { DRAWING_HINT, DRAWING_LABEL, useDrawings } from './useDrawings.ts';
 import {
   INDICATORS,
@@ -75,6 +78,14 @@ export function ChartCard({
   onMarket: (m: MarketRef) => void;
 }) {
   const { candles, interval, coin, source } = market;
+  const [view, chooseView] = useChartView();
+  // Une fois ouvert, TradingView reste en place : ses dessins survivent à un aller-retour.
+  const [opened, setOpened] = useState(view === 'tradingview');
+  const external = view === 'tradingview';
+  const onView = (next: ChartView) => {
+    chooseView(next);
+    if (next === 'tradingview') setOpened(true);
+  };
   const indicators = useIndicators();
   const groups = useLevelGroups();
   const marketKey = `${source.exchange}:${source.kind}:${coin}`;
@@ -105,6 +116,7 @@ export function ChartCard({
   const current = candles.at(-1);
   const closesIn = current && current.closeTime >= now ? current.closeTime + 1 - now : null;
   const instrument = source.instrument(coin);
+  const tvSymbol = tradingViewSymbol(source.exchange, source.kind, coin);
 
   const change = source.derivatives ? market.snapshot?.change24h : null;
   const levelCount =
@@ -143,12 +155,15 @@ export function ChartCard({
             onChange={onKind}
             format={(k) => KIND_LABEL[k]}
           />
-          <Segmented
-            label="Intervalle"
-            options={source.intervals}
-            value={interval}
-            onChange={onInterval}
-          />
+          {/* TradingView a ses propres intervalles. */}
+          {!external && (
+            <Segmented
+              label="Intervalle"
+              options={source.intervals}
+              value={interval}
+              onChange={onInterval}
+            />
+          )}
         </div>
       }
       note={
@@ -158,7 +173,10 @@ export function ChartCard({
           {instrument.quote}. EMA sur clôtures, préchauffage de {EMA_WARMUP_BARS} bougies (EMA
           50/200 affichées après 4 × leur période). VWAP ancré à 00:00 UTC, volume de cette
           plateforme. RSI de Wilder. Niveaux : jour, semaine (lundi) et mois en UTC, bougies 1d de
-          cette plateforme. Graphique TradingView Lightweight Charts™.
+          cette plateforme. Graphique TradingView Lightweight Charts™. Vue TradingView : graphique
+          et données fournis par TradingView, chargés seulement si tu l’ouvres ; niveaux, Killzones
+          et dessins de SENTINEL n’y figurent pas. Ses indicateurs et dessins s’effacent au
+          rechargement de la page ou au changement de marché.
         </p>
       }
     >
@@ -184,140 +202,170 @@ export function ChartCard({
             </span>
           </p>
         )}
-        <dl className="flex gap-x-6 text-xs text-muted">
-          {lastClosed && (
-            <div>
-              <dt>Clôture {interval} précédente</dt>
-              <dd
-                className="tabular text-sm text-text"
-                title={formatDateTime(lastClosed.closeTime + 1)}
-              >
-                {formatPrice(lastClosed.close)}
-              </dd>
-            </div>
-          )}
-          {closesIn != null && (
-            <div>
-              <dt>Bougie close dans</dt>
-              <dd className="tabular text-sm text-text">{formatCountdown(closesIn)}</dd>
-            </div>
-          )}
-        </dl>
+        {!external && (
+          <dl className="flex gap-x-6 text-xs text-muted">
+            {lastClosed && (
+              <div>
+                <dt>Clôture {interval} précédente</dt>
+                <dd
+                  className="tabular text-sm text-text"
+                  title={formatDateTime(lastClosed.closeTime + 1)}
+                >
+                  {formatPrice(lastClosed.close)}
+                </dd>
+              </div>
+            )}
+            {closesIn != null && (
+              <div>
+                <dt>Bougie close dans</dt>
+                <dd className="tabular text-sm text-text">{formatCountdown(closesIn)}</dd>
+              </div>
+            )}
+          </dl>
+        )}
       </div>
       <div className="relative mb-2 flex flex-wrap items-center gap-1 border-line pt-2">
-        <Menu label="Indicateurs" count={INDICATORS.filter((id) => shown[id]).length}>
-          {() =>
-            INDICATORS.map((id) => {
-              const disabled = id === 'vwap' && !vwapAvailable;
-              return (
-                <MenuToggle
-                  key={id}
-                  checked={shown[id]}
-                  disabled={disabled}
-                  color={INDICATOR_COLOR[id]}
-                  hint={disabled ? 'Sans objet en bougies d’un jour' : undefined}
-                  onChange={() => indicators.toggle(id)}
-                >
-                  {INDICATOR_LABEL[id]}
-                </MenuToggle>
-              );
-            })
-          }
-        </Menu>
-        <Menu label="Niveaux" count={levelCount}>
-          {(close) => (
-            <>
-              {LEVEL_GROUPS.map((g) => (
-                <MenuToggle key={g} checked={groups.set[g]} onChange={() => groups.toggle(g)}>
-                  {LEVEL_GROUP_LABEL[g]}
-                </MenuToggle>
-              ))}
-              <MenuToggle
-                checked={zones.sessions}
-                onChange={() => zoneApi.update({ sessions: !zones.sessions })}
-              >
-                Hauts et bas par session
-              </MenuToggle>
-              <MenuToggle
-                checked={zones.killzones && bandsAvailable}
-                disabled={!bandsAvailable}
-                hint={bandsAvailable ? undefined : 'Visibles jusqu’aux bougies de 1 h'}
-                onChange={() => zoneApi.update({ killzones: !zones.killzones })}
-              >
-                Killzones
-              </MenuToggle>
-              <button
-                type="button"
-                aria-expanded={tuning}
-                onClick={() => {
-                  setTuning((v) => !v);
-                  close();
-                }}
-                className="mt-1 min-h-10 w-full rounded-lg border-t border-line px-2.5 text-left text-sm text-muted hover:bg-line/60 hover:text-text"
-              >
-                {tuning ? 'Fermer le réglage des sessions' : 'Régler sessions et Killzones'}
-              </button>
-            </>
-          )}
-        </Menu>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted sm:ml-auto">
-          <Key color="var(--color-mint)">EMA 9</Key>
-          <Key color="var(--color-warn)">EMA 26</Key>
-          {INDICATORS.filter((id) => shown[id]).map((id) => (
-            <Key key={id} color={INDICATOR_COLOR[id]}>
-              {INDICATOR_LABEL[id]}
-            </Key>
-          ))}
-        </p>
-      </div>
-      {tuning && <ZonePanel api={zoneApi} />}
-      {(sessions.failed || sessions.missing.length > 0) && (
-        <p role="status" className="mb-2 text-xs text-warn">
-          {sessions.failed
-            ? `${source.label} n’a pas renvoyé les bougies de 15 min : hauts et bas par session non affichés.`
-            : `Bougies incomplètes, haut et bas non affichés : ${sessions.missing.join(', ')}.`}
-        </p>
-      )}
-      <div className="flex flex-col gap-2 md:flex-row">
-        <DrawingBar
-          drawings={drawings}
-          marketLabel={`${instrument.base} ${KIND_LABEL[source.kind]} ${EXCHANGE_LABEL[source.exchange]}`}
+        <Segmented
+          label="Graphique"
+          options={CHART_VIEWS}
+          value={view}
+          onChange={onView}
+          format={(v) => CHART_VIEW_LABEL[v]}
         />
-        <div
-          className={`relative min-w-0 md:flex-1 ${(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}`}
-        >
-          <p
-            role="status"
-            className={
-              tool
-                ? 'pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-line bg-bg/90 px-2 py-1 text-xs text-text'
-                : 'sr-only'
-            }
-          >
-            {tool
-              ? DRAWING_HINT[tool]
-              : selectedKind && `Dessin sélectionné : ${DRAWING_LABEL[selectedKind]}`}
-          </p>
-          {market.feed === 'error' && candles.length === 0 ? (
-            <Pending>
-              Source {source.label} indisponible : {market.error} Les autres cartes restent actives.
-            </Pending>
+        {!external && (
+          <>
+            <Menu label="Indicateurs" count={INDICATORS.filter((id) => shown[id]).length}>
+              {() =>
+                INDICATORS.map((id) => {
+                  const disabled = id === 'vwap' && !vwapAvailable;
+                  return (
+                    <MenuToggle
+                      key={id}
+                      checked={shown[id]}
+                      disabled={disabled}
+                      color={INDICATOR_COLOR[id]}
+                      hint={disabled ? 'Sans objet en bougies d’un jour' : undefined}
+                      onChange={() => indicators.toggle(id)}
+                    >
+                      {INDICATOR_LABEL[id]}
+                    </MenuToggle>
+                  );
+                })
+              }
+            </Menu>
+            <Menu label="Niveaux" count={levelCount}>
+              {(close) => (
+                <>
+                  {LEVEL_GROUPS.map((g) => (
+                    <MenuToggle key={g} checked={groups.set[g]} onChange={() => groups.toggle(g)}>
+                      {LEVEL_GROUP_LABEL[g]}
+                    </MenuToggle>
+                  ))}
+                  <MenuToggle
+                    checked={zones.sessions}
+                    onChange={() => zoneApi.update({ sessions: !zones.sessions })}
+                  >
+                    Hauts et bas par session
+                  </MenuToggle>
+                  <MenuToggle
+                    checked={zones.killzones && bandsAvailable}
+                    disabled={!bandsAvailable}
+                    hint={bandsAvailable ? undefined : 'Visibles jusqu’aux bougies de 1 h'}
+                    onChange={() => zoneApi.update({ killzones: !zones.killzones })}
+                  >
+                    Killzones
+                  </MenuToggle>
+                  <button
+                    type="button"
+                    aria-expanded={tuning}
+                    onClick={() => {
+                      setTuning((v) => !v);
+                      close();
+                    }}
+                    className="mt-1 min-h-10 w-full rounded-lg border-t border-line px-2.5 text-left text-sm text-muted hover:bg-line/60 hover:text-text"
+                  >
+                    {tuning ? 'Fermer le réglage des sessions' : 'Régler sessions et Killzones'}
+                  </button>
+                </>
+              )}
+            </Menu>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted sm:ml-auto">
+              <Key color="var(--color-mint)">EMA 9</Key>
+              <Key color="var(--color-warn)">EMA 26</Key>
+              {INDICATORS.filter((id) => shown[id]).map((id) => (
+                <Key key={id} color={INDICATOR_COLOR[id]}>
+                  {INDICATOR_LABEL[id]}
+                </Key>
+              ))}
+            </p>
+          </>
+        )}
+      </div>
+      {opened && (
+        <div hidden={!external}>
+          {tvSymbol ? (
+            <TradingViewChart key={tvSymbol} symbol={tvSymbol} interval={interval} size={size} />
           ) : (
-            <PriceChart
-              candles={candles}
-              indicators={shown}
-              levels={levels}
-              levelGroups={groups.set}
-              sessionLines={sessions.lines}
-              bands={bands}
-              drawings={drawings}
-              quote={instrument.quote}
-              seriesKey={`${marketKey}:${interval}`}
-              warmup={EMA_WARMUP_BARS}
-            />
+            <Pending>
+              TradingView ne propose pas ce marché, créé sur Hyperliquid par l’opérateur {operator}.
+              Il reste visible dans la vue Sentinel.
+            </Pending>
           )}
         </div>
-      </div>
+      )}
+      {!external && (
+        <>
+          {tuning && <ZonePanel api={zoneApi} />}
+          {(sessions.failed || sessions.missing.length > 0) && (
+            <p role="status" className="mb-2 text-xs text-warn">
+              {sessions.failed
+                ? `${source.label} n’a pas renvoyé les bougies de 15 min : hauts et bas par session non affichés.`
+                : `Bougies incomplètes, haut et bas non affichés : ${sessions.missing.join(', ')}.`}
+            </p>
+          )}
+          <div className="flex flex-col gap-2 md:flex-row">
+            <DrawingBar
+              drawings={drawings}
+              marketLabel={`${instrument.base} ${KIND_LABEL[source.kind]} ${EXCHANGE_LABEL[source.exchange]}`}
+            />
+            <div
+              className={`relative min-w-0 md:flex-1 ${(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}`}
+            >
+              <p
+                role="status"
+                className={
+                  tool
+                    ? 'pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-line bg-bg/90 px-2 py-1 text-xs text-text'
+                    : 'sr-only'
+                }
+              >
+                {tool
+                  ? DRAWING_HINT[tool]
+                  : selectedKind && `Dessin sélectionné : ${DRAWING_LABEL[selectedKind]}`}
+              </p>
+              {market.feed === 'error' && candles.length === 0 ? (
+                <Pending>
+                  Source {source.label} indisponible : {market.error} Les autres cartes restent
+                  actives.
+                </Pending>
+              ) : (
+                <PriceChart
+                  candles={candles}
+                  indicators={shown}
+                  levels={levels}
+                  levelGroups={groups.set}
+                  sessionLines={sessions.lines}
+                  bands={bands}
+                  drawings={drawings}
+                  quote={instrument.quote}
+                  seriesKey={`${marketKey}:${interval}`}
+                  warmup={EMA_WARMUP_BARS}
+                />
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </Card>
   );
 }

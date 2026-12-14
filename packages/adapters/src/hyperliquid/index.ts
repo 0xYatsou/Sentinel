@@ -1,19 +1,15 @@
-import { nextFundingTime, type Instrument } from '@sentinel/core';
+import { INTERVALS, nextFundingTime, type Instrument } from '@sentinel/core';
 import type { DerivativesSnapshot, MarketSource } from '../source.ts';
-import {
-  fetchAssetContexts,
-  fetchCandles,
-  fetchFundingHistory,
-  HL_FUNDING_INTERVAL_HOURS,
-} from './rest.ts';
+import { fetchAssetContexts, fetchFundingHistory, HL_FUNDING_INTERVAL_HOURS } from './rest.ts';
 import { isHlCoin, splitHlCoin } from './markets.ts';
 import type { HlAssetCtx } from './schemas.ts';
-import { HyperliquidStream } from './stream.ts';
+import { fetchChartCandles, openHyperliquidStream } from './calendar.ts';
 
 export * from './schemas.ts';
 export * from './rest.ts';
 export * from './markets.ts';
 export * from './stream.ts';
+export * from './calendar.ts';
 
 /** Perpétuels du briefing et favoris de départ, vérifiés dans `metaAndAssetCtxs` le 13/12/2026. */
 export const HL_PERPS = ['BTC', 'ETH', 'SOL', 'HYPE'] as const;
@@ -46,12 +42,12 @@ export const hyperliquidSource: MarketSource = {
   quote: 'USDC',
   coins: HL_PERPS,
   accepts: isHlCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: hlPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
-    fetchCandles(coin, interval, count, { signal: opts?.signal }),
+    fetchChartCandles(coin, interval, count, { signal: opts?.signal }),
   openStream(coin, interval, h) {
-    return new HyperliquidStream(
+    return openHyperliquidStream(
       { coin, interval },
       {
         onCandle: h.onCandle,
@@ -103,7 +99,7 @@ export const hyperliquidSpotSource: MarketSource = {
   label: 'Hyperliquid spot',
   quote: 'USDC',
   coins: Object.keys(HL_SPOT),
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: (coin) => ({
     exchange: 'hyperliquid',
     symbol: HL_SPOT[coin]?.name ?? coin,
@@ -112,9 +108,9 @@ export const hyperliquidSpotSource: MarketSource = {
     kind: 'spot',
   }),
   fetchCandles: async (coin, interval, count, opts) =>
-    fetchCandles(hlSpotPair(coin), interval, count, { signal: opts?.signal }),
+    fetchChartCandles(hlSpotPair(coin), interval, count, { signal: opts?.signal }),
   openStream(coin, interval, h) {
-    return new HyperliquidStream(
+    return openHyperliquidStream(
       { coin: hlSpotPair(coin), interval, context: false },
       { onCandle: h.onCandle, onState: h.onState, onReconnected: h.onReconnected },
     );

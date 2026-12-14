@@ -26,6 +26,18 @@ export type PriceKind = 'last' | 'mark' | 'index';
 export const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d', '1w', '1M'] as const;
 export type Interval = (typeof INTERVALS)[number];
 
+/** Noms affichés des intervalles : « 1m » et « 1M » se confondraient. */
+export const INTERVAL_LABEL: Record<Interval, string> = {
+  '1m': '1 min',
+  '5m': '5 min',
+  '15m': '15 min',
+  '1h': '1 h',
+  '4h': '4 h',
+  '1d': '1 jour',
+  '1w': '1 semaine',
+  '1M': '1 mois',
+};
+
 /** Intervalles prioritaires du cahier des charges. */
 export const PRIORITY_INTERVALS: readonly Interval[] = ['5m', '15m', '1h', '4h', '1d'];
 

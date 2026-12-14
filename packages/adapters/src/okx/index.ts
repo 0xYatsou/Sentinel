@@ -1,8 +1,14 @@
 import { z } from 'zod';
-import type { Candle, Instrument, Interval } from '@sentinel/core';
+import {
+  INTERVALS,
+  candleCloseTime,
+  type Candle,
+  type Instrument,
+  type Interval,
+} from '@sentinel/core';
 import { isPlainCoin } from '../coin.ts';
 import { SourceError } from '../errors.ts';
-import { closeTimeOf, getJson, msStr, numStr, parseWith, type HttpOpts } from '../http.ts';
+import { getJson, msStr, numStr, parseWith, type HttpOpts } from '../http.ts';
 import type { DerivativesSnapshot, MarketSource, StreamHandlers } from '../source.ts';
 import { ReconnectingSocket, parseJson, type StreamState } from '../ws.ts';
 
@@ -20,18 +26,17 @@ export const okxInstId = (coin: string) => `${coin}-USDT-SWAP`;
 export const okxIndexId = (coin: string) => `${coin}-USDT`;
 
 /** Barres OKX. « 1Dutc » : le « 1D » d'OKX démarre à 0 h heure de Hong Kong. */
-const BAR: Partial<Record<Interval, string>> = {
+const BAR: Record<Interval, string> = {
+  '1m': '1m',
   '5m': '5m',
   '15m': '15m',
   '1h': '1H',
   '4h': '4H',
   '1d': '1Dutc',
+  '1w': '1Wutc',
+  '1M': '1Mutc',
 };
-export function okxBar(i: Interval): string {
-  const b = BAR[i];
-  if (!b) throw new SourceError(`Intervalle ${i} non proposé pour OKX`, 'okx');
-  return b;
-}
+export const okxBar = (i: Interval): string => BAR[i];
 
 export function okxPerpInstrument(coin: string): Instrument {
   return { exchange: 'okx', symbol: okxInstId(coin), base: coin, quote: 'USDT', kind: 'perp' };
@@ -100,7 +105,7 @@ function toCandle(row: z.infer<typeof candleRow>, interval: Interval, spot = fal
     low: row[3],
     close: row[4],
     volume: spot ? row[5] : row[6],
-    closeTime: closeTimeOf(row[0], interval),
+    closeTime: candleCloseTime(row[0], interval),
   };
 }
 
@@ -314,7 +319,7 @@ export const okxSource: MarketSource = {
   quote: 'USDT',
   coins: OKX_PERPS,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: okxPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchCandles(coin, interval, count, { signal: opts?.signal }),
@@ -333,7 +338,7 @@ export const okxSpotSource: MarketSource = {
   quote: 'USDT',
   coins: OKX_PERPS,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: (coin) => ({
     exchange: 'okx',
     symbol: okxIndexId(coin),

@@ -1,4 +1,4 @@
-import type { Candle, Instrument, Interval } from '@sentinel/core';
+import { INTERVALS, type Candle, type Instrument, type Interval } from '@sentinel/core';
 import { isPlainCoin } from '../coin.ts';
 import { SourceError } from '../errors.ts';
 import type { DerivativesSnapshot, MarketSource, StreamHandlers } from '../source.ts';
@@ -169,10 +169,10 @@ export async function fetchRealizedFunding(coin: string, opts: Opts = {}) {
 }
 
 /** Périodes acceptées par les statistiques de ratios Binance. */
-const RATIO_PERIODS = ['5m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1d'] as const;
-export type RatioPeriod = (typeof RATIO_PERIODS)[number];
-export const ratioPeriodFor = (i: Interval): RatioPeriod =>
-  (RATIO_PERIODS as readonly string[]).includes(i) ? (i as RatioPeriod) : '1h';
+export type RatioPeriod = '5m' | '15m' | '30m' | '1h' | '2h' | '4h' | '6h' | '12h' | '1d';
+/** Période publiée la plus proche : les ratios n'existent ni en 1 min, ni en semaine, ni en mois. */
+export const ratioPeriodFor = (i: Interval): Extract<RatioPeriod, Interval> =>
+  i === '1m' ? '5m' : i === '1w' || i === '1M' ? '1d' : i;
 
 export interface LongShortRatio {
   /** Ratio longs / shorts. */
@@ -294,7 +294,7 @@ export const binanceSource: MarketSource = {
   quote: 'USDT',
   coins: BN_PERPS,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: bnPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchKlines(coin, interval, count, { signal: opts?.signal }),
@@ -313,7 +313,7 @@ export const binanceSpotSource: MarketSource = {
   quote: 'USDT',
   coins: BN_SPOT,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: (coin) => ({
     exchange: 'binance',
     symbol: bnSymbol(coin),

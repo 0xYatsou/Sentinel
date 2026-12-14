@@ -1,16 +1,14 @@
 import { z } from 'zod';
-import type { Candle, Instrument, Interval } from '@sentinel/core';
+import {
+  INTERVALS,
+  candleCloseTime,
+  type Candle,
+  type Instrument,
+  type Interval,
+} from '@sentinel/core';
 import { isPlainCoin } from '../coin.ts';
 import { SourceError } from '../errors.ts';
-import {
-  closeTimeOf,
-  getJson,
-  msStr,
-  numStr,
-  parseWith,
-  throttlePatches,
-  type HttpOpts,
-} from '../http.ts';
+import { getJson, msStr, numStr, parseWith, throttlePatches, type HttpOpts } from '../http.ts';
 import type { DerivativesSnapshot, MarketSource, StreamHandlers } from '../source.ts';
 import { ReconnectingSocket, parseJson } from '../ws.ts';
 
@@ -24,19 +22,18 @@ export const BY_PERPS = ['BTC', 'ETH', 'SOL', 'HYPE'] as const;
 
 export const bySymbol = (coin: string) => `${coin}USDT`;
 
-/** Intervalles Bybit, en minutes ou « D » (journée UTC). */
-const INTERVAL: Partial<Record<Interval, string>> = {
+/** Intervalles Bybit, en minutes, ou « D », « W » et « M » (UTC, semaine du lundi). */
+const INTERVAL: Record<Interval, string> = {
+  '1m': '1',
   '5m': '5',
   '15m': '15',
   '1h': '60',
   '4h': '240',
   '1d': 'D',
+  '1w': 'W',
+  '1M': 'M',
 };
-export function byInterval(i: Interval): string {
-  const v = INTERVAL[i];
-  if (!v) throw new SourceError(`Intervalle ${i} non proposé pour Bybit`, 'bybit');
-  return v;
-}
+export const byInterval = (i: Interval): string => INTERVAL[i];
 
 export function byPerpInstrument(coin: string): Instrument {
   return { exchange: 'bybit', symbol: bySymbol(coin), base: coin, quote: 'USDT', kind: 'perp' };
@@ -114,7 +111,7 @@ function toCandle(row: z.infer<typeof klineRow>, interval: Interval): Candle {
     low: row[3],
     close: row[4],
     volume: row[5],
-    closeTime: closeTimeOf(row[0], interval),
+    closeTime: candleCloseTime(row[0], interval),
   };
 }
 
@@ -281,7 +278,7 @@ export class BybitStream {
       for (const c of k.data.data) {
         this.handlers.onCandle?.({
           openTime: c.start,
-          closeTime: closeTimeOf(c.start, this.interval),
+          closeTime: candleCloseTime(c.start, this.interval),
           open: c.open,
           high: c.high,
           low: c.low,
@@ -315,7 +312,7 @@ export const bybitSource: MarketSource = {
   quote: 'USDT',
   coins: BY_PERPS,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: byPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchKlines(coin, interval, count, { signal: opts?.signal }),
@@ -334,7 +331,7 @@ export const bybitSpotSource: MarketSource = {
   quote: 'USDT',
   coins: BY_PERPS,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: (coin) => ({
     exchange: 'bybit',
     symbol: bySymbol(coin),

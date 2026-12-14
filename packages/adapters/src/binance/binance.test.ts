@@ -74,7 +74,8 @@ describe('Binance USDⓈ-M REST (réponses réelles)', () => {
 
   it('choisit une période de ratio valide', () => {
     expect(ratioPeriodFor('4h')).toBe('4h');
-    expect(ratioPeriodFor('1w')).toBe('1h');
+    expect(ratioPeriodFor('1w')).toBe('1d');
+    expect(ratioPeriodFor('1m')).toBe('5m');
   });
 
   it('explique la restriction géographique (451)', async () => {

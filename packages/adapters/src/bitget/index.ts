@@ -1,16 +1,17 @@
 import { z } from 'zod';
-import type { Candle, Instrument, Interval } from '@sentinel/core';
+import {
+  INTERVALS,
+  candleCloseTime,
+  isCalendarInterval,
+  periodStart,
+  type CalendarInterval,
+  type Candle,
+  type Instrument,
+  type Interval,
+} from '@sentinel/core';
 import { isPlainCoin } from '../coin.ts';
 import { SourceError } from '../errors.ts';
-import {
-  closeTimeOf,
-  getJson,
-  msStr,
-  numStr,
-  parseWith,
-  throttlePatches,
-  type HttpOpts,
-} from '../http.ts';
+import { getJson, msStr, numStr, parseWith, throttlePatches, type HttpOpts } from '../http.ts';
 import type { DerivativesSnapshot, MarketSource, StreamHandlers } from '../source.ts';
 import { ReconnectingSocket, parseJson } from '../ws.ts';
 
@@ -20,12 +21,15 @@ export const BG_PRODUCT = 'USDT-FUTURES';
 export const BG_SPOT_REST_URL = 'https://api.bitget.com/api/v2/spot/market';
 
 /** Granularités spot (REST) : notation différente des contrats. */
-const SPOT_GRAN: Partial<Record<Interval, string>> = {
+const SPOT_GRAN: Record<Interval, string> = {
+  '1m': '1min',
   '5m': '5min',
   '15m': '15min',
   '1h': '1h',
   '4h': '4h',
   '1d': '1Dutc',
+  '1w': '1Wutc',
+  '1M': '1Mutc',
 };
 export const BG_MAX_CANDLES = 1000;
 
@@ -35,18 +39,17 @@ export const BG_PERPS = ['BTC', 'ETH', 'SOL', 'HYPE'] as const;
 export const bgSymbol = (coin: string) => `${coin}USDT`;
 
 /** Granularités Bitget. « 1Dutc » : le « 1D » de Bitget démarre à 0 h UTC+8. */
-const GRAN: Partial<Record<Interval, string>> = {
+const GRAN: Record<Interval, string> = {
+  '1m': '1m',
   '5m': '5m',
   '15m': '15m',
   '1h': '1H',
   '4h': '4H',
   '1d': '1Dutc',
+  '1w': '1Wutc',
+  '1M': '1Mutc',
 };
-export function bgGranularity(i: Interval): string {
-  const g = GRAN[i];
-  if (!g) throw new SourceError(`Intervalle ${i} non proposé pour Bitget`, 'bitget');
-  return g;
-}
+export const bgGranularity = (i: Interval): string => GRAN[i];
 
 export function bgPerpInstrument(coin: string): Instrument {
   return { exchange: 'bitget', symbol: bgSymbol(coin), base: coin, quote: 'USDT', kind: 'perp' };
@@ -59,6 +62,8 @@ const envelope = <T extends z.ZodType>(data: T) =>
 const candleRow = z
   .tuple([msStr, numStr, numStr, numStr, numStr, numStr, numStr])
   .rest(z.unknown());
+
+type CandleRow = z.infer<typeof candleRow>;
 
 const tickerItem = z.object({
   symbol: z.string(),
@@ -108,7 +113,7 @@ async function call<T>(
 
 const q = (coin: string) => `symbol=${bgSymbol(coin)}&productType=${BG_PRODUCT}`;
 
-function toCandle(row: z.infer<typeof candleRow>, interval: Interval): Candle {
+function toCandle(row: CandleRow, interval: Interval): Candle {
   return {
     openTime: row[0],
     open: row[1],
@@ -116,8 +121,59 @@ function toCandle(row: z.infer<typeof candleRow>, interval: Interval): Candle {
     low: row[3],
     close: row[4],
     volume: row[5],
-    closeTime: closeTimeOf(row[0], interval),
+    closeTime: candleCloseTime(row[0], interval),
   };
+}
+
+const toSeries = (rows: readonly CandleRow[], interval: Interval): Candle[] =>
+  [...new Map(rows.map((r) => [r[0], toCandle(r, interval)])).values()].sort(
+    (a, b) => a.openTime - b.openTime,
+  );
+
+interface History {
+  /** Bougies rendues par requête, relevées le 14/12/2026. */
+  size: number;
+  pages: number;
+}
+/**
+ * La route courante ne remonte qu'à 13 semaines ou 4 mois pour les contrats : sans ce
+ * complément, le graphique serait presque vide. Trois ans de semaines au plus.
+ */
+const HISTORY: Record<CalendarInterval, History> = {
+  '1w': { size: 13, pages: 12 },
+  '1M': { size: 200, pages: 1 },
+};
+const SPOT_HISTORY: Record<CalendarInterval, History> = {
+  '1w': { size: 200, pages: 3 },
+  '1M': { size: 200, pages: 1 },
+};
+
+/**
+ * Pages d'historique l'une après l'autre : Bitget refuse les rafales (429). De la plus récente à
+ * la plus ancienne, pour qu'un refus raccourcisse l'historique sans jamais y laisser de trou.
+ */
+async function olderBars(
+  interval: Interval,
+  missing: number,
+  history: Record<CalendarInterval, History>,
+  page: (endTime: number) => Promise<CandleRow[]>,
+  signal: AbortSignal | undefined,
+): Promise<CandleRow[]> {
+  if (!isCalendarInterval(interval) || missing <= 0) return [];
+  const { size, pages } = history[interval];
+  const now = Date.now();
+  const out: CandleRow[] = [];
+  for (let i = 0; i < pages && out.length < missing; i++) {
+    try {
+      const rows = await page(i === 0 ? now : periodStart(now, interval, -i * size));
+      if (rows.length === 0) break;
+      out.push(...rows);
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      break;
+    }
+  }
+  return out;
 }
 
 export async function fetchCandles(
@@ -133,7 +189,20 @@ export async function fetchCandles(
     'bougies',
     opts,
   );
-  return rows.map((r) => toCandle(r, interval)).sort((a, b) => a.openTime - b.openTime);
+  const older = await olderBars(
+    interval,
+    limit - rows.length,
+    HISTORY,
+    (end) =>
+      call(
+        `/history-candles?${q(coin)}&granularity=${bgGranularity(interval)}&limit=200&endTime=${end}`,
+        schemas.candles,
+        'historique',
+        opts,
+      ),
+    opts.signal,
+  );
+  return toSeries([...older, ...rows], interval).slice(-limit);
 }
 
 /** Vérifie au démarrage que les contrats suivis existent, sont perpétuels, actifs et en USDT. */
@@ -288,7 +357,7 @@ export const bitgetSource: MarketSource = {
   quote: 'USDT',
   coins: BG_PERPS,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: bgPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
     fetchCandles(coin, interval, count, { signal: opts?.signal }),
@@ -307,18 +376,24 @@ export async function fetchSpotCandles(
   count: number,
   opts: HttpOpts = {},
 ): Promise<Candle[]> {
-  const g = SPOT_GRAN[interval];
-  if (!g) throw new SourceError(`Intervalle ${interval} non proposé pour Bitget spot`, 'bitget');
-  const raw = await getJson(
-    `${BG_SPOT_REST_URL}/candles?symbol=${bgSymbol(coin)}&granularity=${g}&limit=${Math.min(count, BG_MAX_CANDLES)}`,
-    'bitget',
-    'Bitget',
-    opts,
+  const limit = Math.min(count, BG_MAX_CANDLES);
+  const market = `symbol=${bgSymbol(coin)}&granularity=${SPOT_GRAN[interval]}`;
+  const get = async (path: string) => {
+    const raw = await getJson(`${BG_SPOT_REST_URL}${path}`, 'bitget', 'Bitget', opts);
+    const body = parseWith(schemas.candles, raw, 'bitget', 'Bitget', 'bougies spot');
+    if (body.code !== '00000')
+      throw new SourceError('Bitget a refusé la requête (bougies spot)', 'bitget');
+    return body.data;
+  };
+  const rows = await get(`/candles?${market}&limit=${limit}`);
+  const older = await olderBars(
+    interval,
+    limit - rows.length,
+    SPOT_HISTORY,
+    (end) => get(`/history-candles?${market}&limit=200&endTime=${end}`),
+    opts.signal,
   );
-  const body = parseWith(schemas.candles, raw, 'bitget', 'Bitget', 'bougies spot');
-  if (body.code !== '00000')
-    throw new SourceError('Bitget a refusé la requête (bougies spot)', 'bitget');
-  return body.data.map((r) => toCandle(r, interval)).sort((a, b) => a.openTime - b.openTime);
+  return toSeries([...older, ...rows], interval).slice(-limit);
 }
 
 export const bitgetSpotSource: MarketSource = {
@@ -328,7 +403,7 @@ export const bitgetSpotSource: MarketSource = {
   quote: 'USDT',
   coins: BG_PERPS,
   accepts: isPlainCoin,
-  intervals: ['5m', '15m', '1h', '4h', '1d'],
+  intervals: INTERVALS,
   instrument: (coin) => ({
     exchange: 'bitget',
     symbol: bgSymbol(coin),

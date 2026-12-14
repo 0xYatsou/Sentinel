@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertToast } from './features/alerts/AlertToast.tsx';
 import { useAlertEngine } from './features/alerts/useAlertEngine.ts';
+import { useBriefing } from './features/briefing/useBriefing.ts';
 import { About } from './features/shell/About.tsx';
 import { Header, type Tab } from './features/shell/Header.tsx';
 import { Terminal } from './features/shell/Terminal.tsx';
@@ -21,6 +22,8 @@ export function App() {
   const now = useNow();
   // Ici et non dans le panneau : les règles sont contrôlées quelle que soit la page affichée.
   useAlertEngine();
+  // De même, le briefing est produit même depuis la page « À propos » ou carte masquée.
+  const briefing = useBriefing(now.getTime());
   const openAlerts = () => {
     setTab('terminal');
     layout.set('desk', { hidden: false });
@@ -57,6 +60,7 @@ export function App() {
           onInterval={(interval) => setPrefs({ interval })}
           layout={layout}
           desk={desk}
+          briefing={briefing}
           editing={editing}
           onEditing={setEditing}
         />

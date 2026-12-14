@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   CHART_HISTORY_BARS,
+  candleCloseTime,
   mergeCandle,
   mergeCandles,
   type Candle,
@@ -78,9 +79,13 @@ export function useMarket(source: MarketSource, coin: string, interval: Interval
         lastUpdate: Date.now(),
       }));
 
+    /** Dernière bougie connue : mesure ce qui manque après une coupure. */
+    let lastOpen = 0;
     const stream = source.openStream(coin, interval, {
-      onCandle: (c) =>
-        patch((s) => ({ candles: mergeCandle(s.candles, c), lastUpdate: Date.now() })),
+      onCandle: (c) => {
+        lastOpen = Math.max(lastOpen, c.openTime);
+        patch((s) => ({ candles: mergeCandle(s.candles, c), lastUpdate: Date.now() }));
+      },
       onSnapshot: mergeSnapshot,
       onState: (st) => {
         if (st === 'live')
@@ -88,10 +93,16 @@ export function useMarket(source: MarketSource, coin: string, interval: Interval
         else if (st === 'reconnecting') patch(() => ({ feed: 'reconnecting' }));
       },
       onReconnected: () => {
-        // Rattrapage des bougies manquées pendant la coupure.
+        // Rattrapage des bougies manquées pendant la coupure. Une nuit de veille dépasse
+        // l'historique en 1 min : la série est alors remplacée, sinon elle garderait un trou.
+        const step = candleCloseTime(lastOpen, interval) + 1 - lastOpen;
+        const missed = Math.ceil((Date.now() - lastOpen) / step) + 1;
+        const replace = missed > CHART_HISTORY_BARS;
         source
-          .fetchCandles(coin, interval, 50, { signal })
-          .then((cs) => patch((s) => ({ candles: mergeCandles(s.candles, cs) })))
+          .fetchCandles(coin, interval, Math.min(CHART_HISTORY_BARS, Math.max(50, missed)), {
+            signal,
+          })
+          .then((cs) => patch((s) => ({ candles: replace ? cs : mergeCandles(s.candles, cs) })))
           .catch(fail);
       },
     });
@@ -104,6 +115,7 @@ export function useMarket(source: MarketSource, coin: string, interval: Interval
           source.derivatives?.fetchRealizedFunding(coin, { signal }).catch(() => null) ?? null,
         ]);
         if (!current()) return;
+        lastOpen = Math.max(lastOpen, candles.at(-1)?.openTime ?? 0);
         patch((s) => ({
           candles: mergeCandles(candles, s.candles),
           snapshot: snapshot && s.snapshot ? { ...snapshot, ...pickLive(s.snapshot) } : snapshot,

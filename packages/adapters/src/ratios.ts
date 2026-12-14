@@ -113,7 +113,7 @@ const okxRatioSchema = z.object({
 });
 
 async function okxSet(coin: string, interval: Interval, opts: LongShortOpts): Promise<RatioSet> {
-  const period = OKX_PERIOD[interval] ?? '1H';
+  const period = OKX_PERIOD[ratioPeriodFor(interval)] ?? '1H';
   const instId = okxInstId(coin);
   const one = async (path: string) => {
     const raw = await getJson(
@@ -175,7 +175,7 @@ const bybitRatioSchema = z.object({
 });
 
 async function bybitSet(coin: string, interval: Interval, opts: HttpOpts): Promise<RatioSet> {
-  const period = BYBIT_PERIOD[interval] ?? '1h';
+  const period = BYBIT_PERIOD[ratioPeriodFor(interval)] ?? '1h';
   const symbol = bySymbol(coin);
   const raw = await getJson(
     `https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=${symbol}&period=${period}&limit=1`,
@@ -224,7 +224,7 @@ const bitgetRatioSchema = z.object({
 });
 
 async function bitgetSet(coin: string, interval: Interval, opts: HttpOpts): Promise<RatioSet> {
-  const period = BITGET_PERIOD[interval] ?? '1h';
+  const period = BITGET_PERIOD[ratioPeriodFor(interval)] ?? '1h';
   const symbol = bgSymbol(coin);
   const raw = await getJson(
     `https://api.bitget.com/api/v2/mix/market/account-long-short?symbol=${symbol}&period=${period}`,

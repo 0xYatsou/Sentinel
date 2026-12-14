@@ -15,10 +15,12 @@ import {
 import {
   ema,
   emaDisplayFrom,
+  isCalendarInterval,
   rsi,
   stochRsi,
   vwapDaily,
   type Candle,
+  type Interval,
   type Levels,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
@@ -59,6 +61,28 @@ const full = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit',
 });
 
+const inUtc = (o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'UTC' });
+const yearOnly = inUtc({ year: 'numeric' });
+const utcDay = inUtc({ day: '2-digit', month: 'short' });
+const utcMonth = inUtc({ month: 'short' });
+const utcDate = inUtc({ day: 'numeric', month: 'short', year: 'numeric' });
+const utcMonthYear = inUtc({ month: 'long', year: 'numeric' });
+
+/** Graduations : `type` vaut 0 pour un changement d'année, 1 pour un mois, 2 pour un jour. */
+function tickLabel(ms: number, type: number, interval: Interval): string {
+  if (!isCalendarInterval(interval)) return (type <= 2 ? dm : hm).format(ms);
+  if (type === 0) return yearOnly.format(ms);
+  return (interval === '1M' ? utcMonth : utcDay).format(ms);
+}
+
+/** Semaines et mois sont des périodes UTC : pas d'heure locale, qui ferait changer de jour. */
+function crosshairLabel(ms: number, interval: Interval): string {
+  if (interval === '1M') return utcMonthYear.format(ms);
+  if (interval === '1w') return `Semaine du ${utcDate.format(ms)}`;
+  return full.format(ms);
+}
+
 interface Series {
   candles: ISeriesApi<'Candlestick'>;
   volume: ISeriesApi<'Histogram'>;
@@ -95,6 +119,7 @@ interface PriceChartProps {
   quote: string;
   /** Change à chaque instrument/intervalle : force un rechargement complet. */
   seriesKey: string;
+  interval: Interval;
   /** Nombre de bougies de préchauffage à ne pas afficher. */
   warmup: number;
 }
@@ -114,6 +139,7 @@ export function PriceChart({
   drawings,
   quote,
   seriesKey,
+  interval,
   warmup,
 }: PriceChartProps) {
   const container = useRef<HTMLDivElement>(null);
@@ -148,13 +174,8 @@ export function PriceChart({
         borderColor: COLORS.line,
         timeVisible: true,
         secondsVisible: false,
-        tickMarkFormatter: (t: UTCTimestamp, type: number) =>
-          (type <= 2 ? dm : hm).format(Number(t) * 1000),
       },
-      localization: {
-        locale: 'fr-FR',
-        timeFormatter: (t: UTCTimestamp) => full.format(Number(t) * 1000),
-      },
+      localization: { locale: 'fr-FR' },
       crosshair: { mode: CrosshairMode.Normal },
     });
     // Format de prix par série : les oscillateurs (0 à 100) ont le leur.
@@ -215,6 +236,18 @@ export function PriceChart({
       levelLines.current = [];
     };
   }, []);
+
+  useEffect(() => {
+    chart.current?.applyOptions({
+      timeScale: {
+        tickMarkFormatter: (t: UTCTimestamp, type: number) =>
+          tickLabel(Number(t) * 1000, type, interval),
+      },
+      localization: {
+        timeFormatter: (t: UTCTimestamp) => crosshairLabel(Number(t) * 1000, interval),
+      },
+    });
+  }, [interval]);
 
   useEffect(() => {
     const c = chart.current;
@@ -327,7 +360,9 @@ export function PriceChart({
       lines.push([x.stochK, st.k], [x.stochD, st.d]);
     }
     const fullKey = `${seriesKey}|${indicatorsKey}`;
-    const start = Math.min(warmup, Math.max(0, candles.length - 50));
+    const warm = Math.min(warmup, Math.max(0, candles.length - 50));
+    // Peu de semaines et de mois existent : toutes les bougies sont montrées, seules les EMA attendent.
+    const start = isCalendarInterval(interval) ? 0 : warm;
 
     const bar = (i: number) => {
       const c = candles[i] as Candle;
@@ -344,8 +379,8 @@ export function PriceChart({
           value: c.volume,
           color: c.close >= c.open ? 'rgba(80,210,193,0.35)' : 'rgba(240,107,120,0.35)',
         },
-        e9: e9[i],
-        e26: e26[i],
+        e9: i < warm ? null : e9[i],
+        e26: i < warm ? null : e26[i],
       };
     };
 
@@ -401,7 +436,7 @@ export function PriceChart({
     };
     layer.current?.setAxis(axis);
     bandLayer.current?.setAxis(axis);
-  }, [candles, seriesKey, warmup, indicatorsKey]);
+  }, [candles, seriesKey, interval, warmup, indicatorsKey]);
 
   useEffect(() => {
     latestDrawings.current = drawings;

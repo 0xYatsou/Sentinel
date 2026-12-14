@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
   EMA_WARMUP_BARS,
+  INTERVAL_LABEL,
   closedCandles,
+  isCalendarInterval,
   type ExchangeId,
   type Interval,
   type MarketKind,
@@ -33,6 +35,18 @@ import {
 import { ZonePanel } from './ZonePanel.tsx';
 import { useKillzoneBands, useSessionLines, useZoneSettings } from './useZones.ts';
 import { LEVEL_GROUPS, LEVEL_GROUP_LABEL, useLevelGroups, useLevels } from './useLevels.ts';
+
+/** Libellés courts : « 1m » et « 1M » se confondraient. */
+const SHORT_INTERVAL: Record<Interval, string> = {
+  '1m': '1m',
+  '5m': '5m',
+  '15m': '15m',
+  '1h': '1h',
+  '4h': '4h',
+  '1d': '1j',
+  '1w': '1sem',
+  '1M': '1mois',
+};
 
 const HEIGHTS: Record<number, string> = {
   1: 'h-[300px] md:h-[340px]',
@@ -101,7 +115,8 @@ export function ChartCard({
   const zones = zoneApi.settings;
   const [tuning, setTuning] = useState(false);
   // Une bande de deux heures n'a pas de sens sur des bougies de 4 h ou d'un jour.
-  const bandsAvailable = interval !== '4h' && interval !== '1d';
+  const daily = interval === '1d' || isCalendarInterval(interval);
+  const bandsAvailable = interval !== '4h' && !daily;
   const bands = useKillzoneBands(
     zones.zones,
     candles[0]?.openTime,
@@ -109,8 +124,8 @@ export function ChartCard({
     zones.killzones && bandsAvailable,
   );
   const sessions = useSessionLines(source, coin, zones.venues, zones.sessions);
-  // Le VWAP est ancré sur la journée UTC : sans objet en bougies journalières.
-  const vwapAvailable = interval !== '1d';
+  // Le VWAP est ancré sur la journée UTC : sans objet à partir des bougies d'un jour.
+  const vwapAvailable = !daily;
   const shown: IndicatorSet = { ...indicators.set, vwap: indicators.set.vwap && vwapAvailable };
   const lastClosed = closedCandles(candles, now).at(-1);
   const current = candles.at(-1);
@@ -162,12 +177,16 @@ export function ChartCard({
           Source : {source.label}, {instrument.symbol}{' '}
           {source.kind === 'spot' ? 'spot' : 'perpétuel'}, prix du dernier échange en{' '}
           {instrument.quote}. EMA sur clôtures, préchauffage de {EMA_WARMUP_BARS} bougies (EMA
-          50/200 affichées après 4 × leur période). VWAP ancré à 00:00 UTC, volume de cette
-          plateforme. RSI de Wilder. Niveaux : jour, semaine (lundi) et mois en UTC, bougies 1d de
-          cette plateforme. Graphique TradingView Lightweight Charts™. Vue TradingView : graphique
-          et données fournis par TradingView, chargés seulement si tu l’ouvres ; niveaux, Killzones
-          et dessins de SENTINEL n’y figurent pas. Ses indicateurs et dessins s’effacent au
-          rechargement de la page ou au changement de marché.
+          50/200 affichées après 4 × leur période). Bougies d’une semaine du lundi 00:00 UTC, d’un
+          mois du 1er 00:00 UTC ; tout l’historique reçu est affiché et les EMA commencent plus
+          loin.
+          {source.exchange === 'hyperliquid' &&
+            ' Sur Hyperliquid, elles sont construites avec ses bougies d’un jour.'}{' '}
+          VWAP ancré à 00:00 UTC, volume de cette plateforme. RSI de Wilder. Niveaux : jour, semaine
+          (lundi) et mois en UTC, bougies 1d de cette plateforme. Graphique TradingView Lightweight
+          Charts™. Vue TradingView : graphique et données fournis par TradingView, chargés seulement
+          si tu l’ouvres ; niveaux, Killzones et dessins de SENTINEL n’y figurent pas. Ses
+          indicateurs et dessins s’effacent au rechargement de la page ou au changement de marché.
         </p>
       }
     >
@@ -197,7 +216,7 @@ export function ChartCard({
           <dl className="flex gap-x-6 text-xs text-muted">
             {lastClosed && (
               <div>
-                <dt>Clôture {interval} précédente</dt>
+                <dt>Clôture précédente ({INTERVAL_LABEL[interval]})</dt>
                 <dd
                   className="tabular text-sm text-text"
                   title={formatDateTime(lastClosed.closeTime + 1)}
@@ -231,6 +250,9 @@ export function ChartCard({
               options={source.intervals}
               value={interval}
               onChange={onInterval}
+              format={(i) => SHORT_INTERVAL[i]}
+              describe={(i) => INTERVAL_LABEL[i]}
+              dense
             />
             <Menu label="Indicateurs" count={INDICATORS.filter((id) => shown[id]).length}>
               {() =>
@@ -242,7 +264,7 @@ export function ChartCard({
                       checked={shown[id]}
                       disabled={disabled}
                       color={INDICATOR_COLOR[id]}
-                      hint={disabled ? 'Sans objet en bougies d’un jour' : undefined}
+                      hint={disabled ? 'Sans objet à partir des bougies d’un jour' : undefined}
                       onChange={() => indicators.toggle(id)}
                     >
                       {INDICATOR_LABEL[id]}
@@ -357,6 +379,7 @@ export function ChartCard({
                   drawings={drawings}
                   quote={instrument.quote}
                   seriesKey={`${marketKey}:${interval}`}
+                  interval={interval}
                   warmup={EMA_WARMUP_BARS}
                 />
               )}

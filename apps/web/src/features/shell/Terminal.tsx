@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { ExchangeId, MarketKind, Interval } from '@sentinel/core';
 import { AlertsCard } from '../alerts/AlertsCard.tsx';
 import { BriefingCard } from '../briefing/BriefingCard.tsx';
-import { useBriefing } from '../briefing/useBriefing.ts';
+import type { BriefingState } from '../briefing/useBriefing.ts';
 import { ChartCard } from '../chart/ChartCard.tsx';
 import { CardFrame } from '../layout/CardFrame.tsx';
 import { CARD_TITLES, type CardId, type CardLayout } from '../layout/layout.ts';
@@ -36,6 +36,7 @@ interface TerminalProps {
   onInterval: (i: Interval) => void;
   layout: LayoutApi;
   desk: DeskState;
+  briefing: BriefingState;
   editing: boolean;
   onEditing: (v: boolean) => void;
 }
@@ -46,7 +47,7 @@ interface TerminalProps {
  * marchés en pleine largeur. Réorganisable et sauvegardée.
  */
 export function Terminal(props: TerminalProps) {
-  const { now, market, layout, editing, desk } = props;
+  const { now, market, layout, editing, desk, briefing } = props;
   const daily = useDailyMarkets();
   const live = useLiveMarkets();
   const macro = useMacro();
@@ -56,8 +57,6 @@ export function Terminal(props: TerminalProps) {
     desk.choose(view);
     revealTab(view);
   };
-  // Ici et non dans la carte : le briefing est produit même si la carte est masquée.
-  const briefing = useBriefing(now);
 
   const render = (c: CardLayout): ReactNode => {
     const cards: Record<CardId, () => ReactNode> = {

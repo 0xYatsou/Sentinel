@@ -55,7 +55,7 @@ export async function fetchCandles(
   options: { signal?: AbortSignal | undefined; now?: number; fetchImpl?: Fetch } = {},
 ): Promise<Candle[]> {
   if (interval === '1M')
-    throw new SourceError('Intervalle mensuel non pris en charge ici', 'hyperliquid');
+    throw new SourceError('Le mois se construit avec fetchChartCandles', 'hyperliquid');
   const now = options.now ?? Date.now();
   const n = Math.min(count, HL_MAX_CANDLES);
   const startTime = now - n * INTERVAL_MS[interval];

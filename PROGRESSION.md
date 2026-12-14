@@ -313,14 +313,25 @@ Limites connues :
 - Vérifié dans Chrome, données réelles : les douze conditions, les cinq plateformes, spot compris ; règle créée et refusée, son, notification, rechargement sans doublon, pause, interruption, deux onglets, réseau coupé, Binance muet, de 320 à 1920 px sans débordement. Version de production en local : CSP, notification par le service worker. La transition a été provoquée en modifiant la mémoire de la règle, avec des prix réels.
 - Non testé : croisement réel en direct, fenêtre masquée pendant des heures, iPhone réel, lecteur d'écran. Telegram et la surveillance sur serveur ne sont pas branchés.
 
+## Finitions : intervalles et briefing (14/12/2026)
+
+- Graphique en 1 min, 1 semaine et 1 mois, sur les cinq plateformes, perpétuel et spot. Semaine du lundi 00:00 UTC, mois du 1er 00:00 UTC, comme les niveaux. Libellés « 1sem » et « 1mois » : « 1m » et « 1M » se confondraient.
+- Hyperliquid découpe ses semaines le jeudi et ses « mois » en blocs de 30 jours : ces bougies sont construites avec ses bougies d'un jour (`packages/core/src/calendarBars.ts`). Une première période incomplète n'est pas affichée. Résultat comparé aux quatre autres plateformes sur BTC : mêmes périodes, prix cohérents.
+- Semaine et mois : tout l'historique reçu est affiché, les EMA commencent plus loin. VWAP et Killzones sans objet. Les ratios long/short utilisent la période publiée la plus proche, 5 min ou 1 jour.
+- Bitget, contrats : semaines limitées à trois ans, demandées page par page (environ 5 s au premier affichage) ; un refus raccourcit l'historique sans y laisser de trou.
+- Après une coupure, le graphique redemande toutes les bougies manquées, et non plus les 50 dernières.
+- Les alertes restent de 5 min à 1 jour.
+- Le briefing est produit aussi depuis la page « À propos ». Vérifié dans Chrome : rattrapage du 14/12 produit sans revenir au terminal.
+- Vérifié dans Chrome, données réelles : les trois intervalles, de 320 à 1920 px sans débordement. Non testé : longue veille de l'ordinateur, iPhone réel.
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, lot 4 livré sans Telegram. `npm run check` passe (329 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, lot 4 livré sans Telegram. `npm run check` passe (339 tests).
 
 À faire ensuite, chacun après accord de l'utilisateur :
 
-1. Telegram : création du bot par l'utilisateur, secrets côté Worker, état d'envoi et reprises limitées.
-2. Lot 5, mise en ligne sur Cloudflare et surveillance des règles sans navigateur ouvert.
+1. Lot 5 : préparation en local, puis mise en ligne sur Cloudflare et surveillance des règles sans navigateur ouvert.
+2. Telegram, reporté après le lot 5 à la demande de l'utilisateur : bot, secrets côté Worker, état d'envoi et reprises limitées.
 
 À vérifier :
 

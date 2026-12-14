@@ -40,6 +40,30 @@ describe('Bitget REST (réponses réelles)', () => {
     expect(k[0]).toMatchObject({ openTime: num(row[0]), close: num(row[4]), volume: num(row[5]) });
   });
 
+  it('complète les semaines page par page et garde ce qui est reçu après un refus', async () => {
+    const WEEK = 7 * 86_400_000;
+    const monday = Date.UTC(2026, 11, 14);
+    const row = (t: number) => [String(t), '1', '2', '1', '2', '5', '9'];
+    const ends: string[] = [];
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input));
+      const end = url.searchParams.get('endTime');
+      if (end === null)
+        return new Response(JSON.stringify({ code: '00000', data: [row(monday)] }), {});
+      ends.push(end);
+      if (ends.length === 3) return new Response('{}', { status: 429 });
+      const first = monday - WEEK * 13 * ends.length;
+      const data = Array.from({ length: 13 }, (_, i) => row(first + i * WEEK));
+      return new Response(JSON.stringify({ code: '00000', data }));
+    }) as unknown as typeof fetch;
+    const k = await fetchCandles('BTC', '1w', 1000, { fetchImpl });
+    expect(ends).toHaveLength(3);
+    expect(k).toHaveLength(27);
+    expect(k.every((c, i) => i === 0 || c.openTime - (k[i - 1]?.openTime ?? 0) === WEEK)).toBe(
+      true,
+    );
+  });
+
   it('utilise la journée UTC', () => {
     expect(bgGranularity('1d')).toBe('1Dutc');
   });

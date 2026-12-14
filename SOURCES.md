@@ -48,3 +48,7 @@ Une source n'est déclarée « opérationnelle » qu'après une réponse réelle
 ## Alertes
 
 Les alertes n'ajoutent aucune source : elles lisent les API déjà listées ci-dessus. Cadence par règle active : dernier échange toutes les 30 s, funding chaque minute, bougies à chaque clôture, Open Interest, ratio et actualités toutes les 5 min, calendrier macro toutes les 30 min. Essayé le 14/12/2026 sur les cinq plateformes.
+
+## Bougies d'une semaine et d'un mois
+
+Relevé le 14/12/2026 : Binance et Bybit commencent le lundi et le 1er du mois à 00:00 UTC ; OKX et Bitget aussi avec `1Wutc` et `1Mutc` (leurs `1W` et `1M` suivent l'heure de Hong Kong). Hyperliquid commence ses semaines le jeudi et compte des mois de 30 jours : non utilisés, remplacés par ses bougies `1d` regroupées. Bitget ne rend que 13 semaines par requête sur les contrats (`history-candles` pour la suite) et refuse les rafales (429).

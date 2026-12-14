@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { INTERVAL_MS, type Interval } from '@sentinel/core';
 import { SourceError } from './errors.ts';
 
 /** Nombre transmis en chaîne par les API (« 47946.8 », « 1.2e-5 »). */
@@ -60,12 +59,6 @@ export function parseWith<T>(
   const r = schema.safeParse(raw);
   if (!r.success) throw new SourceError(`Réponse ${label} invalide (${what})`, source);
   return r.data;
-}
-
-/** Fin d'une bougie (ms inclus) à partir de son ouverture. */
-export function closeTimeOf(openTime: number, interval: Interval): number {
-  if (interval === '1M') throw new Error('Intervalle mensuel non pris en charge ici');
-  return openTime + INTERVAL_MS[interval] - 1;
 }
 
 /**

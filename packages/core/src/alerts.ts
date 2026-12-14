@@ -3,6 +3,7 @@ import { formatPrice } from './format.ts';
 import type { LevelId } from './levels.ts';
 import {
   EXCHANGE_NAMES,
+  INTERVAL_LABEL,
   type Candle,
   type ExchangeId,
   type MarketKind,
@@ -26,13 +27,7 @@ export const PRIORITY_LABEL: Record<AlertPriority, string> = {
 
 export const ALERT_INTERVALS = ['5m', '15m', '1h', '4h', '1d'] as const;
 export type AlertInterval = (typeof ALERT_INTERVALS)[number];
-export const ALERT_INTERVAL_LABEL: Record<AlertInterval, string> = {
-  '5m': '5 min',
-  '15m': '15 min',
-  '1h': '1 h',
-  '4h': '4 h',
-  '1d': '1 jour',
-};
+export const ALERT_INTERVAL_LABEL: Record<AlertInterval, string> = INTERVAL_LABEL;
 
 export const ALERT_LEVELS = [
   'prevDayHigh',

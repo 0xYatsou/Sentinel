@@ -6,7 +6,8 @@ import { ChartCard } from '../chart/ChartCard.tsx';
 import { CardFrame } from '../layout/CardFrame.tsx';
 import { CARD_TITLES, type CardId, type CardLayout } from '../layout/layout.ts';
 import type { LayoutApi } from '../layout/useLayout.ts';
-import { DerivativesCard } from '../market/DerivativesCard.tsx';
+import { DerivativesCard, type HistoryView } from '../market/DerivativesCard.tsx';
+import { FundingHistoryCard, OpenInterestCard } from '../market/DerivativesHistory.tsx';
 import { LongShortCard } from '../market/LongShortCard.tsx';
 import { CalendarCard, EventCard } from '../macro/EventCard.tsx';
 import { useMacro } from '../macro/useMacro.ts';
@@ -21,6 +22,7 @@ import { EtfCard } from '../etf/EtfCard.tsx';
 import { useFavorites } from '../picker/useFavorites.ts';
 import { Desk } from './Desk.tsx';
 import { QuoteBand } from './QuoteBand.tsx';
+import { tabId, useDeskTab } from './useDeskTab.ts';
 
 interface TerminalProps {
   now: number;
@@ -47,6 +49,15 @@ export function Terminal(props: TerminalProps) {
   const live = useLiveMarkets();
   const macro = useMacro();
   const favorites = useFavorites();
+  const desk = useDeskTab();
+  const deskShown = layout.layout.cards.some((c) => c.id === 'desk' && !c.hidden);
+  const showHistory = (view: HistoryView) => {
+    desk.choose(view);
+    const el = document.getElementById(tabId(view));
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el?.focus({ preventScroll: true });
+    el?.parentElement?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  };
   // Ici et non dans la carte : le briefing est produit même si la carte est masquée.
   const briefing = useBriefing(now);
 
@@ -69,9 +80,12 @@ export function Terminal(props: TerminalProps) {
       ),
       desk: () => (
         <Desk
+          state={desk}
           panels={{
             liquidations: () => <LiquidationsCard now={now} />,
             etf: () => <EtfCard now={now} />,
+            funding: () => <FundingHistoryCard source={market.source} coin={market.coin} />,
+            openInterest: () => <OpenInterestCard source={market.source} coin={market.coin} />,
             news: () => <NewsCard now={now} />,
             calendar: () => <CalendarCard now={now} macro={macro} figures={daily.data?.figures} />,
             briefing: () => <BriefingCard now={now} briefing={briefing} />,
@@ -79,7 +93,13 @@ export function Terminal(props: TerminalProps) {
         />
       ),
       markets: () => <MarketsCard now={now} live={live} daily={daily} />,
-      derivatives: () => <DerivativesCard market={market} now={now} />,
+      derivatives: () => (
+        <DerivativesCard
+          market={market}
+          now={now}
+          onHistory={deskShown ? showHistory : undefined}
+        />
+      ),
       longshort: () => (
         <LongShortCard
           coin={market.coin}

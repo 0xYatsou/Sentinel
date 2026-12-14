@@ -1,8 +1,5 @@
-import { useCallback, useState } from 'react';
 import { fundingView } from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
-import { originOf } from '../../ui/sheetTools.ts';
-import { DerivativesDialog, type DerivativesSelection } from './DerivativesDialog.tsx';
 import type { MarketState } from './useMarket.ts';
 import {
   formatAmount,
@@ -73,12 +70,19 @@ function Figure({
 const sign = (v: number): 'up' | 'down' | undefined => (v > 0 ? 'up' : v < 0 ? 'down' : undefined);
 const hours = (h: number) => `${h} h`;
 
-export function DerivativesCard({ market, now }: { market: MarketState; now: number }) {
+export type HistoryView = 'funding' | 'openInterest';
+
+export function DerivativesCard({
+  market,
+  now,
+  onHistory,
+}: {
+  market: MarketState;
+  now: number;
+  /** Affiche l'historique dans le panneau à onglets ; absent si ce panneau est masqué. */
+  onHistory: ((view: HistoryView) => void) | undefined;
+}) {
   const { snapshot: s, coin, realizedFunding, source } = market;
-  const [selection, setSelection] = useState<DerivativesSelection | null>(null);
-  const close = useCallback(() => setSelection(null), []);
-  const open = (view: DerivativesSelection['view'], el: HTMLElement) =>
-    setSelection({ view, source, coin, ...originOf(el) });
   const title = `Dérivés ${source.label}`;
   const q = source.quote;
   const { base, symbol } = source.instrument(coin);
@@ -155,33 +159,27 @@ export function DerivativesCard({ market, now }: { market: MarketState; now: num
           )}
         </dl>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <HistoryButton onClick={(el) => open('funding', el)}>Historique du funding</HistoryButton>
-        <HistoryButton onClick={(el) => open('openInterest', el)}>
-          Prix et Open Interest
-        </HistoryButton>
-      </div>
+      {onHistory && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <HistoryButton onClick={() => onHistory('funding')}>Historique du funding</HistoryButton>
+          <HistoryButton onClick={() => onHistory('openInterest')}>
+            Prix et Open Interest
+          </HistoryButton>
+        </div>
+      )}
       <p className="mt-3 text-xs text-muted">
         Source : API publique {source.label}, {symbol} perpétuel ({q})
         {market.lastUpdate ? `, mis à jour à ${formatTime(market.lastUpdate)}` : ''}
       </p>
-      <DerivativesDialog selection={selection} onClose={close} />
     </Card>
   );
 }
 
-function HistoryButton({
-  onClick,
-  children,
-}: {
-  onClick: (el: HTMLElement) => void;
-  children: string;
-}) {
+function HistoryButton({ onClick, children }: { onClick: () => void; children: string }) {
   return (
     <button
       type="button"
-      aria-haspopup="dialog"
-      onClick={(e) => onClick(e.currentTarget)}
+      onClick={onClick}
       className="min-h-9 rounded-lg border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-mint hover:text-text"
     >
       {children}

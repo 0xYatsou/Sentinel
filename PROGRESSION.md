@@ -276,6 +276,14 @@ Limites connues :
 - Liquidations : si CoinBoss n'a rien renvoyé en 6 s, OKX et Gate s'affichent en attendant. Avant, une seule lecture lente laissait le panneau vide plus de 30 s.
 - Vérifié dans Chrome à 360, 390, 768, 1024, 1280, 1440 et 1920 px, sans débordement ni erreur, mode Disposition compris. Non testé : iPhone réel, lecteur d'écran.
 
+## Funding et Open Interest en onglets (14/12/2026)
+
+- Demande de l'utilisateur : sortir ces deux graphiques de leurs fenêtres et les mettre à côté des liquidations. Le panneau compte sept onglets ; sur téléphone la rangée défile et l'onglet choisi se recentre.
+- Les deux boutons de la carte Dérivés ouvrent maintenant l'onglet correspondant ; ils disparaissent si le panneau est masqué.
+- Les onglets suivent la crypto et la plateforme du graphique et s'actualisent toutes les 5 min. Un onglet masqué ne télécharge rien. En cas d'échec, les relevés précédents restent affichés et l'échec est signalé. En spot, un message explique l'absence de données.
+- Hyperliquid ne publie pas d'historique d'Open Interest : Binance, Bybit ou OKX, au choix, avec un avertissement.
+- Vérifié dans Chrome de 360 à 1920 px : survol, 7 et 30 jours, changement de crypto, spot, clavier, rechargement, panne. Non testé : iPhone réel, lecteur d'écran.
+
 ## Prochaine action
 
 Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (295 tests).

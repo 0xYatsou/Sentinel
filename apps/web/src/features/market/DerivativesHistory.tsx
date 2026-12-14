@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type ReactNode } from 'react';
+import { memo, use, useMemo, useState, type ReactNode } from 'react';
 import {
   OI_HISTORY_EXCHANGES,
   hasOiHistory,
@@ -7,70 +7,79 @@ import {
 } from '@sentinel/adapters';
 import { fundingSummary, type FundingPayment, type PriceOiPoint } from '@sentinel/core';
 import { Segmented } from '../../ui/Segmented.tsx';
-import { CloseButton, Sheet } from '../../ui/Sheet.tsx';
-import { useSettled, type Origin } from '../../ui/sheetTools.ts';
+import { Card, Pending } from '../../ui/Card.tsx';
+import { PanelShown } from '../../ui/inPanel.ts';
 import { MINI_COLORS } from '../../ui/miniChart.ts';
 import { DerivativesChart, type PlotSeries } from './DerivativesChart.tsx';
-import { formatAmount, formatDateTime, formatPct, formatPrice, formatRate } from './format.ts';
+import {
+  formatAmount,
+  formatDateTime,
+  formatPct,
+  formatPrice,
+  formatRate,
+  formatSigned,
+} from './format.ts';
 import { EXCHANGE_LABEL } from './sources.ts';
 import {
   OI_SAMPLES,
   PERIODS,
   useFundingHistory,
   usePriceOi,
-  type Loaded,
+  type History,
   type Period,
 } from './useDerivativesHistory.ts';
 
-export interface DerivativesSelection extends Origin {
-  view: 'funding' | 'openInterest';
-  source: MarketSource;
-  coin: string;
-}
-
 const PERIOD_LABEL: Record<Period, string> = { '7d': '7 jours', '30d': '30 jours' };
-const TITLE = 'derivatives-title';
-
-export const DerivativesDialog = memo(function DerivativesDialog({
-  selection,
-  onClose,
-}: {
-  selection: DerivativesSelection | null;
-  onClose: () => void;
-}) {
-  return (
-    <Sheet selection={selection} labelledBy={TITLE} onClose={onClose}>
-      {(s) => {
-        const key = `${s.view}:${s.source.exchange}:${s.coin}`;
-        const View = s.view === 'funding' ? FundingView : OpenInterestView;
-        return <View key={key} source={s.source} coin={s.coin} onClose={onClose} />;
-      }}
-    </Sheet>
-  );
-});
 
 interface ViewProps {
   source: MarketSource;
   coin: string;
-  onClose: () => void;
 }
 
 const NO_PAYMENTS: readonly FundingPayment[] = [];
 const NO_POINTS: readonly PriceOiPoint[] = [];
 
 const tone = (v: number) => (v > 0 ? 'text-mint' : v < 0 ? 'text-down' : 'text-muted');
-const axisRate = (v: number) => formatRate(v, 4);
-const axisPct = (v: number) => formatRate(v, 1);
+const axisRate = (v: number) => `${formatSigned(v * 100, 4)} %`;
+const axisPct = (v: number) => `${formatSigned(v * 100, 1)} %`;
 
 function whoPaid(total: number): string {
   if (total > 0) return 'les longs ont payé les shorts';
   return total < 0 ? 'les shorts ont payé les longs' : 'équilibre';
 }
 
-function FundingView({ source, coin, onClose }: ViewProps) {
+/** Taux réalisés du marché affiché par le graphique. */
+export const FundingHistoryCard = memo(function FundingHistoryCard(props: ViewProps) {
+  return props.source.derivatives ? (
+    <FundingView {...props} />
+  ) : (
+    <Spot title="Historique du funding" what="de funding" />
+  );
+});
+
+/** Prix et Open Interest, en variation depuis le début de la période. */
+export const OpenInterestCard = memo(function OpenInterestCard(props: ViewProps) {
+  return props.source.derivatives ? (
+    <OpenInterestView {...props} />
+  ) : (
+    <Spot title="Prix et Open Interest" what="d’Open Interest" />
+  );
+});
+
+function Spot({ title, what }: { title: string; what: string }) {
+  return (
+    <Card title={title}>
+      <Pending>Marché spot : pas {what}. Repasse le graphique en perpétuel pour le voir.</Pending>
+    </Card>
+  );
+}
+
+function FundingView({ source, coin }: ViewProps) {
+  const shown = use(PanelShown);
   const [period, setPeriod] = useState<Period>('7d');
   const [hover, setHover] = useState<number | null>(null);
-  const { state, retry } = useFundingHistory(source.exchange, coin, period);
+  const history = useFundingHistory(source.exchange, coin, period, shown);
+  const { state } = history;
   const rows = state.status === 'ready' ? state.data : NO_PAYMENTS;
   const summary = useMemo(() => fundingSummary(rows), [rows]);
   const times = useMemo(() => rows.map((r) => r.time), [rows]);
@@ -98,11 +107,9 @@ function FundingView({ source, coin, onClose }: ViewProps) {
 
   return (
     <Layout
-      title={`Historique du funding, ${source.instrument(coin).base} perpétuel sur ${source.label}`}
-      onClose={onClose}
+      title={`Funding payé, ${source.instrument(coin).base} perpétuel sur ${source.label}`}
       headline={headline}
-      state={state}
-      retry={retry}
+      history={history}
       empty={rows.length < 2}
       chart={
         <DerivativesChart
@@ -143,12 +150,17 @@ function FundingView({ source, coin, onClose }: ViewProps) {
   );
 }
 
-function OpenInterestView({ source, coin, onClose }: ViewProps) {
+function OpenInterestView({ source, coin }: ViewProps) {
+  const shown = use(PanelShown);
   const own = hasOiHistory(source.exchange) ? source.exchange : null;
-  const [exchange, setExchange] = useState<OiHistoryExchange>(own ?? 'binance');
+  // Le choix vaut pour la plateforme du graphique : en changer revient à son propre historique.
+  const [picked, setPicked] = useState<{ chart: string; exchange: OiHistoryExchange } | null>(null);
+  const exchange =
+    picked?.chart === source.exchange ? picked.exchange : (own ?? ('binance' as const));
   const [period, setPeriod] = useState<Period>('7d');
   const [hover, setHover] = useState<number | null>(null);
-  const { state, retry } = usePriceOi(exchange, coin, period);
+  const history = usePriceOi(exchange, coin, period, shown);
+  const { state } = history;
   const points = state.status === 'ready' ? state.data : NO_POINTS;
   const times = useMemo(() => points.map((p) => p.time), [points]);
   const series = useMemo<PlotSeries[]>(
@@ -169,12 +181,11 @@ function OpenInterestView({ source, coin, onClose }: ViewProps) {
   return (
     <Layout
       title={`Prix et Open Interest, ${coin} perpétuel sur ${platform}`}
-      onClose={onClose}
       headline={
         point &&
         first && (
           <>
-            <dl className="tabular mt-2 flex flex-wrap gap-x-8 gap-y-2">
+            <dl className="tabular mt-2 grid grid-cols-2 gap-x-6 sm:flex sm:gap-x-10">
               <Reading
                 name="Prix"
                 color={MINI_COLORS.mint}
@@ -194,8 +205,7 @@ function OpenInterestView({ source, coin, onClose }: ViewProps) {
           </>
         )
       }
-      state={state}
-      retry={retry}
+      history={history}
       empty={points.length < 2}
       chart={
         <DerivativesChart
@@ -214,7 +224,7 @@ function OpenInterestView({ source, coin, onClose }: ViewProps) {
             value={exchange}
             onChange={(e) => {
               setHover(null);
-              setExchange(e);
+              setPicked({ chart: source.exchange, exchange: e });
             }}
             format={(e) => EXCHANGE_LABEL[e]}
           />
@@ -239,10 +249,8 @@ function OpenInterestView({ source, coin, onClose }: ViewProps) {
 
 function Layout({
   title,
-  onClose,
   headline,
-  state,
-  retry,
+  history: { state, failed, retry },
   empty,
   chart,
   controls,
@@ -251,10 +259,8 @@ function Layout({
   note,
 }: {
   title: string;
-  onClose: () => void;
   headline: ReactNode;
-  state: Loaded<unknown>;
-  retry: () => void;
+  history: History<unknown>;
   empty: boolean;
   chart: ReactNode;
   controls: ReactNode;
@@ -262,22 +268,22 @@ function Layout({
   warning?: string | null;
   note: string;
 }) {
-  const settled = useSettled();
+  const shown = use(PanelShown);
   return (
-    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div className="min-h-[6.25rem] min-w-0">
-          <h2 id={TITLE} className="text-sm font-medium text-muted">
-            {title}
-          </h2>
+    <Card title={title} note={<p>{note}</p>}>
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        {/* Hauteur réservée : le graphique ne bouge pas pendant un chargement. */}
+        <div className="min-h-[5.75rem] min-w-0">
+          <h3 className="text-sm text-muted">{title}</h3>
           {headline}
         </div>
-        <CloseButton onClose={onClose} />
-      </header>
+        <div className="flex flex-wrap gap-2">{controls}</div>
+      </div>
       {warning && <p className="mt-2 text-xs leading-relaxed text-warn">{warning}</p>}
-      <div className="mt-3 h-[min(40dvh,340px)] min-h-48">
+      <div className="mt-3 h-64 lg:h-80">
         {state.status === 'ready' && !empty ? (
-          settled && chart
+          // Un graphique créé dans un onglet masqué n'aurait pas de largeur.
+          shown && chart
         ) : (
           <div
             role="status"
@@ -300,21 +306,24 @@ function Layout({
           </div>
         )}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">{controls}</div>
       {stats && (
-        <dl className="tabular mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-4">
+        <dl className="tabular mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 text-xs sm:grid-cols-4">
           {stats}
         </dl>
       )}
-      <p className="mt-4 text-xs leading-relaxed text-muted">{note}</p>
-    </div>
+      {failed && state.status === 'ready' && (
+        <p role="status" className="mt-3 text-xs text-warn">
+          Dernière actualisation en échec, relevés précédents affichés. Nouvel essai automatique.
+        </p>
+      )}
+    </Card>
   );
 }
 
 function Headline({ value, tone, children }: { value: string; tone: string; children: ReactNode }) {
   return (
     <>
-      <p className={`tabular mt-1 text-3xl leading-9 font-medium ${tone}`}>{value}</p>
+      <p className={`figure mt-0.5 text-2xl leading-8 ${tone}`}>{value}</p>
       <p className="tabular mt-1 min-h-5 text-sm text-muted">{children}</p>
     </>
   );
@@ -343,8 +352,8 @@ function Reading({
         {name}
       </dt>
       <dd className="mt-0.5">
-        <span className="text-2xl font-medium">{formatPct(change)}</span>{' '}
-        <span className="text-sm text-muted">{value}</span>
+        <span className="figure text-2xl">{formatPct(change)}</span>{' '}
+        <span className="text-sm whitespace-nowrap text-muted max-sm:block">{value}</span>
       </dd>
     </div>
   );

@@ -125,5 +125,10 @@ const dateTimeFmt = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit',
 });
 
+const hourFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const shortDayFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+
+export const formatHour = (t: number) => hourFmt.format(t);
+export const formatShortDay = (t: number) => shortDayFmt.format(t);
 export const formatTime = (t: number) => timeFmt.format(t);
 export const formatDateTime = (t: number) => dateTimeFmt.format(t);

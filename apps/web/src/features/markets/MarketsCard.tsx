@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { DAILY_SERIES, isDailyStale, type DailyQuote } from '@sentinel/core';
 import type { DailyMarkets, LiveMarkets } from '@sentinel/adapters/markets';
 import { Card, Pending } from '../../ui/Card.tsx';
+import { Sparkline } from '../../ui/Sparkline.tsx';
 import {
   formatAmount,
   formatCompact,
@@ -57,98 +58,109 @@ export function MarketsCard({
       title="Marchés"
       note={
         <p>
-          Or : place d’origine non précisée. Séries FRED : variation face à la valeur publiée
-          précédente ; l’indice large du dollar n’est pas le DXY.
+          Or : place d’origine non précisée, variation non publiée. Séries FRED : variation face à
+          la valeur publiée précédente ; l’indice large du dollar n’est pas le DXY. Petites courbes
+          : 30 dernières valeurs publiées, chacune à sa propre échelle.
         </p>
       }
     >
-      <Section title="Cotations récentes">
-        {gold && (
-          <Tile
-            id="gold"
-            onOpen={open}
-            label="Or XAU/USD"
-            value={formatAmount(gold.price)}
-            unit="USD/once"
-          >
-            <span>Prix indicatif, sans variation publiée</span>
-            {age(gold.time)}
-          </Tile>
-        )}
-        {crypto && (
-          <>
-            <Tile
-              id="btcCap"
-              onOpen={open}
-              label="Capitalisation crypto"
-              value={formatCompact(crypto.marketCap)}
-              unit="USD"
+      <div className="@container">
+        <div className="grid gap-x-8 gap-y-5 @6xl:grid-cols-[2fr_5fr]">
+          <div>
+            <Section title="Cotations récentes" columns="@xl:grid-cols-4 @6xl:grid-cols-2">
+              {gold && (
+                <Tile
+                  id="gold"
+                  onOpen={open}
+                  label="Or XAU/USD"
+                  value={formatAmount(gold.price)}
+                  unit="USD/once"
+                >
+                  <span>Prix indicatif</span>
+                  {age(gold.time)}
+                </Tile>
+              )}
+              {crypto && (
+                <>
+                  <Tile
+                    id="btcCap"
+                    onOpen={open}
+                    label="Capitalisation crypto"
+                    value={formatCompact(crypto.marketCap)}
+                    unit="USD"
+                  >
+                    <span>
+                      <span className={tone(crypto.change24h)}>{formatPct(crypto.change24h)}</span>{' '}
+                      sur 24 h
+                    </span>
+                    {age(crypto.time)}
+                  </Tile>
+                  <Tile
+                    id="dominance"
+                    onOpen={open}
+                    label="Dominance BTC"
+                    value={formatAmount(crypto.btcDominance * 100)}
+                    unit="%"
+                  >
+                    <span>USDT {formatAmount(crypto.usdtDominance * 100)} %</span>
+                    {age(crypto.time)}
+                  </Tile>
+                </>
+              )}
+              {sentiment && (
+                <Tile
+                  id="sentiment"
+                  onOpen={open}
+                  label="Sentiment crypto"
+                  value={String(sentiment.value)}
+                  unit="/ 100"
+                  trend={sentiment.trend}
+                >
+                  <span>
+                    {SENTIMENT_LABEL[sentiment.classification] ?? sentiment.classification}
+                  </span>
+                  {/* Indice quotidien : ancien au-delà de deux jours. */}
+                  {age(sentiment.time, 2 * 86_400_000)}
+                </Tile>
+              )}
+            </Section>
+            {!live.data && !live.error && <Pending>Chargement des cotations…</Pending>}
+            {(live.error || missing.length > 0) && (
+              <Warning>
+                {live.error
+                  ? 'Service injoignable : cotations absentes ou anciennes.'
+                  : `Source indisponible : ${missing.join(', ')}.`}
+              </Warning>
+            )}
+          </div>
+          <div>
+            <Section
+              title="Séries journalières officielles (pas du temps réel)"
+              columns="@xl:grid-cols-3 @4xl:grid-cols-5"
             >
-              <span>
-                <span className={tone(crypto.change24h)}>{formatPct(crypto.change24h)}</span> sur 24
-                h glissantes
-              </span>
-              {age(crypto.time)}
-            </Tile>
-            <Tile
-              id="dominance"
-              onOpen={open}
-              label="Dominance BTC"
-              value={formatAmount(crypto.btcDominance * 100)}
-              unit="%"
-            >
-              <span>Dominance USDT {formatAmount(crypto.usdtDominance * 100)} %</span>
-              {age(crypto.time)}
-            </Tile>
-          </>
-        )}
-        {sentiment && (
-          <Tile
-            id="sentiment"
-            onOpen={open}
-            label="Sentiment crypto"
-            value={String(sentiment.value)}
-            unit="/ 100"
-          >
-            <span>
-              {SENTIMENT_LABEL[sentiment.classification] ?? sentiment.classification}
-              {sentiment.previous !== null && `, veille ${sentiment.previous}`}
-            </span>
-            {/* Indice quotidien : ancien au-delà de deux jours. */}
-            {age(sentiment.time, 2 * 86_400_000)}
-          </Tile>
-        )}
-      </Section>
-      {!live.data && !live.error && <Pending>Chargement des cotations…</Pending>}
-      {(live.error || missing.length > 0) && (
-        <Warning>
-          {live.error
-            ? 'Service injoignable : cotations absentes ou anciennes.'
-            : `Source indisponible : ${missing.join(', ')}.`}
-        </Warning>
-      )}
-
-      <Section title="Séries journalières officielles (pas du temps réel)">
-        {daily.data?.quotes.map((q) => (
-          <DailyTile key={q.id} quote={q} now={now} onOpen={open} />
-        ))}
-      </Section>
-      {!daily.data && !daily.error && <Pending>Chargement des séries…</Pending>}
-      {daily.error && <Warning>Service injoignable : séries absentes ou anciennes.</Warning>}
-      {daily.data?.configured === false && (
-        <Pending>
-          Clé FRED absente : ajoutez FRED_API_KEY dans apps/worker/.dev.vars, puis relancez npm run
-          dev.
-        </Pending>
-      )}
-      {daily.data && daily.data.failed.length > 0 && (
-        <Warning>
-          {daily.data.failed.length > 4
-            ? `${daily.data.failed.length} séries FRED sans réponse`
-            : `Séries FRED sans réponse : ${daily.data.failed.join(', ')}`}
-          . Valeurs absentes ou anciennes, nouvel essai automatique.
-        </Warning>
-      )}
+              {daily.data?.quotes.map((q) => (
+                <DailyTile key={q.id} quote={q} now={now} onOpen={open} />
+              ))}
+            </Section>
+            {!daily.data && !daily.error && <Pending>Chargement des séries…</Pending>}
+            {daily.error && <Warning>Service injoignable : séries absentes ou anciennes.</Warning>}
+            {daily.data?.configured === false && (
+              <Pending>
+                Clé FRED absente : ajoutez FRED_API_KEY dans apps/worker/.dev.vars, puis relancez
+                npm run dev.
+              </Pending>
+            )}
+            {daily.data && daily.data.failed.length > 0 && (
+              <Warning>
+                {daily.data.failed.length > 4
+                  ? `${daily.data.failed.length} séries FRED sans réponse`
+                  : `Séries FRED sans réponse : ${daily.data.failed.join(', ')}`}
+                . Valeurs absentes ou anciennes, nouvel essai automatique.
+              </Warning>
+            )}
+          </div>
+        </div>
+      </div>
 
       <p className="mt-3 text-xs text-muted">
         Sources : <Source href="https://gold-api.com/">gold-api.com</Source> (or),{' '}
@@ -180,6 +192,7 @@ function DailyTile({ quote, now, onOpen }: { quote: DailyQuote; now: number; onO
       label={label}
       value={formatAmount(quote.value, quote.id === 'eurusd' ? 4 : 2)}
       unit={unit}
+      trend={quote.trend}
     >
       <span className={change === null ? '' : tone(change)}>{text}</span>
       <span className={isDailyStale(quote.date, now) ? 'text-warn' : ''}>
@@ -189,11 +202,19 @@ function DailyTile({ quote, now, onOpen }: { quote: DailyQuote; now: number; onO
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  columns,
+  children,
+}: {
+  title: string;
+  columns: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="mt-4 first:mt-0">
-      <h3 className="mb-1 text-sm text-muted">{title}</h3>
-      <ul className="-mx-2.5 grid grid-cols-2 gap-y-1 sm:grid-cols-3 lg:grid-cols-5">{children}</ul>
+    <section>
+      <h3 className="border-b border-line pb-2 text-sm text-muted">{title}</h3>
+      <ul className={`-mx-2.5 mt-1.5 grid grid-cols-2 gap-y-1 ${columns}`}>{children}</ul>
     </section>
   );
 }
@@ -204,6 +225,7 @@ function Tile({
   label,
   value,
   unit,
+  trend = [],
   children,
 }: {
   id: IndicatorId;
@@ -211,6 +233,7 @@ function Tile({
   label: string;
   value: string;
   unit: string;
+  trend?: readonly number[];
   children: ReactNode;
 }) {
   return (
@@ -221,26 +244,33 @@ function Tile({
         onClick={(e) => onOpen(id, e.currentTarget)}
         className="group flex h-full w-full cursor-pointer flex-col items-start rounded-lg p-2.5 text-left transition-colors hover:bg-raised"
       >
-        <span className="flex w-full items-center justify-between gap-2 text-xs text-muted">
-          {label}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-3.5 shrink-0 fill-none stroke-current transition-colors group-hover:text-mint"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M1.5 11.5 5.5 7l3 2.5 6-6" />
-          </svg>
-        </span>
+        <span className="text-xs text-muted">{label}</span>
         <span className="figure mt-1 text-lg leading-6">
           {value} <span className="text-xs font-normal text-muted">{unit}</span>
         </span>
-        <span className="tabular mt-0.5 flex flex-col text-xs text-muted">{children}</span>
+        <span className="mt-0.5 flex w-full flex-1 items-end justify-between gap-2">
+          <span className="tabular flex flex-col self-start text-xs text-muted">{children}</span>
+          {trend.length > 1 ? <Sparkline values={trend} /> : <ChartIcon />}
+        </span>
         <span className="sr-only">Afficher le graphique</span>
       </button>
     </li>
+  );
+}
+
+/** Aucun historique comparable à portée : l'icône rappelle que la case ouvre un graphique. */
+function ChartIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="m-1 size-3.5 shrink-0 fill-none stroke-muted transition-colors group-hover:stroke-mint"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1.5 11.5 5.5 7l3 2.5 6-6" />
+    </svg>
   );
 }
 

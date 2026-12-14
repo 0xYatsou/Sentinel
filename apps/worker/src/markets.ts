@@ -19,6 +19,7 @@ import {
   type MarketHistory,
 } from '@sentinel/adapters/markets';
 import {
+  DAILY_OBSERVATIONS,
   DAILY_SERIES,
   DAILY_SERIES_IDS,
   FRED_OBSERVATIONS,
@@ -71,6 +72,7 @@ export async function dailyMarkets(key: string | undefined): Promise<DailyMarket
     ...DAILY_SERIES_IDS.map((id) => DAILY_SERIES[id].fred),
     ...MACRO_SERIES_IDS.map((id) => MACRO_SERIES[id]),
   ];
+  const daily = new Set<string>(DAILY_SERIES_IDS.map((id) => DAILY_SERIES[id].fred));
   const failed: string[] = [];
   const series = new Map<string, Observation[]>();
   for (let i = 0; i < ids.length; i += FRED_BATCH) {
@@ -78,7 +80,9 @@ export async function dailyMarkets(key: string | undefined): Promise<DailyMarket
       ids.slice(i, i + FRED_BATCH).map(async (id) => {
         const { data, ok } = await load(
           `FRED ${id}`,
-          fredUrl(id, key, { limit: String(FRED_OBSERVATIONS) }),
+          fredUrl(id, key, {
+            limit: String(daily.has(id) ? DAILY_OBSERVATIONS : FRED_OBSERVATIONS),
+          }),
           3600,
           parseFred,
         );

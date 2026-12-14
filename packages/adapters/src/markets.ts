@@ -12,7 +12,7 @@ import { SourceError } from './errors.ts';
 
 export const GOLD_URL = 'https://api.gold-api.com/price/XAU';
 export const CRYPTO_GLOBAL_URL = 'https://api.coingecko.com/api/v3/global';
-export const SENTIMENT_URL = 'https://api.alternative.me/fng/?limit=2';
+export const SENTIMENT_URL = 'https://api.alternative.me/fng/?limit=30';
 export const SENTIMENT_HISTORY_URL = 'https://api.alternative.me/fng/?limit=1826';
 export const BTC_CAP_HISTORY_URL =
   'https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=365&interval=daily';
@@ -86,6 +86,8 @@ export const sentimentSchema = z.object({
   previous: z.number().min(0).max(100).nullable(),
   classification: z.string().max(40),
   time,
+  /** Trente derniers jours, du plus ancien au plus récent. */
+  trend: z.array(z.number()).default([]),
 });
 export function parseSentiment(raw: unknown): z.infer<typeof sentimentSchema> {
   const index = z
@@ -106,6 +108,7 @@ export function parseSentiment(raw: unknown): z.infer<typeof sentimentSchema> {
     previous: previous?.value ?? null,
     classification: last.value_classification,
     time: last.timestamp * 1000,
+    trend: data.map((d) => d.value).reverse(),
   };
 }
 
@@ -197,6 +200,7 @@ export const dailyMarketsSchema = z.object({
       value: finite,
       change: finite.nullable(),
       previousDate: day.nullable(),
+      trend: z.array(finite).default([]),
     }),
   ),
   figures: z.partialRecord(

@@ -36,14 +36,22 @@ export interface DailyQuote {
   /** Variation face à la valeur publiée précédente, dans l'unité `change` de la série. */
   change: number | null;
   previousDate: string | null;
+  /** Dernières valeurs publiées, de la plus ancienne à la plus récente. */
+  trend: number[];
 }
+
+/** Longueur des petites courbes : environ six semaines de séances. */
+export const TREND_POINTS = 30;
+/** FRED renvoie aussi les jours fériés, sans valeur : marge pour garder assez de séances. */
+export const DAILY_OBSERVATIONS = 40;
 
 const newestFirst = (obs: readonly Observation[]) =>
   [...obs].sort((a, b) => b.date.localeCompare(a.date));
 
 /** Dernière valeur publiée et variation face à la précédente. */
 export function dailyQuote(id: DailySeriesId, obs: readonly Observation[]): DailyQuote | null {
-  const [last, previous] = newestFirst(obs);
+  const sorted = newestFirst(obs);
+  const [last, previous] = sorted;
   if (!last) return null;
   const delta = previous ? last.value - previous.value : null;
   const mode = DAILY_SERIES[id].change;
@@ -59,6 +67,10 @@ export function dailyQuote(id: DailySeriesId, obs: readonly Observation[]): Dail
     value: last.value,
     change,
     previousDate: previous?.date ?? null,
+    trend: sorted
+      .slice(0, TREND_POINTS)
+      .map((o) => o.value)
+      .reverse(),
   };
 }
 

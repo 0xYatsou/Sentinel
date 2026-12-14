@@ -13,7 +13,9 @@ import {
   formatCountdown,
   formatDateTime,
   formatDay,
+  formatHour,
   formatMonth,
+  formatShortDay,
   formatSigned,
 } from '../market/format.ts';
 import type { MacroState } from './useMacro.ts';
@@ -24,7 +26,7 @@ const FILTER_LABEL: Record<Filter, string> = { high: 'Fort impact', all: 'Tout' 
 
 const KEY = 'sentinel.macro.v1';
 /** Événements rappelés sous le prochain, puis listés dans le calendrier. */
-const AFTER = 4;
+const AFTER = 6;
 const LIST_SIZE = 12;
 
 function loadFilter(): Filter {
@@ -59,9 +61,10 @@ export function EventCard({ now, macro, figures }: MacroCardProps) {
           <LastFigures kind={next.kind} figures={figures} />
           <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
             {upcoming.slice(1, 1 + AFTER).map((e) => (
-              <li key={e.id} className="flex flex-wrap justify-between gap-x-3">
+              <li key={e.id} className="grid grid-cols-[3.75rem_1fr_auto] gap-x-2">
+                <span className="tabular text-muted">{formatShortDay(e.time)}</span>
                 <span>{MACRO_LABEL[e.kind]}</span>
-                <span className="tabular text-muted">{formatDateTime(e.time)}</span>
+                <span className="tabular text-muted">{formatHour(e.time)}</span>
               </li>
             ))}
           </ul>

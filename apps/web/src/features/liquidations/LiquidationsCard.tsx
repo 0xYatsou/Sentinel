@@ -8,6 +8,7 @@ import {
   type VenueLiquidations,
 } from '@sentinel/adapters';
 import { Card } from '../../ui/Card.tsx';
+import { Columns } from '../../ui/Columns.tsx';
 import { formatAmount, formatCompact, formatTime } from '../market/format.ts';
 import { useLiquidations, type LiquidationKey, type LiquidationState } from './useLiquidations.ts';
 import { useMarketLiquidations, type MarketLiquidations } from './useMarketLiquidations.ts';
@@ -139,11 +140,15 @@ export function LiquidationsCard({ now }: { now: number }) {
         </p>
       }
     >
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
-        {periods.map((p) => (
-          <Period key={p.id} {...p} unit={unit} />
-        ))}
-      </div>
+      <Columns
+        label="Période affichée"
+        columns={periods.map((p) => ({
+          id: p.id,
+          label: `Sur ${p.label}`,
+          value: show(p.total, 'total'),
+          content: <Period {...p} unit={unit} />,
+        }))}
+      />
       {fallback ? (
         <p role="status" className="mt-5 text-xs leading-relaxed text-warn">
           Total du marché indisponible : CoinBoss ne répond pas ou n’est plus à jour. Montants d’OKX

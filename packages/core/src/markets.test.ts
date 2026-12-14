@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dailyQuote, isDailyStale, macroFigures, type Observation } from './markets.ts';
+import {
+  TREND_POINTS,
+  dailyQuote,
+  isDailyStale,
+  macroFigures,
+  type Observation,
+} from './markets.ts';
 
 // Valeurs de test inventées : certaines séries réelles sont protégées et ne sont pas versionnées.
 const obs = (...rows: [string, number][]): Observation[] =>
@@ -20,7 +26,15 @@ describe('séries journalières', () => {
       value: 110,
       change: expect.closeTo(0.1, 10) as number,
       previousDate: '2026-01-02',
+      trend: [100, 110],
     });
+  });
+
+  it('garde les 30 dernières valeurs, de la plus ancienne à la plus récente', () => {
+    const trend = dailyQuote('vix', monthly(40))?.trend;
+    expect(trend).toHaveLength(TREND_POINTS);
+    expect(trend?.[0]).toBe(110);
+    expect(trend?.at(-1)).toBe(139);
   });
 
   it('exprime les taux en points de base et le VIX en points', () => {

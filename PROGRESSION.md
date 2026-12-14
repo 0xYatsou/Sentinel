@@ -265,9 +265,20 @@ Limites connues :
 - **Service instable le jour de l'essai** (réponses 503 ou sans fin, jusqu'à deux minutes pour tout obtenir). Dernier relevé gardé sur l'appareil (`sentinel.etf.v1`), réessais automatiques.
 - Vérifié dans une vraie fenêtre Chrome, de 360 à 1920 px : survol, clavier, rechargement, panne avec et sans relevé. Non testé : iPhone réel, lecteur d'écran, site déployé.
 
+## Design d'ensemble, deuxième passe (14/12/2026)
+
+- Demande de l'utilisateur : améliorer le design global. Palette et police du cahier des charges inchangées.
+- Graphique : prix agrandi, vue, intervalle, indicateurs et niveaux réunis sur une rangée au-dessus des bougies. Sélecteurs et listes déroulantes au même style.
+- Dérivés : funding, Open Interest et volume en grand, le reste sur deux colonnes. La variation sur 24 h, déjà à côté du prix, n'est plus répétée.
+- Prochain événement : date, nom et heure alignés, six rendez-vous ; la carte occupe toute la hauteur de la colonne.
+- Marchés : deux blocs côte à côte et une courbe des 30 dernières valeurs (FRED, sentiment). Pas de courbe pour l'or, la capitalisation totale et la dominance : aucun historique gratuit de la même donnée.
+- Téléphone et tablette : liquidations et ETF montrent les trois chiffres principaux, un seul détail ouvert à la fois (`ui/Columns.tsx`).
+- Liquidations : si CoinBoss n'a rien renvoyé en 6 s, OKX et Gate s'affichent en attendant. Avant, une seule lecture lente laissait le panneau vide plus de 30 s.
+- Vérifié dans Chrome à 360, 390, 768, 1024, 1280, 1440 et 1920 px, sans débordement ni erreur, mode Disposition compris. Non testé : iPhone réel, lecteur d'écran.
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (294 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (295 tests).
 
 À faire ensuite :
 

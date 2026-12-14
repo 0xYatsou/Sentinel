@@ -36,7 +36,7 @@ import { LEVEL_GROUPS, LEVEL_GROUP_LABEL, useLevelGroups, useLevels } from './us
 
 const HEIGHTS: Record<number, string> = {
   1: 'h-[300px] md:h-[340px]',
-  2: 'h-[360px] md:h-[460px]',
+  2: 'h-[360px] md:h-[480px]',
   3: 'h-[420px] md:h-[640px]',
 };
 
@@ -155,15 +155,6 @@ export function ChartCard({
             onChange={onKind}
             format={(k) => KIND_LABEL[k]}
           />
-          {/* TradingView a ses propres intervalles. */}
-          {!external && (
-            <Segmented
-              label="Intervalle"
-              options={source.intervals}
-              value={interval}
-              onChange={onInterval}
-            />
-          )}
         </div>
       }
       note={
@@ -183,16 +174,16 @@ export function ChartCard({
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         {current && (
           <p>
-            <span className="figure text-3xl leading-9">
+            <span className="figure text-4xl leading-11 tracking-tight">
               <span className="sr-only">Dernier échange </span>
               {formatPrice(current.close)}
             </span>{' '}
-            <span className="text-sm text-muted">{instrument.quote}</span>
+            <span className="ml-1 text-sm text-muted">{instrument.quote}</span>
             {change != null && (
               <span
-                className={`tabular ml-3 text-sm font-medium ${change > 0 ? 'text-mint' : change < 0 ? 'text-down' : 'text-muted'}`}
+                className={`tabular ml-3 text-base font-semibold ${change > 0 ? 'text-mint' : change < 0 ? 'text-down' : 'text-muted'}`}
               >
-                {formatPct(change)} <span className="font-normal text-muted">sur 24 h</span>
+                {formatPct(change)} <span className="text-sm font-normal text-muted">sur 24 h</span>
               </span>
             )}
             <span className="block text-xs text-muted">
@@ -224,7 +215,7 @@ export function ChartCard({
           </dl>
         )}
       </div>
-      <div className="relative mb-2 flex flex-wrap items-center gap-1 border-line pt-2">
+      <div className="relative mb-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
         <Segmented
           label="Graphique"
           options={CHART_VIEWS}
@@ -232,8 +223,15 @@ export function ChartCard({
           onChange={onView}
           format={(v) => CHART_VIEW_LABEL[v]}
         />
+        {/* TradingView a ses propres intervalles. */}
         {!external && (
           <>
+            <Segmented
+              label="Intervalle"
+              options={source.intervals}
+              value={interval}
+              onChange={onInterval}
+            />
             <Menu label="Indicateurs" count={INDICATORS.filter((id) => shown[id]).length}>
               {() =>
                 INDICATORS.map((id) => {

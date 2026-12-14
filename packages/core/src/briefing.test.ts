@@ -72,7 +72,9 @@ const base = (patch: Partial<BriefingInput> = {}): BriefingInput => ({
   btcOpenInterest: 33_000,
   ratio: { exchange: 'Binance', instrument: 'BTCUSDT', ratio: 2, longShare: 2 / 3 },
   gold: { price: 3030, time: NOW - 1000 },
-  daily: [{ id: 'wti', date: '2026-12-14', value: 84.2, change: 0.0075, previousDate: null }],
+  daily: [
+    { id: 'wti', date: '2026-12-14', value: 84.2, change: 0.0075, previousDate: null, trend: [] },
+  ],
   events: [
     {
       id: 'a',
@@ -152,7 +154,9 @@ describe('phrases', () => {
         btcOpenInterest: null,
         ratio: null,
         gold: null,
-        daily: [{ id: 'wti', date: '2026-12-08', value: 84, change: null, previousDate: null }],
+        daily: [
+          { id: 'wti', date: '2026-12-08', value: 84, change: null, previousDate: null, trend: [] },
+        ],
         news: null,
         failed: ['BEA'],
         last: null,

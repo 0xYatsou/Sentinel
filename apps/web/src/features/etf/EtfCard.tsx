@@ -9,6 +9,7 @@ import {
 } from '@sentinel/core';
 import type { EtfFlows } from '@sentinel/adapters';
 import { Card, Pending } from '../../ui/Card.tsx';
+import { Columns } from '../../ui/Columns.tsx';
 import { formatDateTime, formatDay } from '../market/format.ts';
 import { useEtfFlows } from './useEtfFlows.ts';
 
@@ -49,11 +50,19 @@ export function EtfCard({ now }: { now: number }) {
         </p>
       }
     >
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
-        {ETF_ASSETS.map((a) => (
-          <Asset key={a} asset={a} book={books[a]} failed={failed.includes(a)} now={now} />
-        ))}
-      </div>
+      <Columns
+        label="ETF affiché"
+        columns={ETF_ASSETS.map((a) => {
+          const last = books[a]?.days.at(-1);
+          return {
+            id: a,
+            label: a,
+            value: last ? money(last.flow) : '…',
+            tone: last && tone(last.flow),
+            content: <Asset asset={a} book={books[a]} failed={failed.includes(a)} now={now} />,
+          };
+        })}
+      />
       {kept.length > 0 && (
         <p role="status" className="mt-5 text-xs text-warn">
           CoinBoss ne répond pas pour {kept.join(', ')} : derniers chiffres relevés affichés. Nouvel

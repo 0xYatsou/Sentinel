@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { ExchangeId, MarketKind, Interval } from '@sentinel/core';
 import { BriefingCard } from '../briefing/BriefingCard.tsx';
 import { useBriefing } from '../briefing/useBriefing.ts';
@@ -95,7 +95,7 @@ export function Terminal(props: TerminalProps) {
         card={c}
         editing={editing}
         api={layout}
-        className={`min-w-0 ${wide ? 'xl:col-span-2' : ''} ${c.id === 'chart' ? 'max-lg:order-first' : ''}`}
+        className={`min-w-0 ${wide ? 'lg:col-span-2' : ''} ${c.id === 'chart' ? 'max-lg:order-first' : ''}`}
       >
         {cards[c.id]()}
       </CardFrame>
@@ -147,14 +147,21 @@ export function Terminal(props: TerminalProps) {
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
-          {side.length > 0 && <div className={column}>{side.map(render)}</div>}
+          {side.length > 0 && (
+            <div
+              className={`${column} lg:grid-rows-[repeat(var(--above),auto)_1fr]`}
+              style={{ '--above': Math.max(1, side.length - 1) } as CSSProperties}
+            >
+              {side.map(render)}
+            </div>
+          )}
           {main.length > 0 && (
-            <div className={`${column} xl:grid-cols-2 ${side.length === 0 ? 'lg:col-span-2' : ''}`}>
+            <div className={`${column} lg:grid-cols-2 ${side.length === 0 ? 'lg:col-span-2' : ''}`}>
               {main.map(render)}
             </div>
           )}
           {wide.length > 0 && (
-            <div className={`${column} lg:col-span-2 xl:grid-cols-2`}>{wide.map(render)}</div>
+            <div className={`${column} lg:col-span-2 lg:grid-cols-2`}>{wide.map(render)}</div>
           )}
         </div>
         <button

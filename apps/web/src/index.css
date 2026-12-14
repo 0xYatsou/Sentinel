@@ -121,6 +121,14 @@ html:has(.sheet[open]) {
   scrollbar-gutter: stable;
 }
 
+/* Flèche commune des listes déroulantes, la même que celle des menus. */
+.select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2394a3a6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

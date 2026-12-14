@@ -60,6 +60,7 @@ describe('sentiment', () => {
       previous: 9,
       classification: 'Extreme Fear',
       time: 1_797_120_000_000,
+      trend: [9, 7],
     });
   });
   it('refuse un indice hors de 0 à 100', () => {

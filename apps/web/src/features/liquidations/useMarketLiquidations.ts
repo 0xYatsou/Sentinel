@@ -9,6 +9,8 @@ import {
 } from '@sentinel/adapters';
 
 const REFRESH_MS = 60_000;
+/** Premier relevé plus lent que cela : le secours s'affiche en attendant le total du marché. */
+const PATIENCE_MS = 6_000;
 /** Sans liquidation nouvelle depuis ce délai sur tout le marché, la collecte est arrêtée. */
 const STALE_MS = 10 * 60_000;
 
@@ -62,9 +64,14 @@ export function useMarketLiquidations() {
       if (!signal.aborted) timer = setTimeout(() => void run(), REFRESH_MS);
     };
     timer = setTimeout(() => void run(), 0);
+    const patience = setTimeout(
+      () => setState((s) => (s.data ? s : { ...s, failed: true })),
+      PATIENCE_MS,
+    );
     return () => {
       controller.abort();
       clearTimeout(timer);
+      clearTimeout(patience);
     };
   }, []);
 

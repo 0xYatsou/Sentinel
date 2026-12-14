@@ -10,7 +10,8 @@
     "./markets": "./src/markets.ts",
     "./news": "./src/news.ts",
     "./briefing": "./src/briefing.ts",
-    "./alerts": "./src/alerts.ts"
+    "./alerts": "./src/alerts.ts",
+    "./sync": "./src/sync.ts"
   },
   "scripts": {
     "test": "vitest run"

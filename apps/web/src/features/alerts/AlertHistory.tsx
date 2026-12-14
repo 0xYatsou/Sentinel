@@ -5,7 +5,7 @@ import { PanelShown } from '../../ui/inPanel.ts';
 import { formatDateTime } from '../market/format.ts';
 import { PRIORITY_TONE } from './conditions.ts';
 import { usePersisted } from './persisted.ts';
-import { historyStore, markAllRead } from './store.ts';
+import { clearHistory, historyStore, markAllRead } from './store.ts';
 
 const PAGE = 8;
 const DELIVERY = {
@@ -97,7 +97,7 @@ export function AlertHistory() {
             type="button"
             onBlur={() => setConfirming(false)}
             onClick={() => {
-              if (confirming) historyStore.update(() => []);
+              if (confirming) clearHistory();
               setConfirming(!confirming);
             }}
             className={`btn ${confirming ? 'text-down' : ''}`}

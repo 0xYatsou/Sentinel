@@ -3,7 +3,7 @@ import type { MacroCalendar } from '@sentinel/adapters/macro';
 import { app } from './app.ts';
 import type { Env } from './env.ts';
 
-const env: Env = { APP_ENV: 'local' };
+const env = { APP_ENV: 'local' } as Env;
 
 const ICS = `BEGIN:VCALENDAR
 BEGIN:VEVENT

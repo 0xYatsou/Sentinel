@@ -52,3 +52,7 @@ Les alertes n'ajoutent aucune source : elles lisent les API déjà listées ci-d
 ## Bougies d'une semaine et d'un mois
 
 Relevé le 14/12/2026 : Binance et Bybit commencent le lundi et le 1er du mois à 00:00 UTC ; OKX et Bitget aussi avec `1Wutc` et `1Mutc` (leurs `1W` et `1M` suivent l'heure de Hong Kong). Hyperliquid commence ses semaines le jeudi et compte des mois de 30 jours : non utilisés, remplacés par ses bougies `1d` regroupées. Bitget ne rend que 13 semaines par requête sur les contrats (`history-candles` pour la suite) et refuse les rafales (429).
+
+## Surveillance par le service
+
+Relevé le 14/12/2026 dans la documentation de Cloudflare, offre gratuite : 100 000 requêtes par jour ; par passage planifié, 10 ms de calcul, 50 requêtes externes et 6 connexions simultanées ; 5 tâches planifiées. D1 : 5 millions de lignes lues et 100 000 écrites par jour, 5 Go, 50 requêtes par passage. Une limite atteinte bloque jusqu'à minuit UTC, sans facturation. Le service ne relève qu'Hyperliquid, BEA et la Fed pour la surveillance ; les autres plateformes attendent un essai depuis Cloudflare.

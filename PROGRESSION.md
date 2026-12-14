@@ -324,14 +324,28 @@ Limites connues :
 - Le briefing est produit aussi depuis la page « À propos ». Vérifié dans Chrome : rattrapage du 14/12 produit sans revenir au terminal.
 - Vérifié dans Chrome, données réelles : les trois intervalles, de 320 à 1920 px sans débordement. Non testé : longue veille de l'ordinateur, iPhone réel.
 
+## Lot 5, partie locale : base de données et surveillance par le service (14/12/2026)
+
+- Base D1 (`apps/worker/migrations`) : règles, réglages et historique des alertes, plus la mémoire et les relevés de la surveillance. En local, elle est créée par `npm run dev` dans `apps/worker/.wrangler` ; aucun compte, rien en ligne.
+- Surveillance par le service, une fois par minute (`apps/worker/src/watch`), avec le même moteur que le navigateur : règles Hyperliquid, ouvertures et clôtures de Bourse, annonces macro. En ligne, Cloudflare la déclenchera ; en local, `scripts/cron-local.mjs` s'en charge.
+- Restent dans le navigateur : Binance, Bybit, OKX et Bitget (accès depuis Cloudflare à tester), ratio long/short, actualités et briefing. L'onglet Alertes indique qui surveille chaque règle.
+- Une règle n'a qu'un surveillant à la fois. Service muet depuis environ deux à quatre minutes : le navigateur reprend ses règles, puis les rend au retour du service. Au changement de surveillant, un franchissement survenu dans l'intervalle peut être manqué.
+- Synchronisation (`POST /api/sync`) toutes les 30 s : modifications faites sur deux appareils réunies règle par règle, lecture et effacement partagés. Volume, son et autorisation de notifier restent propres à chaque appareil. Les autres préférences (favoris, dessins, disposition) ne sont pas encore partagées.
+- Sécurité : l'API refuse toute adresse autre que cet ordinateur, et toute page d'un autre site, tant que Cloudflare Access n'est pas en place. Contenu vérifié, taille bornée, requêtes SQL paramétrées. Aucun secret nouveau. Relecture faite à la main.
+- Quotas gratuits : 10 ms de calcul et 50 requêtes par passage, 100 000 écritures D1 par jour. D'où deux gros relevés par passage au plus, et des bougies complétées au lieu d'être rechargées : le premier contrôle de toutes les règles de départ prend environ cinq minutes. Essai local, passages ordinaires avec une règle de prix : 1 requête, environ 17 lectures et 3 à 5 écritures, soit moins de 10 000 écritures par jour.
+- **Temps de calcul non mesuré de façon fiable** : en local, un premier chargement complet semble pouvoir dépasser 10 ms. À mesurer sur Cloudflare avant de s'y fier.
+- Vérifié dans Chrome, version de production locale et données réelles : règle ajoutée par un second appareil simulé, alerte du service avec son et notification, lecture partagée, service arrêté puis relancé sans doublon, 390, 1440 et 1920 px sans débordement. Le franchissement a été provoqué en modifiant la mémoire de la règle.
+- Non testé : deux vrais appareils, croisement réel constaté par le service, fonctionnement pendant plusieurs jours, Cloudflare.
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, lot 4 livré sans Telegram. `npm run check` passe (339 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (354 tests).
 
-À faire ensuite, chacun après accord de l'utilisateur :
+À faire ensuite, avec l'accord de l'utilisateur :
 
-1. Lot 5 : préparation en local, puis mise en ligne sur Cloudflare et surveillance des règles sans navigateur ouvert.
-2. Telegram, reporté après le lot 5 à la demande de l'utilisateur : bot, secrets côté Worker, état d'envoi et reprises limitées.
+1. Lot 5, accès : compte Cloudflare gratuit, vérification de Cloudflare Access dans le service, refus d'un visiteur anonyme contrôlé avant toute mise en service.
+2. Lot 5, mise en ligne : base et tâche planifiée, mesure des quotas et du temps de calcul, essai des plateformes depuis Cloudflare sans contournement, puis iPhone et partage des autres préférences.
+3. Telegram, reporté après le lot 5 à la demande de l'utilisateur.
 
 À vérifier :
 

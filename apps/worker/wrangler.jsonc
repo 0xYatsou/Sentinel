@@ -1,6 +1,7 @@
 // Configuration du Worker SENTINEL.
 // Aucun compte Cloudflare n'est nécessaire en local : `wrangler dev --local` simule tout.
-// Le déploiement (étape 7) ajoutera D1, le Cron Trigger et Cloudflare Access.
+// Le déploiement créera la base et activera Cloudflare Access : d'ici là, l'API refuse toute
+// adresse autre que cet ordinateur.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "sentinel",
@@ -9,6 +10,11 @@
   "workers_dev": true,
   "send_metrics": false,
   "observability": { "enabled": true, "traces": { "enabled": true } },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sentinel", "migrations_dir": "migrations" },
+  ],
+  // Un passage par minute. En local, `npm run dev` le déclenche : wrangler ne le fait pas seul.
+  "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "APP_ENV": "local",
   },

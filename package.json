@@ -12,8 +12,8 @@
     "apps/*"
   ],
   "scripts": {
-    "predev": "node scripts/check-node.mjs",
-    "dev": "concurrently --kill-others-on-fail --names web,worker --prefix-colors cyan,yellow \"npm:dev -w @sentinel/web\" \"npm:dev -w @sentinel/worker\"",
+    "predev": "node scripts/check-node.mjs && node scripts/prepare-db.mjs",
+    "dev": "concurrently --kill-others-on-fail --names web,worker,alertes --prefix-colors cyan,yellow,green \"npm:dev -w @sentinel/web\" \"npm:dev -w @sentinel/worker\" \"node scripts/cron-local.mjs\"",
     "build": "npm run build -w @sentinel/web && npm run build -w @sentinel/worker",
     "typecheck": "tsc -b",
     "lint": "eslint .",

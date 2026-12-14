@@ -2,20 +2,26 @@ import { useEffect } from 'react';
 import type { AlertStatus } from '@sentinel/adapters/alerts';
 import {
   addAlert,
-  alertMarketLabel,
   alertNeeds,
   checkRule,
-  formatPrice,
-  mutedBy,
+  completeAlert,
   type AlertDraft,
   type AlertRecord,
   type AlertRule,
   type RuleRuntime,
 } from '@sentinel/core';
-import { formatTime } from '../market/format.ts';
 import { notify, playSound, unlockAudio } from './deliver.ts';
 import { AlertFeeds } from './feeds.ts';
-import { historyStore, rulesStore, runtimeStore, settingsStore, statusStore } from './store.ts';
+import { serverWatches, syncAlerts } from './serverSync.ts';
+import {
+  arrivalStore,
+  historyStore,
+  rulesStore,
+  runtimeStore,
+  serverStore,
+  settingsStore,
+  statusStore,
+} from './store.ts';
 
 const LOCK = 'sentinel.alerts.engine';
 /** En arrière-plan, le navigateur espace de lui-même les contrôles à une minute environ. */
@@ -24,46 +30,12 @@ const GAP_MS = 5 * 60_000;
 const MAX_GAPS = 5;
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** Complète une alerte avec le marché et son dernier échange, relevé à l'instant. */
-async function complete(
-  rule: AlertRule,
-  draft: AlertDraft,
-  feeds: AlertFeeds,
-  signal: AbortSignal,
-): Promise<AlertRecord> {
-  const { market } = rule;
-  const lines = [...draft.lines];
-  if (market) {
-    await feeds.refresh([{ kind: 'price', market }], signal);
-    const price = feeds.price(market);
-    lines.push({
-      text:
-        'missing' in price
-          ? 'Dernier échange : indisponible'
-          : `Dernier échange : ${formatPrice(price.value)} ${market.quote} à ${formatTime(price.at)}`,
-    });
-  }
-  const at = Date.now();
-  return {
-    ...draft,
-    lines,
-    ruleId: rule.id,
-    rule: rule.name,
-    priority: rule.priority,
-    at,
-    market: market ? alertMarketLabel(market) : null,
-    muted: mutedBy(settingsStore.get(), rule.priority, at, zone()),
-    read: false,
-    sound: null,
-    system: null,
-  };
-}
-
 /** Son et notification selon la priorité ; le résultat de chaque envoi est gardé. */
 async function deliver(a: AlertRecord): Promise<void> {
   const { soundOn, systemOn, channels, volume } = settingsStore.get();
   const channel = channels[a.priority];
   if (a.muted) return;
+  if (a.priority !== 'info') arrivalStore.update(() => ({ id: a.id, at: Date.now() }));
   const body = [
     a.market ?? a.rule,
     ...(a.late ? ['Constatée après une interruption de la surveillance'] : []),
@@ -88,7 +60,13 @@ async function deliver(a: AlertRecord): Promise<void> {
 }
 
 async function checkAll(feeds: AlertFeeds, signal: AbortSignal): Promise<void> {
-  const { asked, failed } = await feeds.refresh(alertNeeds(rulesStore.get()), signal);
+  // Alertes constatées par le service ou un autre appareil : annoncées ici aussi.
+  for (const a of await syncAlerts(signal)) await deliver(a);
+  if (signal.aborted) return;
+  // Une règle suivie par le service ne l'est pas ici : une seule alerte par événement.
+  const mine = () =>
+    rulesStore.get().filter((r) => r.enabled && !serverWatches(r, serverStore.get(), Date.now()));
+  const { asked, failed } = await feeds.refresh(alertNeeds(mine()), signal);
   if (signal.aborted) return;
   const now = Date.now();
   const memory = runtimeStore.get();
@@ -96,7 +74,7 @@ async function checkAll(feeds: AlertFeeds, signal: AbortSignal): Promise<void> {
   const states: AlertStatus['rules'] = {};
   const drafts: { rule: AlertRule; draft: AlertDraft }[] = [];
   // Relues après le relevé : une règle modifiée entre-temps est prise telle qu'elle est.
-  for (const rule of rulesStore.get().filter((r) => r.enabled)) {
+  for (const rule of mine()) {
     const result = checkRule(rule, feeds, memory[rule.id], now, zone());
     runtime[rule.id] = result.runtime;
     states[rule.id] = {
@@ -112,13 +90,25 @@ async function checkAll(feeds: AlertFeeds, signal: AbortSignal): Promise<void> {
   }
 
   const records: AlertRecord[] = [];
-  for (const { rule, draft } of drafts) records.push(await complete(rule, draft, feeds, signal));
+  for (const { rule, draft } of drafts) {
+    const { market } = rule;
+    // Dernier échange relevé à l'instant, pour accompagner l'alerte.
+    if (market) await feeds.refresh([{ kind: 'price', market }], signal);
+    const { pausedUntil, quiet } = settingsStore.get();
+    const settings = { pausedUntil, quiet, timeZone: zone() };
+    records.push(
+      completeAlert(rule, draft, market ? feeds.price(market) : null, settings, Date.now()),
+    );
+  }
   // Arrêt pendant le relevé du prix : rien n'est mémorisé, le contrôle suivant refera ce travail.
   if (signal.aborted) return;
   const known = new Set(historyStore.get().map((a) => a.id));
   const fresh = records.filter((a) => !known.has(a.id));
   // Historique et mémoire d'abord : un arrêt pendant l'envoi ne produit pas de doublon.
-  historyStore.update((h) => fresh.reduce(addAlert, h));
+  if (fresh.length > 0) {
+    historyStore.update((h) => fresh.reduce(addAlert, h));
+    serverStore.update((s) => ({ ...s, outbox: [...s.outbox, ...fresh.map((a) => a.id)] }));
+  }
   runtimeStore.update(() => runtime);
 
   const failing = !navigator.onLine || (asked > 0 && failed === asked);
@@ -168,7 +158,7 @@ function watch(signal: AbortSignal): Promise<void> {
   const onVisible = () => {
     if (!document.hidden) soon();
   };
-  const unsubscribe = rulesStore.subscribe(soon);
+  const unsubscribe = [rulesStore.subscribe(soon), settingsStore.subscribe(soon)];
   document.addEventListener('visibilitychange', onVisible);
   addEventListener('online', soon);
   plan(500);
@@ -176,7 +166,7 @@ function watch(signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     signal.addEventListener('abort', () => {
       clearTimeout(timer);
-      unsubscribe();
+      for (const stop of unsubscribe) stop();
       document.removeEventListener('visibilitychange', onVisible);
       removeEventListener('online', soon);
       resolve();

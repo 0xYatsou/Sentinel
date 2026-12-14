@@ -25,3 +25,4 @@ export * from './etf.ts';
 export * from './format.ts';
 export * from './alerts.ts';
 export * from './alertEngine.ts';
+export * from './alertWatch.ts';

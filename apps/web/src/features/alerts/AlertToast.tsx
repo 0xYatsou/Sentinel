@@ -4,7 +4,7 @@ import { CloseButton } from '../../ui/Sheet.tsx';
 import { formatTime } from '../market/format.ts';
 import { PRIORITY_TONE } from './conditions.ts';
 import { usePersisted } from './persisted.ts';
-import { historyStore } from './store.ts';
+import { arrivalStore, historyStore } from './store.ts';
 
 const SHOWN_MS = 20_000;
 
@@ -12,9 +12,10 @@ const SHOWN_MS = 20_000;
 export function AlertToast({ now, onOpen }: { now: number; onOpen: () => void }) {
   const history = usePersisted(historyStore);
   const [closed, setClosed] = useState<string | null>(null);
-  const last = history.find((a) => a.priority !== 'info');
+  const arrival = usePersisted(arrivalStore);
+  const last = history.find((a) => a.id === arrival?.id);
   const shown =
-    last && !last.read && !last.muted && last.id !== closed && now - last.at < SHOWN_MS
+    last && arrival && !last.read && last.id !== closed && now - arrival.at < SHOWN_MS
       ? last
       : null;
   return (

@@ -5,11 +5,13 @@ import {
   PRIORITY_LABEL,
   alertMarketLabel,
   describeCondition,
+  serverWatchProblem,
   type AlertMarket,
   type AlertRule,
 } from '@sentinel/core';
 import { Card, Pending } from '../../ui/Card.tsx';
 import { formatDateTime, formatDuration, formatHour, formatTime } from '../market/format.ts';
+import type { ServerState } from '@sentinel/adapters/sync';
 import { sourceFor } from '../market/sources.ts';
 import { marketKey, parseMarketKey, type MarketRef } from '../picker/marketRef.ts';
 import { AlertHistory } from './AlertHistory.tsx';
@@ -17,7 +19,8 @@ import { AlertSettings, Channels } from './AlertSettings.tsx';
 import { PRIORITY_TONE } from './conditions.ts';
 import { usePersisted } from './persisted.ts';
 import { RuleEditor } from './RuleEditor.tsx';
-import { rulesStore, settingsStore, statusStore } from './store.ts';
+import { serverWatches } from './serverSync.ts';
+import { rulesStore, serverStore, settingsStore, statusStore } from './store.ts';
 
 const HOUR = 3_600_000;
 const PAUSES = [1, 4, 24] as const;
@@ -33,10 +36,26 @@ const toAlertMarket = (ref: MarketRef): AlertMarket => {
 const when = (t: number, now: number) =>
   Math.abs(now - t) < 12 * HOUR ? formatTime(t) : formatDateTime(t);
 
-function Watch({ now, status, rules }: { now: number; status: AlertStatus; rules: AlertRule[] }) {
-  const active = rules.filter((r) => r.enabled).length;
-  const { checkedAt, failing } = status;
-  const silent = checkedAt === null || now - checkedAt > SILENT_MS;
+const count = (n: number) => `${n} ${n > 1 ? 'règles' : 'règle'}`;
+
+function Watch({
+  now,
+  status,
+  server,
+  rules,
+}: {
+  now: number;
+  status: AlertStatus;
+  server: ServerState;
+  rules: AlertRule[];
+}) {
+  const enabled = rules.filter((r) => r.enabled);
+  const active = enabled.length;
+  const remote = enabled.filter((r) => serverWatches(r, server, now)).length;
+  const here = active - remote;
+  const { checkedAt } = status;
+  const failing = here > 0 && status.failing;
+  const silent = here > 0 && (checkedAt === null || now - checkedAt > SILENT_MS);
   const text =
     active === 0
       ? 'Aucune règle active'
@@ -44,7 +63,7 @@ function Watch({ now, status, rules }: { now: number; status: AlertStatus; rules
         ? 'Sources injoignables, surveillance interrompue'
         : silent
           ? 'Contrôle en attente'
-          : `Surveillance active, ${active} ${active > 1 ? 'règles' : 'règle'}`;
+          : `Surveillance active, ${count(active)}`;
   const tone = failing ? 'bg-warn' : active === 0 || silent ? 'bg-muted' : 'bg-mint';
   return (
     <div>
@@ -52,10 +71,18 @@ function Watch({ now, status, rules }: { now: number; status: AlertStatus; rules
         <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${tone}`} />
         <span className={failing ? 'text-warn' : ''}>{text}</span>
       </p>
-      <p className="tabular mt-1 text-xs text-muted">
-        {checkedAt !== null && `Dernier contrôle réussi à ${when(checkedAt, now)}. `}
-        Dans ce navigateur seulement : SENTINEL doit rester ouvert.
-      </p>
+      {remote > 0 && server.watch.checkedAt !== null && (
+        <p className="tabular mt-1 text-xs text-muted">
+          Par le service, même fenêtre fermée : {count(remote)}, dernier contrôle à{' '}
+          {when(server.watch.checkedAt, now)}.
+        </p>
+      )}
+      {here > 0 && (
+        <p className="tabular mt-1 text-xs text-muted">
+          Dans ce navigateur, qui doit rester ouvert : {count(here)}
+          {checkedAt !== null && `, dernier contrôle à ${when(checkedAt, now)}`}.
+        </p>
+      )}
     </div>
   );
 }
@@ -82,20 +109,36 @@ function Pause({ now }: { now: number }) {
   );
 }
 
+function Gaps({ label, gaps }: { label: string; gaps: AlertStatus['gaps'] }) {
+  if (gaps.length === 0) return null;
+  const list = gaps
+    .slice(0, 3)
+    .map((g) => `${formatDateTime(g.from)} pendant ${formatDuration(g.to - g.from)}`);
+  return (
+    <p className="tabular mt-5 text-xs text-muted">
+      {label} : {list.join(' ; ')}.
+    </p>
+  );
+}
+
 const STATE_LABEL = { met: 'Remplie', blocked: 'Bloquée' } as const;
 const STATE_TONE = { met: 'text-mint', blocked: 'text-warn' } as const;
 
 function RuleItem({
   rule,
   check,
+  remote,
   onEdit,
 }: {
   rule: AlertRule;
+  /** Surveillée par le service. */
+  remote: boolean;
   check: AlertStatus['rules'][string] | undefined;
   onEdit: () => void;
 }) {
   // Un état relevé avant la dernière modification ne décrit plus la règle.
   const current = rule.enabled && check?.revision === rule.revision ? check : undefined;
+  const problem = serverWatchProblem(rule);
   const toggle = () =>
     rulesStore.update((all) =>
       all.map((r) => (r.id === rule.id ? { ...r, enabled: !r.enabled, revision: Date.now() } : r)),
@@ -119,6 +162,8 @@ function RuleItem({
           <span className={PRIORITY_TONE[rule.priority]}>{PRIORITY_LABEL[rule.priority]}</span>
           {rule.market && ` · ${alertMarketLabel(rule.market)}`}
           {!rule.enabled && ' · Désactivée'}
+          {rule.enabled && ` · ${remote ? 'Par le service' : 'Dans ce navigateur'}`}
+          {rule.enabled && problem && ` seulement (${problem})`}
           {rule.enabled && !current && ' · Contrôle en attente'}
           {current && current.state !== 'unmet' && (
             <>
@@ -156,7 +201,7 @@ function RuleItem({
   );
 }
 
-/** Centre d'alertes : surveillance, règles et historique, dans ce navigateur. */
+/** Centre d'alertes : surveillance, règles et historique. */
 export function AlertsCard({
   now,
   current,
@@ -168,6 +213,7 @@ export function AlertsCard({
 }) {
   const rules = usePersisted(rulesStore);
   const status = usePersisted(statusStore);
+  const server = usePersisted(serverStore);
   const [settings, setSettings] = useState(false);
   /** Règle ouverte, « new » pour une création. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -180,18 +226,21 @@ export function AlertsCard({
       title="Alertes"
       note={
         <p>
-          Règles contrôlées toutes les 30 secondes environ, une minute si la fenêtre est masquée :
-          un franchissement plus bref peut être manqué. Croisements et volumes sur bougies
-          clôturées, avec le même moteur que le graphique. Prix : dernier échange de la plateforme,
-          jamais le prix mark. Une condition dont la donnée manque ou date est bloquée. Open
-          Interest de Binance, Bybit et OKX : relevés horaires publiés ; Hyperliquid et Bitget :
-          relevés faits par SENTINEL pendant qu’il est ouvert. Telegram et la surveillance à
-          distance ne sont pas encore branchés.
+          Les règles Hyperliquid, Bourses et annonces macro sont contrôlées par le service SENTINEL,
+          une fois par minute, tant qu’il fonctionne. Les autres le sont par ce navigateur, toutes
+          les 30 secondes environ, une minute si la fenêtre est masquée ; il reprend toutes les
+          règles si le service ne répond plus. Un franchissement plus bref peut être manqué. Règles,
+          réglages et historique sont partagés par le service ; le son et les notifications
+          s’activent sur chaque appareil. Croisements et volumes sur bougies clôturées, avec le même
+          moteur que le graphique. Prix : dernier échange de la plateforme, jamais le prix mark. Une
+          condition dont la donnée manque ou date est bloquée. Open Interest de Binance, Bybit et
+          OKX : relevés horaires publiés ; Hyperliquid et Bitget : relevés faits par SENTINEL
+          pendant la surveillance. Telegram n’est pas encore branché.
         </p>
       }
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <Watch now={now} status={status} rules={rules} />
+        <Watch now={now} status={status} server={server} rules={rules} />
         <div className="flex flex-wrap items-center gap-1.5">
           <Channels />
           <Pause now={now} />
@@ -242,30 +291,26 @@ export function AlertsCard({
               </div>
               {rules.length === 0 && <Pending>Aucune règle. Créez-en une pour commencer.</Pending>}
               <ul>
-                {rules.map((r) => (
-                  <RuleItem
-                    key={r.id}
-                    rule={r}
-                    check={status.rules[r.id]}
-                    onEdit={() => setEditing(r.id)}
-                  />
-                ))}
+                {rules.map((r) => {
+                  const remote = serverWatches(r, server, now);
+                  return (
+                    <RuleItem
+                      key={r.id}
+                      rule={r}
+                      check={(remote ? server.watch : status).rules[r.id]}
+                      remote={remote}
+                      onEdit={() => setEditing(r.id)}
+                    />
+                  );
+                })}
               </ul>
             </>
           )}
         </section>
         <AlertHistory />
       </div>
-      {status.gaps.length > 0 && (
-        <p className="tabular mt-5 text-xs text-muted">
-          Dernières interruptions :{' '}
-          {status.gaps
-            .slice(0, 3)
-            .map((g) => `${formatDateTime(g.from)} pendant ${formatDuration(g.to - g.from)}`)
-            .join(' ; ')}
-          .
-        </p>
-      )}
+      <Gaps label="Dernières interruptions du service" gaps={server.watch.gaps} />
+      <Gaps label="Dernières interruptions de ce navigateur" gaps={status.gaps} />
     </Card>
   );
 }

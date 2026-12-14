@@ -31,7 +31,7 @@ import { addDays, dateKey } from './tz.ts';
 
 /**
  * Moteur d'alertes : conditions, transitions et dédoublonnage. Sans réseau ni horloge propre, pour
- * servir à l'identique dans le navigateur et, plus tard, sur le serveur.
+ * servir à l'identique dans le navigateur et sur le serveur.
  *
  * Une condition vaut « remplie », « non remplie » ou « bloquée ». Une donnée absente ou périmée
  * bloque : elle ne déclenche rien et ne modifie pas l'état mémorisé.
@@ -466,6 +466,8 @@ export function checkRule(
   previous: RuleRuntime | undefined,
   now: number,
   timeZone: string,
+  /** Interruption connue depuis le dernier contrôle ; sinon déduite de son ancienneté. */
+  interrupted?: boolean,
 ): RuleCheck {
   const memory: RuleRuntime =
     previous?.revision === rule.revision
@@ -508,8 +510,8 @@ export function checkRule(
     const wanted = new Set(signalled.map((o) => o.key));
     fired.push(...group.map((r) => onlySignalled(r, wanted)));
     keys.push(...(timed ? wanted : [`state:${id}:${now}`]));
-    if (before && now - before.at > ALERT_LATE_MS && !signalled.some((o) => o.upcoming))
-      late = true;
+    const gap = interrupted ?? (before !== undefined && now - before.at > ALERT_LATE_MS);
+    if (before && gap && !signalled.some((o) => o.upcoming)) late = true;
   }
 
   const held =

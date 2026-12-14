@@ -91,23 +91,22 @@ const line = z.object({
   lang: z.enum(['en', 'fr']).optional(),
 });
 
-export const alertHistorySchema: z.ZodType<AlertRecord[]> = z.array(
-  z.object({
-    id: z.string(),
-    title: z.string(),
-    lines: z.array(line),
-    late: z.boolean(),
-    ruleId: z.string(),
-    rule: z.string(),
-    priority: z.enum(ALERT_PRIORITIES),
-    at: z.number(),
-    market: z.string().nullable(),
-    muted: z.enum(['pause', 'quiet']).nullable(),
-    read: z.boolean(),
-    sound: z.enum(['played', 'blocked']).nullable(),
-    system: z.enum(['sent', 'failed']).nullable(),
-  }),
-);
+export const alertRecordSchema: z.ZodType<AlertRecord> = z.object({
+  id: z.string(),
+  title: z.string(),
+  lines: z.array(line),
+  late: z.boolean(),
+  ruleId: z.string(),
+  rule: z.string(),
+  priority: z.enum(ALERT_PRIORITIES),
+  at: z.number(),
+  market: z.string().nullable(),
+  muted: z.enum(['pause', 'quiet']).nullable(),
+  read: z.boolean(),
+  sound: z.enum(['played', 'blocked']).nullable(),
+  system: z.enum(['sent', 'failed']).nullable(),
+});
+export const alertHistorySchema: z.ZodType<AlertRecord[]> = z.array(alertRecordSchema);
 
 export const alertRuntimeSchema: z.ZodType<Record<string, RuleRuntime>> = z.record(
   z.string(),
@@ -123,6 +122,14 @@ export const alertRuntimeSchema: z.ZodType<Record<string, RuleRuntime>> = z.reco
   }),
 );
 
+export const ruleStatusSchema = z.object({
+  revision: z.number(),
+  state: z.enum(['met', 'unmet', 'blocked']),
+  lines: z.array(z.object({ text: z.string(), blocked: z.boolean() })),
+  held: z.number(),
+});
+export type RuleStatus = z.infer<typeof ruleStatusSchema>;
+
 /** Dernier contrôle et interruptions, lus par tous les onglets ouverts. */
 export const alertStatusSchema = z.object({
   /** Dernier contrôle réussi. */
@@ -130,15 +137,7 @@ export const alertStatusSchema = z.object({
   /** Le dernier contrôle n'a reçu aucune réponse des sources. */
   failing: z.boolean(),
   gaps: z.array(z.object({ from: z.number(), to: z.number() })),
-  rules: z.record(
-    z.string(),
-    z.object({
-      revision: z.number(),
-      state: z.enum(['met', 'unmet', 'blocked']),
-      lines: z.array(z.object({ text: z.string(), blocked: z.boolean() })),
-      held: z.number(),
-    }),
-  ),
+  rules: z.record(z.string(), ruleStatusSchema),
 });
 export type AlertStatus = z.infer<typeof alertStatusSchema>;
 

@@ -277,7 +277,7 @@ const minutesOf = (hm: string) => {
 
 /** Pourquoi une alerte reste muette : elle va alors dans l'historique, sans son ni notification. */
 export function mutedBy(
-  s: AlertSettings,
+  s: Pick<AlertSettings, 'pausedUntil' | 'quiet'>,
   priority: AlertPriority,
   now: number,
   timeZone: string,

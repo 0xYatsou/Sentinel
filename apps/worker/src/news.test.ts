@@ -4,7 +4,7 @@ import { app } from './app.ts';
 import type { Env } from './env.ts';
 import { clearSourceMemory } from './source.ts';
 
-const env: Env = { APP_ENV: 'local' };
+const env = { APP_ENV: 'local' } as Env;
 const SEC = `<rss><channel><item><title>SEC rule on crypto assets</title>
 <link>https://www.sec.gov/a</link><pubDate>Fri, 11 Dec 2026 14:00:00 -0500</pubDate></item></channel></rss>`;
 

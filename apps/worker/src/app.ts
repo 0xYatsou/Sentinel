@@ -1,14 +1,30 @@
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
+import { syncRequestSchema } from '@sentinel/adapters/sync';
 import { APP_FULL_NAME, HISTORY_IDS } from '@sentinel/core';
 import type { Env } from './env.ts';
 import { macroCalendar } from './macro.ts';
 import { dailyMarkets, liveMarkets, marketHistory } from './markets.ts';
 import { news } from './news.ts';
+import { synchronise } from './store.ts';
 
 export const app = new Hono<{ Bindings: Env }>().basePath('/api');
 
 app.use('*', secureHeaders());
+
+/**
+ * Fermé par défaut : tant que Cloudflare Access n'est pas vérifié ici, seul cet ordinateur est
+ * servi, même si le Worker était publié par erreur. Une page d'un autre site est refusée aussi.
+ */
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
+app.use('*', async (c, next) => {
+  const site = c.req.header('sec-fetch-site');
+  const foreign = site !== undefined && site !== 'same-origin' && site !== 'none';
+  if (!LOCAL_HOSTS.has(new URL(c.req.url).hostname) || foreign)
+    return c.json({ error: 'Accès refusé' }, 403);
+  return next();
+});
 
 /**
  * État du service. N'expose jamais la valeur d'un secret : seulement s'il est configuré.
@@ -125,6 +141,24 @@ app.get('/news', async (c) => {
   c.header('cache-control', feed.failed.length > 0 ? 'no-store' : 'public, max-age=300');
   return c.json(feed);
 });
+
+/** Règles, réglages et historique des alertes : échange avec un appareil. */
+app.post(
+  '/sync',
+  bodyLimit({
+    maxSize: 512 * 1024,
+    onError: (c) => c.json({ error: 'Demande trop volumineuse' }, 413),
+  }),
+  async (c) => {
+    // Le type JSON impose au navigateur une autorisation préalable pour une page d'un autre site.
+    if (!c.req.header('content-type')?.startsWith('application/json'))
+      return c.json({ error: 'Format refusé' }, 415);
+    const request = syncRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!request.success) return c.json({ error: 'Demande invalide' }, 400);
+    c.header('cache-control', 'no-store');
+    return c.json(await synchronise(c.env.DB, request.data));
+  },
+);
 
 app.notFound((c) => c.json({ error: 'Ressource introuvable' }, 404));
 app.onError((err, c) => {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app.ts';
 import type { Env } from './env.ts';
 
-const env: Env = { APP_ENV: 'local', TELEGRAM_BOT_TOKEN: 'secret-de-test' };
+const env = { APP_ENV: 'local', TELEGRAM_BOT_TOKEN: 'secret-de-test' } as Env;
 
 describe('API /api/health', () => {
   it("répond avec l'identité SENTINEL", async () => {

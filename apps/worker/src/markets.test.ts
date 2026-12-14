@@ -5,7 +5,7 @@ import type { Env } from './env.ts';
 import { clearSourceMemory } from './source.ts';
 
 const KEY = 'cle-fred-de-test';
-const env: Env = { APP_ENV: 'local', FRED_API_KEY: KEY };
+const env = { APP_ENV: 'local', FRED_API_KEY: KEY } as Env;
 const observations = [
   { date: '2026-12-10', value: '110' },
   { date: '2026-12-09', value: '100' },

@@ -11,11 +11,11 @@ import { macroCalendarSchema, type MacroCalendar } from '@sentinel/adapters/macr
 import { newsSchema } from '@sentinel/adapters/news';
 import {
   EMA_WARMUP_BARS,
-  INTERVAL_MS,
   alertMarketId,
   compareOpenInterest,
   mergeMacroEvents,
   needId,
+  nextCandleLoad,
   scheduledMacroEvents,
   type AlertData,
   type AlertInterval,
@@ -36,8 +36,6 @@ const TIMEOUT_MS = 10_000;
 const REFRESH_MS = 20_000;
 /** Requêtes simultanées vers une même source. */
 const PARALLEL = 3;
-/** Le temps que la plateforme publie la bougie qui vient de se clôturer. */
-const CLOSE_DELAY_MS = 3_000;
 const RETRY_MS = 45_000;
 const OWN_OI_EVERY_MS = 5 * MINUTE;
 const OWN_OI_KEEP_MS = 25 * HOUR;
@@ -194,14 +192,7 @@ export class AlertFeeds implements AlertData {
               limit(),
             );
             const at = Date.now();
-            const ms = INTERVAL_MS[n.interval];
-            const opened = Math.floor(at / ms) * ms;
-            const complete = value.some((c) => c.openTime === opened - ms);
-            return {
-              value,
-              at,
-              next: complete ? opened + ms + CLOSE_DELAY_MS : at + RETRY_MS,
-            };
+            return { value, at, next: nextCandleLoad(value, n.interval, at) };
           });
       }
       case 'funding': {

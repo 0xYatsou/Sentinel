@@ -14,8 +14,9 @@ import { formatCountdown, formatDateTime, formatPct, formatPrice } from '../mark
 import { FEED_LABEL } from '../market/feedLabel.ts';
 import { EXCHANGE_LABEL, EXCHANGE_ORDER, KIND_LABEL, KIND_ORDER } from '../market/sources.ts';
 import type { MarketState } from '../market/useMarket.ts';
+import { DrawingBar } from './DrawingBar.tsx';
 import { PriceChart } from './PriceChart.tsx';
-import { DRAWING_HINT, DRAWING_LABEL, DRAWING_TOOLS, useDrawings } from './useDrawings.ts';
+import { DRAWING_HINT, DRAWING_LABEL, useDrawings } from './useDrawings.ts';
 import {
   INDICATORS,
   INDICATOR_COLOR,
@@ -39,9 +40,6 @@ const HEIGHTS_WITH_PANES: Record<number, string> = {
   2: 'h-[520px] md:h-[600px]',
   3: 'h-[580px] md:h-[760px]',
 };
-
-const DRAWING_ACTION =
-  'min-h-9 rounded-lg px-2.5 text-sm text-muted transition-colors enabled:hover:bg-raised enabled:hover:text-text disabled:opacity-40 pointer-coarse:min-h-11';
 
 function Key({ color, children }: { color: string; children: string }) {
   return (
@@ -185,26 +183,7 @@ export function ChartCard({
           )}
         </dl>
       </div>
-      <div className="relative mb-2 flex flex-wrap items-center gap-y-1 border-t sm:gap-x-1 border-line pt-2">
-        <Menu label="Indicateurs" count={INDICATORS.filter((id) => shown[id]).length}>
-          {() =>
-            INDICATORS.map((id) => {
-              const disabled = id === 'vwap' && !vwapAvailable;
-              return (
-                <MenuToggle
-                  key={id}
-                  checked={shown[id]}
-                  disabled={disabled}
-                  color={INDICATOR_COLOR[id]}
-                  hint={disabled ? 'Sans objet en bougies d’un jour' : undefined}
-                  onChange={() => indicators.toggle(id)}
-                >
-                  {INDICATOR_LABEL[id]}
-                </MenuToggle>
-              );
-            })
-          }
-        </Menu>
+      <div className="relative mb-2 flex flex-wrap items-center gap-1 border-line pt-2">
         <Menu label="Niveaux" count={levelCount}>
           {(close) => (
             <>
@@ -243,76 +222,38 @@ export function ChartCard({
         </Menu>
         <div
           role="group"
-          aria-label="Dessins"
-          data-drawing-toolbar
-          className="flex flex-wrap items-center gap-1"
+          aria-label="Indicateurs"
+          className="contents flex-wrap items-center gap-1 sm:flex sm:border-l sm:border-line sm:pl-2"
         >
-          <Menu label="Dessiner" count={drawings.list.length}>
-            {(close) =>
-              DRAWING_TOOLS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  data-tool={t}
-                  aria-pressed={tool === t}
-                  aria-describedby="drawing-keys"
-                  onClick={() => {
-                    drawings.setTool(tool === t ? null : t);
-                    close();
-                  }}
-                  className={`block min-h-10 w-full rounded-lg px-2.5 text-left text-sm hover:bg-line/60 ${
-                    tool === t ? 'text-mint' : ''
-                  }`}
-                >
-                  {DRAWING_LABEL[t]}
-                </button>
-              ))
-            }
-          </Menu>
-          {drawings.list.length > 0 && (
-            <>
-              <button
-                type="button"
-                title="Sélectionner le dessin suivant"
-                aria-describedby="drawing-keys"
-                onClick={drawings.selectNext}
-                className={DRAWING_ACTION}
-              >
-                Sélectionner
-              </button>
-              <button
-                type="button"
-                disabled={!selected}
-                title="Supprimer le dessin sélectionné (touche Suppr)"
-                onClick={() => selected && drawings.remove(selected)}
-                className={DRAWING_ACTION}
-              >
-                Supprimer
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const n = drawings.list.length;
-                  const what = n > 1 ? `les ${n} dessins` : 'le dessin';
-                  const market = `${coin} ${KIND_LABEL[source.kind]} ${EXCHANGE_LABEL[source.exchange]}`;
-                  if (window.confirm(`Effacer ${what} de ${market} ?`)) drawings.clear();
-                }}
-                className={DRAWING_ACTION}
-              >
-                Tout effacer
-              </button>
-            </>
-          )}
-          <p id="drawing-keys" className="sr-only">
-            Au clavier : Entrée sur un outil pose le dessin au centre du graphique. Flèches pour le
-            déplacer, Maj et flèches pour déplacer son second point, Contrôle et flèches pour
-            l’objectif d’un risque/rendement, Suppr pour l’effacer.
+          <p className="hidden gap-3 px-1.5 text-sm text-text sm:flex">
+            <Key color="bg-mint">EMA 9</Key>
+            <Key color="bg-warn">EMA 26</Key>
           </p>
+          {INDICATORS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={shown[id]}
+              disabled={id === 'vwap' && !vwapAvailable}
+              title={
+                id === 'vwap' && !vwapAvailable ? 'Sans objet en bougies d’un jour' : undefined
+              }
+              onClick={() => indicators.toggle(id)}
+              className={`flex min-h-8 items-center gap-1.5 rounded-lg border px-2 text-sm transition-colors disabled:opacity-40 pointer-coarse:min-h-11 ${
+                shown[id]
+                  ? 'border-mint/50 bg-mint/10 text-text'
+                  : 'border-line text-muted enabled:hover:bg-raised enabled:hover:text-text'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="h-0.5 w-3 rounded"
+                style={{ backgroundColor: INDICATOR_COLOR[id] }}
+              />
+              {INDICATOR_LABEL[id]}
+            </button>
+          ))}
         </div>
-        <p className="ml-auto hidden gap-4 px-1 text-xs text-muted sm:flex">
-          <Key color="bg-mint">EMA 9</Key>
-          <Key color="bg-warn">EMA 26</Key>
-        </p>
       </div>
       {tuning && <ZonePanel api={zoneApi} />}
       {(sessions.failed || sessions.missing.length > 0) && (
@@ -322,39 +263,45 @@ export function ChartCard({
             : `Bougies incomplètes, haut et bas non affichés : ${sessions.missing.join(', ')}.`}
         </p>
       )}
-      <div
-        className={`relative ${(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}`}
-      >
-        <p
-          role="status"
-          className={
-            tool
-              ? 'pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-line bg-bg/90 px-2 py-1 text-xs text-text'
-              : 'sr-only'
-          }
+      <div className="flex flex-col gap-2 md:flex-row">
+        <DrawingBar
+          drawings={drawings}
+          marketLabel={`${coin} ${KIND_LABEL[source.kind]} ${EXCHANGE_LABEL[source.exchange]}`}
+        />
+        <div
+          className={`relative min-w-0 md:flex-1 ${(shown.rsi || shown.stochRsi ? HEIGHTS_WITH_PANES : HEIGHTS)[size] ?? HEIGHTS[2]}`}
         >
-          {tool
-            ? DRAWING_HINT[tool]
-            : selectedKind && `Dessin sélectionné : ${DRAWING_LABEL[selectedKind]}`}
-        </p>
-        {market.feed === 'error' && candles.length === 0 ? (
-          <Pending>
-            Source {source.label} indisponible : {market.error} Les autres cartes restent actives.
-          </Pending>
-        ) : (
-          <PriceChart
-            candles={candles}
-            indicators={shown}
-            levels={levels}
-            levelGroups={groups.set}
-            sessionLines={sessions.lines}
-            bands={bands}
-            drawings={drawings}
-            quote={instrument.quote}
-            seriesKey={`${marketKey}:${interval}`}
-            warmup={EMA_WARMUP_BARS}
-          />
-        )}
+          <p
+            role="status"
+            className={
+              tool
+                ? 'pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-line bg-bg/90 px-2 py-1 text-xs text-text'
+                : 'sr-only'
+            }
+          >
+            {tool
+              ? DRAWING_HINT[tool]
+              : selectedKind && `Dessin sélectionné : ${DRAWING_LABEL[selectedKind]}`}
+          </p>
+          {market.feed === 'error' && candles.length === 0 ? (
+            <Pending>
+              Source {source.label} indisponible : {market.error} Les autres cartes restent actives.
+            </Pending>
+          ) : (
+            <PriceChart
+              candles={candles}
+              indicators={shown}
+              levels={levels}
+              levelGroups={groups.set}
+              sessionLines={sessions.lines}
+              bands={bands}
+              drawings={drawings}
+              quote={instrument.quote}
+              seriesKey={`${marketKey}:${interval}`}
+              warmup={EMA_WARMUP_BARS}
+            />
+          )}
+        </div>
       </div>
     </Card>
   );

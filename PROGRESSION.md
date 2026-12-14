@@ -223,6 +223,11 @@ Limites connues :
 - Vérifié dans une vraie fenêtre Chrome, de 360 à 1920 px, ainsi que CoinBoss coupé et toutes les sources coupées. Chrome sans fenêtre est refusé par CoinBoss (403) : les tests automatiques de cet onglet doivent ouvrir une fenêtre.
 - Non testé : iPhone réel, journée de très forte volatilité, site déployé (CSP de production).
 
+## Indicateurs et dessins de nouveau visibles (14/12/2026)
+
+- Retour de l'utilisateur : rangés dans des menus par la refonte, les indicateurs et les dessins semblaient supprimés. Les indicateurs redeviennent des boutons au-dessus du graphique ; les outils de dessin forment une colonne d'icônes à gauche du graphique, une rangée sur mobile (`DrawingBar.tsx`). Seul « Niveaux » reste un menu.
+- Vérifié dans Chrome, données réelles : six dessins à la souris, pose au clavier, sélection, suppression, effacement, indicateurs, sans débordement de 360 à 1920 px. Non testé : iPhone réel, lecteur d'écran.
+
 ## Prochaine action
 
 Point d'arrêt du 13/12/2026 au soir : lots 1 à 3 livrés, refonte visuelle et liquidations de tout le marché terminées. `npm run check` passe (263 tests).

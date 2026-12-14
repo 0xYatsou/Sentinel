@@ -59,7 +59,7 @@ export function EventCard({ now, macro, figures }: MacroCardProps) {
           </p>
           <EventMeta event={next} />
           <LastFigures kind={next.kind} figures={figures} />
-          <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
+          <ul className="mt-3 space-y-1.5 border-t border-line/60 pt-3 text-sm">
             {upcoming.slice(1, 1 + AFTER).map((e) => (
               <li key={e.id} className="grid grid-cols-[3.75rem_1fr_auto] gap-x-2">
                 <span className="tabular text-muted">{formatShortDay(e.time)}</span>
@@ -114,7 +114,7 @@ export function CalendarCard({ now, macro, figures }: MacroCardProps) {
       }
     >
       {upcoming.length > 0 ? (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line/60">
           {upcoming.slice(0, LIST_SIZE).map((e) => (
             <li
               key={e.id}

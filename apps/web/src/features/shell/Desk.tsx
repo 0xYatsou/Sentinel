@@ -50,13 +50,13 @@ export function Desk({
   };
 
   return (
-    <div className="rounded-card border border-line bg-panel">
+    <div className="panel h-full">
       <div
         ref={list}
         role="tablist"
         aria-label="Liquidations, ETF, dérivés, actualités, calendrier et briefing"
         onKeyDown={onKey}
-        className="flex overflow-x-auto [scrollbar-width:none] border-b border-line px-1 sm:px-2"
+        className="flex overflow-x-auto [scrollbar-width:none] border-b border-line px-1"
       >
         {DESK_TABS.map((t) => (
           <button
@@ -84,7 +84,7 @@ export function Desk({
             role="tabpanel"
             aria-labelledby={tabId(t)}
             hidden={t !== tab}
-            className="p-4"
+            className="p-4 md:p-5"
           >
             {opened.includes(t) && <PanelShown value={t === tab}>{panels[t]()}</PanelShown>}
           </div>

@@ -115,11 +115,7 @@ function Detail({ id, onClose }: { id: IndicatorId; onClose: () => void }) {
             {status === 'error' && (
               <div>
                 <p>L’historique n’a pas pu être chargé : la source n’a pas répondu.</p>
-                <button
-                  type="button"
-                  onClick={retry}
-                  className="mt-3 min-h-11 rounded-lg border border-line px-4 text-text transition-colors hover:border-mint"
-                >
+                <button type="button" onClick={retry} className="btn mt-3 min-h-11 px-4 text-text">
                   Réessayer
                 </button>
               </div>

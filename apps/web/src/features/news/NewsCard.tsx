@@ -79,7 +79,7 @@ export function NewsCard({ now }: { now: number }) {
           }}
           placeholder="Rechercher"
           aria-label="Rechercher dans les actualités"
-          className="min-h-9 w-full min-w-0 rounded-lg border border-line bg-panel px-2.5 text-base placeholder:text-muted sm:w-56 sm:text-xs"
+          className="min-h-9 w-full min-w-0 rounded-lg bg-bg px-3 text-base placeholder:text-muted sm:w-56 sm:text-xs"
         />
         {!onlyFavorites && (
           <Select
@@ -126,7 +126,7 @@ export function NewsCard({ now }: { now: number }) {
       )}
 
       {found.length > 0 ? (
-        <ul className="mt-3 divide-y divide-line border-t border-line">
+        <ul className="mt-3 divide-y divide-line/60 border-t border-line/60">
           {found.slice(0, shown).map((item) => (
             <Row
               key={item.url}

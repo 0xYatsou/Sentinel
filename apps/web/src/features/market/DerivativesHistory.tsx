@@ -294,11 +294,7 @@ function Layout({
             {state.status === 'error' && (
               <div>
                 <p className="max-w-sm">{state.message}</p>
-                <button
-                  type="button"
-                  onClick={retry}
-                  className="mt-3 min-h-11 rounded-lg border border-line px-4 text-text transition-colors hover:border-mint"
-                >
+                <button type="button" onClick={retry} className="btn mt-3 min-h-11 px-4 text-text">
                   Réessayer
                 </button>
               </div>
@@ -307,7 +303,7 @@ function Layout({
         )}
       </div>
       {stats && (
-        <dl className="tabular mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 text-xs sm:grid-cols-4">
+        <dl className="tabular mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line/60 pt-4 text-xs sm:grid-cols-4">
           {stats}
         </dl>
       )}

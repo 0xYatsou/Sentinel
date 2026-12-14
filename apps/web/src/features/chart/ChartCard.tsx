@@ -36,7 +36,7 @@ import { LEVEL_GROUPS, LEVEL_GROUP_LABEL, useLevelGroups, useLevels } from './us
 
 const HEIGHTS: Record<number, string> = {
   1: 'h-[300px] md:h-[340px]',
-  2: 'h-[360px] md:h-[480px]',
+  2: 'h-[360px] md:h-[510px]',
   3: 'h-[420px] md:h-[640px]',
 };
 
@@ -215,7 +215,7 @@ export function ChartCard({
           </dl>
         )}
       </div>
-      <div className="relative mb-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+      <div className="relative mb-2 flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-3">
         <Segmented
           label="Graphique"
           options={CHART_VIEWS}
@@ -280,7 +280,7 @@ export function ChartCard({
                       setTuning((v) => !v);
                       close();
                     }}
-                    className="mt-1 min-h-10 w-full rounded-lg border-t border-line px-2.5 text-left text-sm text-muted hover:bg-line/60 hover:text-text"
+                    className="mt-1 min-h-10 w-full rounded-lg border-t border-line/60 px-2.5 text-left text-sm text-muted hover:bg-line/60 hover:text-text"
                   >
                     {tuning ? 'Fermer le réglage des sessions' : 'Régler sessions et Killzones'}
                   </button>

@@ -130,7 +130,7 @@ export function DerivativesCard({
             <Figure label="Volume 24 h" value={formatCompact(s.volume24hQuote)} unit={q} />
           )}
         </dl>
-        <dl className="mt-4 grid gap-x-8 border-t border-line pt-2 text-sm @md:grid-cols-2 @3xl:grid-cols-3">
+        <dl className="mt-4 grid gap-x-8 border-t border-line/60 pt-2 text-sm @md:grid-cols-2 @3xl:grid-cols-3">
           <Row
             label="Prix mark"
             value={formatPrice(s.markPx)}
@@ -178,11 +178,7 @@ export function DerivativesCard({
 
 function HistoryButton({ onClick, children }: { onClick: () => void; children: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="min-h-9 rounded-lg border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:border-mint hover:text-text"
-    >
+    <button type="button" onClick={onClick} className="btn">
       {children}
     </button>
   );

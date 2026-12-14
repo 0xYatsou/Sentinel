@@ -115,7 +115,7 @@ export function Terminal(props: TerminalProps) {
         card={c}
         editing={editing}
         api={layout}
-        className={`min-w-0 ${wide ? 'lg:col-span-2' : ''} ${c.id === 'chart' ? 'max-lg:order-first' : ''}`}
+        className={`cell min-w-0 ${wide ? 'lg:col-span-2' : ''} ${c.id === 'chart' ? 'max-lg:order-first' : ''}`}
       >
         {cards[c.id]()}
       </CardFrame>
@@ -128,7 +128,7 @@ export function Terminal(props: TerminalProps) {
   const main = visible.filter((c) => c.zone === 'main');
   const wide = visible.filter((c) => c.zone === 'wide');
   // Sur mobile, les colonnes s'effacent : une seule liste, le graphique en premier.
-  const column = 'contents lg:grid lg:min-w-0 lg:gap-3';
+  const column = 'contents lg:grid lg:min-w-0 lg:gap-px';
 
   return (
     <>
@@ -142,7 +142,7 @@ export function Terminal(props: TerminalProps) {
       />
       <main className="mx-auto max-w-[1920px] p-3 md:p-4">
         {editing && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-panel px-3 py-2 text-xs text-muted">
+          <div className="mb-3 flex flex-wrap items-center gap-2 panel px-4 py-2 text-xs text-muted">
             <span className="mr-auto">
               Disposition : déplacez, changez de place, redimensionnez ou masquez les cartes.
               Sauvegarde automatique dans ce navigateur.
@@ -152,21 +152,17 @@ export function Terminal(props: TerminalProps) {
                 key={c.id}
                 type="button"
                 onClick={() => layout.set(c.id, { hidden: false })}
-                className="min-h-9 rounded-md border border-line px-2.5 hover:border-mint hover:text-text"
+                className="btn"
               >
                 Afficher « {CARD_TITLES[c.id]} »
               </button>
             ))}
-            <button
-              type="button"
-              onClick={layout.reset}
-              className="min-h-9 rounded-md border border-line px-2.5 hover:border-warn hover:text-warn"
-            >
+            <button type="button" onClick={layout.reset} className="btn hover:text-warn">
               Réinitialiser
             </button>
           </div>
         )}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
+        <div className="surface grid grid-cols-1 gap-px lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
           {side.length > 0 && (
             <div
               className={`${column} lg:grid-rows-[repeat(var(--above),auto)_1fr]`}
@@ -190,7 +186,7 @@ export function Terminal(props: TerminalProps) {
             props.onEditing(!editing);
             scrollTo(0, 0);
           }}
-          className="mt-3 min-h-11 w-full rounded-lg border border-line text-sm text-muted md:hidden"
+          className="btn mt-3 min-h-11 w-full bg-panel md:hidden"
         >
           {editing ? 'Terminer la disposition' : 'Modifier la disposition'}
         </button>

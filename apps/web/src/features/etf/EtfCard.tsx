@@ -129,7 +129,7 @@ function Asset({
 
 function Sum({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-t border-line py-2">
+    <div className="flex items-baseline justify-between gap-3 border-t border-line/60 py-2">
       <dt className="text-muted">{label}</dt>
       <dd className={`tabular font-semibold whitespace-nowrap ${tone(value)}`}>{money(value)}</dd>
     </div>

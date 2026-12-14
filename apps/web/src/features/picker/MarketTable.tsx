@@ -209,7 +209,7 @@ export function MarketTable({
               setCursor(null);
             }}
             onKeyDown={onKeyDown}
-            className="min-h-11 w-full rounded-lg border border-line bg-bg pr-3 pl-9 text-base text-text placeholder:text-muted"
+            className="min-h-11 w-full rounded-lg bg-bg pr-3 pl-9 text-base text-text placeholder:text-muted"
           />
           <p id="picker-keys" className="sr-only">
             Flèches haut et bas pour parcourir la liste, Entrée pour ouvrir le marché.

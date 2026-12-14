@@ -95,11 +95,7 @@ export function ZonePanel({ api }: { api: ZoneApi }) {
           aucune n’est tracée le week-end. Les hauts et bas portent sur la dernière plage
           conventionnelle de chaque place (voir la carte Sessions), en cours ou terminée.
         </p>
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-2 min-h-9 rounded-md border border-line px-2.5 font-medium text-muted transition-colors hover:text-text"
-        >
+        <button type="button" onClick={reset} className="btn mt-2">
           Rétablir les réglages d’origine
         </button>
       </fieldset>

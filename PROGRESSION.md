@@ -291,6 +291,14 @@ Limites connues :
 - Les dispositions enregistrées passent en version 3 : la carte retirée disparaît, les dérivés s'élargissent, l'ordre, les tailles et les cartes masquées sont gardés.
 - Vérifié dans Chrome de 360 à 1920 px à partir d'une ancienne disposition. Non testé : iPhone réel, lecteur d'écran.
 
+## Une seule surface (14/12/2026)
+
+- Demande de l'utilisateur : page unifiée, plus douce et plus lisible, sans toucher aux fonctions.
+- Les cartes ne flottent plus : elles forment une surface continue, séparée par des traits fins (`.surface`, `.cell` et `panel` dans `index.css`). Traits intérieurs plus légers que les séparations entre blocs.
+- Textes secondaires de 12 à 13 px, texte courant de 14 à 14,4 px, marges intérieures égales partout.
+- Un seul style de bouton secondaire (`btn`), champs de recherche et sélecteurs dans le même ton. Fondu court au changement d'onglet, coupé si les animations sont réduites.
+- Vérifié dans Chrome de 360 à 1920 px, mode Disposition compris ; essais des fonctions rejoués. Non testé : iPhone réel, lecteur d'écran.
+
 ## Prochaine action
 
 Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (296 tests).

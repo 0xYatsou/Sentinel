@@ -67,7 +67,7 @@ export function SessionsCard({ now }: { now: number }) {
           </p>
         )}
       </SessionDial>
-      <ul className="mt-4 divide-y divide-line">
+      <ul className="mt-4 divide-y divide-line/60">
         {ORDER.map((id) => (
           <VenueRow key={id} id={id} now={now} />
         ))}

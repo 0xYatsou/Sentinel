@@ -246,7 +246,7 @@ function Period({
 
 function Row({ name, sum, strong = false }: { name: string; sum: Sum; strong?: boolean }) {
   return (
-    <tr className={`border-t border-line ${strong ? 'font-semibold' : ''}`}>
+    <tr className={`border-t border-line/60 ${strong ? 'font-semibold' : ''}`}>
       <th scope="row" className="py-2 text-left font-semibold">
         {name}
       </th>

@@ -26,7 +26,7 @@ export function Columns({ label, columns }: { label: string; columns: readonly C
             aria-pressed={c === current}
             onClick={() => setPicked(c.id)}
             className={`min-h-14 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
-              c === current ? 'border-mint bg-raised' : 'border-line hover:bg-raised'
+              c === current ? 'border-mint bg-raised' : 'border-transparent bg-bg hover:bg-raised'
             }`}
           >
             <span className="block text-xs text-muted">{c.label}</span>

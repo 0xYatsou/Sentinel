@@ -49,8 +49,8 @@ export function MarketsCard({
   const missing = live.data
     ? [!gold && 'or', !crypto && 'marché crypto', !sentiment && 'sentiment'].filter(Boolean)
     : [];
-  const age = (time: number, limit = LIVE_STALE_MS) => (
-    <span className={now - time > limit ? 'text-warn' : ''}>{formatDateTime(time)}</span>
+  const age = (time: number) => (
+    <span className={now - time > LIVE_STALE_MS ? 'text-warn' : ''}>{formatDateTime(time)}</span>
   );
 
   return (
@@ -120,7 +120,9 @@ export function MarketsCard({
                     {SENTIMENT_LABEL[sentiment.classification] ?? sentiment.classification}
                   </span>
                   {/* Indice quotidien : ancien au-delà de deux jours. */}
-                  {age(sentiment.time, 2 * 86_400_000)}
+                  <span className={now - sentiment.time > 2 * 86_400_000 ? 'text-warn' : ''}>
+                    {formatDay(new Date(sentiment.time).toISOString().slice(0, 10))}
+                  </span>
                 </Tile>
               )}
             </Section>
@@ -213,7 +215,7 @@ function Section({
 }) {
   return (
     <section>
-      <h3 className="border-b border-line pb-2 text-sm text-muted">{title}</h3>
+      <h3 className="border-b border-line/60 pb-2 text-sm text-muted">{title}</h3>
       <ul className={`-mx-2.5 mt-1.5 grid grid-cols-2 gap-y-1 ${columns}`}>{children}</ul>
     </section>
   );

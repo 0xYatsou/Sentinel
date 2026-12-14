@@ -17,7 +17,7 @@ function Btn({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="min-h-9 min-w-9 rounded-md border border-line px-2 text-xs text-muted hover:border-mint hover:text-text"
+      className="btn min-w-9"
     >
       {children}
     </button>
@@ -40,12 +40,10 @@ export function CardFrame({
 }) {
   const name = CARD_TITLES[card.id];
   return (
-    <div
-      className={`${className} ${editing ? 'flex flex-col rounded-card outline-1 outline-mint/40 outline-dashed' : ''}`}
-    >
+    <div className={`${className} ${editing ? 'flex flex-col' : ''}`}>
       {/* La carte reste au même endroit de l'arbre : entrer en mode Disposition ne la recrée pas. */}
       {editing && (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 p-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-dashed border-mint/40 px-4 py-2 md:px-5">
           <span className="mr-auto text-xs text-muted">{name}</span>
           <Btn label={`Monter ${name}`} onClick={() => api.move(card.id, -1)}>
             ↑

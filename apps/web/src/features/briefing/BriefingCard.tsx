@@ -50,7 +50,7 @@ export function BriefingCard({ now, briefing }: { now: number; briefing: Briefin
               setPicked(null);
               generate();
             }}
-            className="min-h-9 rounded-lg border border-line px-2.5 text-xs font-medium text-muted transition-colors hover:text-text disabled:opacity-60"
+            className="btn disabled:opacity-60"
           >
             {running ? 'Préparation…' : 'Générer'}
           </button>

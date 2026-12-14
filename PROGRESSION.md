@@ -225,7 +225,7 @@ Limites connues :
 
 ## Indicateurs et dessins de nouveau visibles (14/12/2026)
 
-- Retour de l'utilisateur : rangés dans des menus par la refonte, les indicateurs et les dessins semblaient supprimés. Les indicateurs redeviennent des boutons au-dessus du graphique ; les outils de dessin forment une colonne d'icônes à gauche du graphique, une rangée sur mobile (`DrawingBar.tsx`). Seul « Niveaux » reste un menu.
+- Retour de l'utilisateur : rangés dans des menus par la refonte, les indicateurs et les dessins semblaient supprimés. Les outils de dessin forment une colonne d'icônes à gauche du graphique, une rangée sur mobile (`DrawingBar.tsx`). Essayés en boutons, les indicateurs sont revenus dans un menu à sa demande, comme « Niveaux », avec la légende des indicateurs actifs.
 - Vérifié dans Chrome, données réelles : six dessins à la souris, pose au clavier, sélection, suppression, effacement, indicateurs, sans débordement de 360 à 1920 px. Non testé : iPhone réel, lecteur d'écran.
 
 ## Prochaine action

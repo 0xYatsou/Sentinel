@@ -44,7 +44,7 @@ const HEIGHTS_WITH_PANES: Record<number, string> = {
 function Key({ color, children }: { color: string; children: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span aria-hidden="true" className={`h-0.5 w-3 rounded ${color}`} />
+      <span aria-hidden="true" className="h-0.5 w-3 rounded" style={{ backgroundColor: color }} />
       {children}
     </span>
   );
@@ -184,6 +184,25 @@ export function ChartCard({
         </dl>
       </div>
       <div className="relative mb-2 flex flex-wrap items-center gap-1 border-line pt-2">
+        <Menu label="Indicateurs" count={INDICATORS.filter((id) => shown[id]).length}>
+          {() =>
+            INDICATORS.map((id) => {
+              const disabled = id === 'vwap' && !vwapAvailable;
+              return (
+                <MenuToggle
+                  key={id}
+                  checked={shown[id]}
+                  disabled={disabled}
+                  color={INDICATOR_COLOR[id]}
+                  hint={disabled ? 'Sans objet en bougies d’un jour' : undefined}
+                  onChange={() => indicators.toggle(id)}
+                >
+                  {INDICATOR_LABEL[id]}
+                </MenuToggle>
+              );
+            })
+          }
+        </Menu>
         <Menu label="Niveaux" count={levelCount}>
           {(close) => (
             <>
@@ -220,40 +239,15 @@ export function ChartCard({
             </>
           )}
         </Menu>
-        <div
-          role="group"
-          aria-label="Indicateurs"
-          className="contents flex-wrap items-center gap-1 sm:flex sm:border-l sm:border-line sm:pl-2"
-        >
-          <p className="hidden gap-3 px-1.5 text-sm text-text sm:flex">
-            <Key color="bg-mint">EMA 9</Key>
-            <Key color="bg-warn">EMA 26</Key>
-          </p>
-          {INDICATORS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={shown[id]}
-              disabled={id === 'vwap' && !vwapAvailable}
-              title={
-                id === 'vwap' && !vwapAvailable ? 'Sans objet en bougies d’un jour' : undefined
-              }
-              onClick={() => indicators.toggle(id)}
-              className={`flex min-h-8 items-center gap-1.5 rounded-lg border px-2 text-sm transition-colors disabled:opacity-40 pointer-coarse:min-h-11 ${
-                shown[id]
-                  ? 'border-mint/50 bg-mint/10 text-text'
-                  : 'border-line text-muted enabled:hover:bg-raised enabled:hover:text-text'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className="h-0.5 w-3 rounded"
-                style={{ backgroundColor: INDICATOR_COLOR[id] }}
-              />
+        <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted sm:ml-auto">
+          <Key color="var(--color-mint)">EMA 9</Key>
+          <Key color="var(--color-warn)">EMA 26</Key>
+          {INDICATORS.filter((id) => shown[id]).map((id) => (
+            <Key key={id} color={INDICATOR_COLOR[id]}>
               {INDICATOR_LABEL[id]}
-            </button>
+            </Key>
           ))}
-        </div>
+        </p>
       </div>
       {tuning && <ZonePanel api={zoneApi} />}
       {(sessions.failed || sessions.missing.length > 0) && (

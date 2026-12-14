@@ -14,6 +14,7 @@ import { formatCountdown, formatDateTime, formatPct, formatPrice } from '../mark
 import { FEED_LABEL } from '../market/feedLabel.ts';
 import { EXCHANGE_LABEL, EXCHANGE_ORDER, KIND_LABEL, KIND_ORDER } from '../market/sources.ts';
 import { MarketPicker } from '../picker/MarketPicker.tsx';
+import type { MarketRef } from '../picker/marketRef.ts';
 import type { FavoritesApi } from '../picker/useFavorites.ts';
 import type { MarketState } from '../market/useMarket.ts';
 import { DrawingBar } from './DrawingBar.tsx';
@@ -71,7 +72,7 @@ export function ChartCard({
   onKind: (k: MarketKind) => void;
   onInterval: (i: Interval) => void;
   favorites: FavoritesApi;
-  onMarket: (coin: string) => void;
+  onMarket: (m: MarketRef) => void;
 }) {
   const { candles, interval, coin, source } = market;
   const indicators = useIndicators();
@@ -121,7 +122,7 @@ export function ChartCard({
       heading={
         <MarketPicker
           title={title}
-          current={source.exchange === 'hyperliquid' && source.kind === 'perp' ? coin : null}
+          current={{ exchange: source.exchange, kind: source.kind, coin }}
           favorites={favorites}
           onPick={onMarket}
         />

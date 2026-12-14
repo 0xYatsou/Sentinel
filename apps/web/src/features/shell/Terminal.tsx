@@ -16,6 +16,7 @@ import { MarketsCard } from '../markets/MarketsCard.tsx';
 import { NewsCard } from '../news/NewsCard.tsx';
 import { useDailyMarkets, useLiveMarkets } from '../markets/useMarkets.ts';
 import { LiquidationsCard } from '../liquidations/LiquidationsCard.tsx';
+import type { MarketRef } from '../picker/marketRef.ts';
 import { useFavorites } from '../picker/useFavorites.ts';
 import { Desk } from './Desk.tsx';
 import { QuoteBand } from './QuoteBand.tsx';
@@ -26,9 +27,8 @@ interface TerminalProps {
   exchange: ExchangeId;
   onExchange: (e: ExchangeId) => void;
   onKind: (k: MarketKind) => void;
-  onCoin: (c: string) => void;
-  /** Ouvre un perpétuel Hyperliquid choisi dans la liste des marchés. */
-  onMarket: (c: string) => void;
+  /** Ouvre un marché choisi dans la liste ou parmi les favoris. */
+  onMarket: (m: MarketRef) => void;
   onInterval: (i: Interval) => void;
   layout: LayoutApi;
   editing: boolean;
@@ -111,9 +111,9 @@ export function Terminal(props: TerminalProps) {
   return (
     <>
       <QuoteBand
-        coin={market.coin}
+        current={{ exchange: props.exchange, kind: market.source.kind, coin: market.coin }}
         favorites={favorites.favorites}
-        onCoin={props.onCoin}
+        onMarket={props.onMarket}
         now={now}
         live={live.data}
         daily={daily.data}

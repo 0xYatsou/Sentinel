@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Candle, Instrument, Interval } from '@sentinel/core';
+import { isPlainCoin } from '../coin.ts';
 import { SourceError } from '../errors.ts';
 import { closeTimeOf, getJson, msStr, numStr, parseWith, type HttpOpts } from '../http.ts';
 import type { DerivativesSnapshot, MarketSource, StreamHandlers } from '../source.ts';
@@ -312,6 +313,7 @@ export const okxSource: MarketSource = {
   label: 'OKX (USDT)',
   quote: 'USDT',
   coins: OKX_PERPS,
+  accepts: isPlainCoin,
   intervals: ['5m', '15m', '1h', '4h', '1d'],
   instrument: okxPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
@@ -330,6 +332,7 @@ export const okxSpotSource: MarketSource = {
   label: 'OKX spot',
   quote: 'USDT',
   coins: OKX_PERPS,
+  accepts: isPlainCoin,
   intervals: ['5m', '15m', '1h', '4h', '1d'],
   instrument: (coin) => ({
     exchange: 'okx',

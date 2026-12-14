@@ -1,4 +1,5 @@
 import type { Candle, Instrument, Interval } from '@sentinel/core';
+import { isPlainCoin } from '../coin.ts';
 import { SourceError } from '../errors.ts';
 import type { DerivativesSnapshot, MarketSource, StreamHandlers } from '../source.ts';
 import { ReconnectingSocket, parseJson } from '../ws.ts';
@@ -23,7 +24,7 @@ export const BN_WS_URL = 'wss://fstream.binance.com/market/stream';
 /** Spot : API publique de marché et flux combinés. */
 export const BN_SPOT_REST_URL = 'https://api.binance.com';
 export const BN_SPOT_WS_URL = 'wss://stream.binance.com:9443/stream';
-/** Paires spot USDT suivies (HYPE n'est pas vérifiable depuis l'environnement de développement). */
+/** Paires spot USDT vérifiées ; les autres le sont dans la liste de la plateforme. */
 export const BN_SPOT = ['BTC', 'ETH', 'SOL'] as const;
 export const BN_DEFAULT_FUNDING_HOURS = 8;
 export const BN_MAX_KLINES = 1500;
@@ -292,6 +293,7 @@ export const binanceSource: MarketSource = {
   label: 'Binance USDⓈ-M',
   quote: 'USDT',
   coins: BN_PERPS,
+  accepts: isPlainCoin,
   intervals: ['5m', '15m', '1h', '4h', '1d'],
   instrument: bnPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
@@ -310,6 +312,7 @@ export const binanceSpotSource: MarketSource = {
   label: 'Binance spot',
   quote: 'USDT',
   coins: BN_SPOT,
+  accepts: isPlainCoin,
   intervals: ['5m', '15m', '1h', '4h', '1d'],
   instrument: (coin) => ({
     exchange: 'binance',

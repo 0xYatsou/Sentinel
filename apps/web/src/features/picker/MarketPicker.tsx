@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { originOf, type Origin } from '../../ui/sheetTools.ts';
+import type { MarketRef } from './marketRef.ts';
 import { MarketTable } from './MarketTable.tsx';
 import type { FavoritesApi } from './useFavorites.ts';
 
@@ -17,10 +18,10 @@ export function MarketPicker({
   onPick,
 }: {
   title: string;
-  /** Identifiant du marché affiché, nul s'il n'est pas dans la liste. */
-  current: string | null;
+  /** Marché affiché : la liste s'ouvre sur sa plateforme. */
+  current: MarketRef;
   favorites: FavoritesApi;
-  onPick: (coin: string) => void;
+  onPick: (market: MarketRef) => void;
 }) {
   const [opening, setOpening] = useState<Opening | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -76,8 +77,8 @@ export function MarketPicker({
               current={current}
               favorites={favorites}
               onClose={close}
-              onPick={(coin) => {
-                onPick(coin);
+              onPick={(market) => {
+                onPick(market);
                 close();
               }}
             />

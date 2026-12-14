@@ -5,8 +5,9 @@ import { Terminal } from './features/shell/Terminal.tsx';
 import { useNow } from './features/shell/useNow.ts';
 import { usePrefs } from './features/shell/usePrefs.ts';
 import { useLayout } from './features/layout/useLayout.ts';
-import { hasCoin, sourceFor } from './features/market/sources.ts';
+import { sourceFor } from './features/market/sources.ts';
 import { useMarket } from './features/market/useMarket.ts';
+import { useListedCoin } from './features/picker/useListedCoin.ts';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('terminal');
@@ -17,7 +18,8 @@ export function App() {
   const source = sourceFor(prefs.exchange, prefs.kind);
   const market = useMarket(source, prefs.coin, prefs.interval);
 
-  const openPerp = (coin: string) => setPrefs({ coin, exchange: 'hyperliquid', kind: 'perp' });
+  // Même règle qu'au changement de plateforme : un actif absent revient à BTC.
+  useListedCoin(prefs.exchange, prefs.kind, prefs.coin, () => setPrefs({ coin: 'BTC' }));
 
   return (
     <>
@@ -37,8 +39,7 @@ export function App() {
           exchange={prefs.exchange}
           onExchange={(exchange) => setPrefs({ exchange })}
           onKind={(kind) => setPrefs({ kind })}
-          onCoin={(coin) => (hasCoin(source, coin) ? setPrefs({ coin }) : openPerp(coin))}
-          onMarket={openPerp}
+          onMarket={setPrefs}
           onInterval={(interval) => setPrefs({ interval })}
           layout={layout}
           editing={editing}

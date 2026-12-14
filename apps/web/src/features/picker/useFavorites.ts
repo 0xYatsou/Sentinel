@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { hyperliquid } from '@sentinel/adapters';
+import { parseMarketKey } from './marketRef.ts';
 
 const KEY = 'sentinel.favorites.v1';
 /** Le bandeau relève ces marchés toutes les dix secondes : liste bornée. */
@@ -9,21 +10,21 @@ function load(): readonly string[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!Array.isArray(raw)) return hyperliquid.HL_PERPS;
-    const coins = raw.filter((c): c is string => typeof c === 'string' && hyperliquid.isHlCoin(c));
-    return [...new Set(coins)].slice(0, MAX_FAVORITES);
+    const keys = raw.filter((k): k is string => typeof k === 'string' && !!parseMarketKey(k));
+    return [...new Set(keys)].slice(0, MAX_FAVORITES);
   } catch {
     return hyperliquid.HL_PERPS;
   }
 }
 
-/** Marchés favoris : ceux du bandeau de cotations, conservés dans le navigateur. */
+/** Marchés favoris (clés `marketKey`) : ceux du bandeau, conservés dans le navigateur. */
 export function useFavorites() {
   const [favorites, setFavorites] = useState(load);
-  const toggle = useCallback((coin: string) => {
+  const toggle = useCallback((key: string) => {
     setFavorites((list) => {
-      const next = list.includes(coin)
-        ? list.filter((c) => c !== coin)
-        : [...list, coin].slice(0, MAX_FAVORITES);
+      const next = list.includes(key)
+        ? list.filter((k) => k !== key)
+        : [...list, key].slice(0, MAX_FAVORITES);
       try {
         localStorage.setItem(KEY, JSON.stringify(next));
       } catch {

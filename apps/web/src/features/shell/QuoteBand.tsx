@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { hyperliquid } from '@sentinel/adapters';
+import { fetchQuotes, hyperliquid, listPriceKind, type MarketQuote } from '@sentinel/adapters';
 import type { DailyMarkets, LiveMarkets } from '@sentinel/adapters/markets';
 import { DAILY_SERIES, type DailySeriesId } from '@sentinel/core';
 import {
@@ -9,39 +9,46 @@ import {
   formatPct,
   formatPrice,
 } from '../market/format.ts';
+import { EXCHANGE_LABEL, sourceFor } from '../market/sources.ts';
 import { formatChange } from '../markets/indicators.ts';
+import { marketKey, parseMarketKey, type MarketRef } from '../picker/marketRef.ts';
 
 const REFRESH_MS = 10_000;
 /** Au-delà, un prix non rafraîchi est signalé. */
 const STALE_MS = 60_000;
 
-interface Quote {
-  price: number;
-  change: number | null;
+interface Quote extends MarketQuote {
   at: number;
 }
 
 const NO_QUOTES: ReadonlyMap<string, Quote> = new Map();
-const { splitHlCoin } = hyperliquid;
 
-/** Prix mark des favoris, en une requête par opérateur de marché. */
-function useFavoriteQuotes(coins: readonly string[]) {
-  const dexes = JSON.stringify([...new Set(coins.map((c) => splitHlCoin(c).dex))].sort());
+/** Prix des favoris, relevés plateforme par plateforme : une panne n'arrête pas les autres. */
+function useFavoriteQuotes(favorites: readonly string[]) {
+  const keys = JSON.stringify([...favorites].sort());
   const [quotes, setQuotes] = useState(NO_QUOTES);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    const read = async (dex: string) => {
+    const groups = new Map<string, MarketRef[]>();
+    for (const key of JSON.parse(keys) as string[]) {
+      const ref = parseMarketKey(key);
+      if (!ref) continue;
+      const id = `${ref.exchange}/${ref.kind}`;
+      groups.set(id, [...(groups.get(id) ?? []), ref]);
+    }
+    const read = async (refs: readonly MarketRef[]) => {
+      const [first] = refs;
+      if (!first) return;
       try {
-        const all = await hyperliquid.fetchAssetContexts({ signal, dex });
+        const coins = refs.map((r) => r.coin);
+        const all = await fetchQuotes(first.exchange, first.kind, coins, { signal });
         if (signal.aborted) return;
         const at = Date.now();
         setQuotes((old) => {
           const next = new Map(old);
-          for (const [coin, c] of all) {
-            const change = c.prevDayPx > 0 ? c.markPx / c.prevDayPx - 1 : null;
-            next.set(coin, { price: c.markPx, change, at });
-          }
+          for (const [coin, quote] of all)
+            next.set(marketKey({ ...first, coin }), { ...quote, at });
           return next;
         });
       } catch {
@@ -49,7 +56,7 @@ function useFavoriteQuotes(coins: readonly string[]) {
       }
     };
     const load = () => {
-      if (!document.hidden) (JSON.parse(dexes) as string[]).forEach((dex) => void read(dex));
+      if (!document.hidden) groups.forEach((refs) => void read(refs));
     };
     load();
     const id = setInterval(load, REFRESH_MS);
@@ -59,7 +66,7 @@ function useFavoriteQuotes(coins: readonly string[]) {
       clearInterval(id);
       document.removeEventListener('visibilitychange', load);
     };
-  }, [dexes]);
+  }, [keys]);
   return quotes;
 }
 
@@ -71,54 +78,62 @@ const tone = (v: number) => (v > 0 ? 'text-mint' : v < 0 ? 'text-down' : 'text-m
  * Chaque valeur garde sa devise, son origine et, hors direct, sa date.
  */
 export function QuoteBand({
-  coin,
+  current,
   favorites,
-  onCoin,
+  onMarket,
   now,
   live,
   daily,
 }: {
-  coin: string;
+  current: MarketRef;
   favorites: readonly string[];
-  onCoin: (c: string) => void;
+  onMarket: (m: MarketRef) => void;
   now: number;
   live: LiveMarkets | null;
   daily: DailyMarkets | null;
 }) {
   const quotes = useFavoriteQuotes(favorites);
+  const shown = marketKey(current);
 
   return (
     <div
       role="region"
-      aria-label="Cotations. Favoris : prix mark Hyperliquid en USDC, variation sur 24 heures glissantes."
+      aria-label="Cotations. Favoris : prix mark sur Hyperliquid, dernier échange ailleurs, variation sur 24 heures glissantes."
       className="band border-b border-line"
     >
       <div className="mx-auto flex max-w-[1920px] snap-x items-stretch overflow-x-auto px-1">
         {favorites.map((c) => {
+          const ref = parseMarketKey(c);
+          if (!ref) return null;
           const q = quotes.get(c);
-          const { label } = splitHlCoin(c);
-          const active = c === coin;
+          const { label } = hyperliquid.splitHlCoin(ref.coin);
+          const { quote } = sourceFor(ref.exchange, ref.kind);
+          const place = `${EXCHANGE_LABEL[ref.exchange]}${ref.kind === 'spot' ? ' spot' : ''}`;
+          const nature = listPriceKind(ref.exchange) === 'mark' ? 'Prix mark' : 'Dernier échange';
+          const active = c === shown;
           return (
             <button
               key={c}
               type="button"
               aria-pressed={active}
-              title={`Afficher ${label}. Prix mark Hyperliquid, USDC`}
-              onClick={() => onCoin(c)}
+              title={`Afficher ${label}. ${nature}, ${place}, ${quote}`}
+              onClick={() => onMarket(ref)}
               className={`relative shrink-0 snap-start px-3 py-2.5 text-left transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full min-[1600px]:px-4 min-[1600px]:after:inset-x-4 ${
                 active ? 'after:bg-mint' : 'hover:bg-panel'
               }`}
             >
               <Item
                 name={label}
+                // Sans mention, Hyperliquid : la plateforme par défaut.
+                place={place === EXCHANGE_LABEL.hyperliquid ? undefined : place}
                 strong={active}
                 value={q ? formatPrice(q.price) : '…'}
-                unit="USDC"
+                unit={quote}
                 foot={
                   q && now - q.at > STALE_MS ? (
                     <span className="text-warn">figé {formatDateTime(q.at)}</span>
-                  ) : q && q.change !== null ? (
-                    <span className={tone(q.change)}>{formatPct(q.change)}</span>
+                  ) : q && q.change24h !== null ? (
+                    <span className={tone(q.change24h)}>{formatPct(q.change24h)}</span>
                   ) : null
                 }
               />
@@ -165,12 +180,14 @@ export function QuoteBand({
 
 function Item({
   name,
+  place,
   value,
   unit,
   foot,
   strong = false,
 }: {
   name: string;
+  place?: string | undefined;
   value: string;
   unit: string;
   foot: ReactNode;
@@ -180,6 +197,7 @@ function Item({
     <>
       <span className={`block text-xs ${strong ? 'font-semibold text-text' : 'text-muted'}`}>
         {name}
+        {place && <span className="font-normal text-muted"> {place}</span>}
       </span>
       <span className="figure mt-0.5 block text-[15px] leading-5 whitespace-nowrap">
         {value} <span className="text-xs font-normal text-muted">{unit}</span>

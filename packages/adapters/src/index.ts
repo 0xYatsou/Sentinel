@@ -11,6 +11,7 @@ export { bitgetSource, bitgetSpotSource } from './bitget/index.ts';
 export * from './source.ts';
 export * from './ratios.ts';
 export * from './derivativesHistory.ts';
+export * from './marketList.ts';
 export * from './liquidations.ts';
 export * from './marketLiquidations.ts';
 export * from './errors.ts';

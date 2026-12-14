@@ -1,12 +1,16 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   selectMarkets,
+  type ExchangeId,
   type MarketFilter,
+  type MarketKind,
   type MarketListing,
   type MarketSort,
   type MarketSortKey,
 } from '@sentinel/core';
 import { Pending } from '../../ui/Card.tsx';
+import { Segmented } from '../../ui/Segmented.tsx';
+import { Select } from '../../ui/Select.tsx';
 import { CloseButton } from '../../ui/Sheet.tsx';
 import {
   formatCompact,
@@ -16,6 +20,14 @@ import {
   formatRate,
   formatTime,
 } from '../market/format.ts';
+import {
+  EXCHANGE_LABEL,
+  EXCHANGE_ORDER,
+  KIND_LABEL,
+  KIND_ORDER,
+  sourceFor,
+} from '../market/sources.ts';
+import { marketKey, type MarketRef } from './marketRef.ts';
 import { MAX_FAVORITES, type FavoritesApi } from './useFavorites.ts';
 import { useMarketList } from './useMarketList.ts';
 
@@ -32,7 +44,7 @@ const FILTERS: readonly { id: MarketFilter; label: string }[] = [
 const COLUMNS: readonly { key: MarketSortKey; label: string; hint?: string; className: string }[] =
   [
     { key: 'label', label: 'Marché', className: 'text-left' },
-    { key: 'markPx', label: 'Prix mark', className: 'text-right' },
+    { key: 'price', label: 'Dernier prix', className: 'text-right' },
     {
       key: 'change24h',
       label: '24 h',
@@ -42,12 +54,29 @@ const COLUMNS: readonly { key: MarketSortKey; label: string; hint?: string; clas
     {
       key: 'funding8h',
       label: 'Funding 8 h',
-      hint: 'Taux horaire estimé × 8, sans capitalisation',
+      hint: 'Taux estimé de la période, ramené à 8 h sans capitalisation',
       className: 'text-right max-sm:hidden',
     },
     { key: 'volume24h', label: 'Volume 24 h', className: 'text-right max-sm:hidden' },
     { key: 'openInterest', label: 'Open Interest', className: 'text-right max-md:hidden' },
   ];
+
+/** Ce que les chiffres d'une plateforme ont de particulier. */
+const PERP_NOTE: Record<ExchangeId, string> = {
+  hyperliquid:
+    'Actions, indices et matières premières : contrats synthétiques d’opérateurs tiers, pas le titre coté en Bourse.',
+  binance:
+    'Open Interest et levier non publiés dans la liste. Actions : contrats synthétiques, pas le titre coté en Bourse.',
+  bybit: 'Actions : contrats synthétiques, pas le titre coté en Bourse.',
+  okx: 'Volume et Open Interest estimés au dernier prix. Actions : contrats synthétiques, pas le titre coté en Bourse.',
+  bitget:
+    'Open Interest estimé au dernier prix. « Autres » réunit actions, indices et métaux, que Bitget ne distingue pas : contrats synthétiques, pas le titre coté en Bourse.',
+};
+
+/** Bitget spot dépasse 3 500 paires : au-delà, la recherche prend le relais. */
+const MAX_ROWS = 1000;
+
+const BY_VOLUME: MarketSort = { key: 'volume24h', descending: true };
 
 const tone = (v: number | null) =>
   v === null || v === 0 ? 'text-muted' : v > 0 ? 'text-mint' : 'text-down';
@@ -61,25 +90,65 @@ export function MarketTable({
 }: {
   /** Fenêtre ouverte : les prix ne sont relevés que pendant ce temps. */
   active: boolean;
-  current: string | null;
+  current: MarketRef;
   favorites: FavoritesApi;
   onClose: () => void;
-  onPick: (coin: string) => void;
+  onPick: (market: MarketRef) => void;
 }) {
-  const { list, error } = useMarketList(active);
+  const [exchange, setExchange] = useState(current.exchange);
+  const [kind, setKind] = useState(current.kind);
+  const { list, error } = useMarketList(exchange, kind, active);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<MarketFilter>('all');
-  const [sort, setSort] = useState<MarketSort>({ key: 'volume24h', descending: true });
-  const [cursor, setCursor] = useState<string | null>(current);
+  const [wanted, setFilter] = useState<MarketFilter>('all');
+  const [order, setSort] = useState(BY_VOLUME);
+  const [cursor, setCursor] = useState<string | null>(current.coin);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
 
-  const starred = useMemo(() => new Set(favorites), [favorites]);
-  const rows = useMemo(
+  const { quote } = sourceFor(exchange, kind);
+  const name = EXCHANGE_LABEL[exchange];
+  const keyOf = (coin: string) => marketKey({ exchange, kind, coin });
+  const pick = (coin: string) => onPick({ exchange, kind, coin });
+  const here = current.exchange === exchange && current.kind === kind ? current.coin : null;
+
+  // Catégories et colonnes sans contenu sur cette plateforme : retirées plutôt que vides.
+  const { filters, columns } = useMemo(() => {
+    const all = list?.markets ?? [];
+    const present = new Set(all.map((m) => m.category));
+    return {
+      filters: FILTERS.filter(
+        ({ id }) => id === 'favorites' || id === 'all' || (present.size > 1 && present.has(id)),
+      ),
+      columns: COLUMNS.filter(({ key }) => all.some((m) => m[key] !== null)),
+    };
+  }, [list]);
+  const filter = filters.some((f) => f.id === wanted) ? wanted : 'all';
+  const has = (key: MarketSortKey) => columns.some((c) => c.key === key);
+  const funding = has('funding8h');
+  const interest = has('openInterest');
+  const sort = useMemo<MarketSort>(
+    () =>
+      (order.key === 'openInterest' && !interest) || (order.key === 'funding8h' && !funding)
+        ? BY_VOLUME
+        : order,
+    [order, interest, funding],
+  );
+
+  const starred = useMemo(
+    () =>
+      new Set(
+        (list?.markets ?? [])
+          .map((m) => m.coin)
+          .filter((coin) => favorites.includes(marketKey({ exchange, kind, coin }))),
+      ),
+    [list, favorites, exchange, kind],
+  );
+  const found = useMemo(
     () => selectMarkets(list?.markets ?? [], { query, filter, favorites: starred, sort }),
     [list, query, filter, starred, sort],
   );
+  const rows = useMemo(() => found.slice(0, MAX_ROWS), [found]);
   // Après un filtre, la ligne visée n'existe peut-être plus : la première la remplace.
   const target = rows.some((r) => r.coin === cursor) ? cursor : (rows[0]?.coin ?? null);
   const searching = query.trim() !== '';
@@ -102,7 +171,7 @@ export function MarketTable({
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') move(1);
     else if (e.key === 'ArrowUp') move(-1);
-    else if (e.key === 'Enter' && target) onPick(target);
+    else if (e.key === 'Enter' && target) pick(target);
     else return;
     e.preventDefault();
   };
@@ -146,17 +215,33 @@ export function MarketTable({
             Flèches haut et bas pour parcourir la liste, Entrée pour ouvrir le marché.
           </p>
           <p role="status" className="sr-only">
-            {list && target ? `Marché visé : ${target}. ${rows.length} résultats.` : ''}
+            {list && target ? `Marché visé : ${target}. ${found.length} résultats.` : ''}
           </p>
         </div>
         <CloseButton onClose={onClose} label="Fermer la liste" />
       </header>
+      <div className="flex shrink-0 flex-wrap gap-2 px-4 pt-3">
+        <Select
+          label="Plateforme"
+          options={EXCHANGE_ORDER}
+          value={exchange}
+          onChange={setExchange}
+          format={(e) => EXCHANGE_LABEL[e]}
+        />
+        <Segmented
+          label="Type de marché"
+          options={KIND_ORDER}
+          value={kind}
+          onChange={setKind}
+          format={(k: MarketKind) => KIND_LABEL[k]}
+        />
+      </div>
       <div
         role="group"
         aria-label="Catégorie"
         className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 pt-2 [scrollbar-width:none]"
       >
-        {FILTERS.map((f) => {
+        {filters.map((f) => {
           // Une recherche porte sur tous les marchés.
           const on = searching ? f.id === 'all' : f.id === filter;
           return (
@@ -185,7 +270,7 @@ export function MarketTable({
                 <th scope="col" className="w-11">
                   <span className="sr-only">Favori</span>
                 </th>
-                {COLUMNS.map((c) => {
+                {columns.map((c) => {
                   const on = sort.key === c.key;
                   return (
                     <th
@@ -205,7 +290,7 @@ export function MarketTable({
                         }
                         className={`min-h-9 rounded px-2 whitespace-nowrap hover:text-text ${on ? 'text-text' : ''}`}
                       >
-                        {c.label}
+                        {c.key === 'price' && exchange === 'hyperliquid' ? 'Prix mark' : c.label}
                         {on && <span aria-hidden="true">{sort.descending ? ' ↓' : ' ↑'}</span>}
                       </button>
                     </th>
@@ -219,11 +304,13 @@ export function MarketTable({
                   key={m.coin}
                   market={m}
                   active={m.coin === target}
-                  current={m.coin === current}
+                  current={m.coin === here}
                   favorite={starred.has(m.coin)}
                   full={favorites.length >= MAX_FAVORITES}
-                  onPick={onPick}
-                  onStar={toggle}
+                  funding={funding}
+                  interest={interest}
+                  onPick={pick}
+                  onStar={(coin) => toggle(keyOf(coin))}
                 />
               ))}
             </tbody>
@@ -233,12 +320,12 @@ export function MarketTable({
             <Pending>
               {!list
                 ? error
-                  ? `Liste indisponible : ${error}. Nouvel essai automatique.`
+                  ? `Liste indisponible. ${error} Nouvel essai automatique.`
                   : 'Chargement des marchés…'
                 : searching
-                  ? `Aucun marché ne correspond à « ${query.trim()} ». Essaie le symbole, par exemple NVDA.`
+                  ? `Aucun marché ${name} ne correspond à « ${query.trim()} ». Essaie le symbole, par exemple DOGE, ou une autre plateforme.`
                   : filter === 'favorites'
-                    ? 'Aucun favori. Touche l’étoile d’un marché pour l’ajouter ici et au bandeau du haut.'
+                    ? `Aucun favori sur ${name} ${KIND_LABEL[kind].toLowerCase()}. Touche l’étoile d’un marché pour l’ajouter ici et au bandeau du haut.`
                     : 'Aucun marché dans cette catégorie.'}
             </Pending>
           </div>
@@ -247,12 +334,18 @@ export function MarketTable({
       <footer className="border-t border-line px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-xs leading-relaxed text-muted">
         {list && (
           <>
-            {rows.length} {rows.length > 1 ? 'marchés' : 'marché'}. Perpétuels Hyperliquid en USDC,
-            à {formatTime(list.at)}.{' '}
+            {found.length} {found.length > 1 ? 'marchés' : 'marché'}
+            {found.length > rows.length ? ` dont ${rows.length} affichés` : ''}. {name},{' '}
+            {kind === 'perp' ? 'perpétuels' : 'spot'} en {quote}, à {formatTime(list.at)}.{' '}
           </>
         )}
-        Actions, indices et matières premières : contrats synthétiques d’opérateurs tiers, pas le
-        titre coté en Bourse.
+        {kind === 'perp'
+          ? PERP_NOTE[exchange]
+          : exchange === 'hyperliquid'
+            ? 'Seules les quatre paires suivies par SENTINEL sont proposées.'
+            : exchange === 'bitget'
+              ? '« Actions » : jetons adossés à des titres, pas le titre coté en Bourse.'
+              : ''}
         {list && (error || list.failed.length > 0) && (
           <span role="status" className="block text-warn">
             {error
@@ -271,6 +364,8 @@ function Row({
   current,
   favorite,
   full,
+  funding,
+  interest,
   onPick,
   onStar,
 }: {
@@ -279,6 +374,9 @@ function Row({
   current: boolean;
   favorite: boolean;
   full: boolean;
+  /** Colonnes publiées par la plateforme. */
+  funding: boolean;
+  interest: boolean;
   onPick: (coin: string) => void;
   onStar: (coin: string) => void;
 }) {
@@ -316,10 +414,12 @@ function Row({
       <th scope="row" className="px-2 text-left font-medium">
         {/* Le clic remonte à la ligne : le bouton la rend accessible au clavier. */}
         <button type="button" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-left">
-          {m.label}
-          <span className="rounded bg-mint/10 px-1.5 text-xs font-medium text-mint">
-            {m.maxLeverage}x
-          </span>
+          <span className="wrap-anywhere">{m.label}</span>
+          {m.maxLeverage !== null && (
+            <span className="rounded bg-mint/10 px-1.5 text-xs font-medium text-mint">
+              {m.maxLeverage}x
+            </span>
+          )}
           {m.dex && (
             <span
               title="Opérateur du marché"
@@ -331,7 +431,7 @@ function Row({
         </button>
       </th>
       <td className="px-2 text-right">
-        {formatPrice(m.markPx)}
+        {formatPrice(m.price)}
         <span className="block text-xs text-muted sm:hidden">
           Vol. {formatCompact(m.volume24h)}
         </span>
@@ -341,14 +441,22 @@ function Row({
           '–'
         ) : (
           <>
-            <span className="max-sm:hidden">{formatPriceDelta(m.delta24h, m.markPx)} / </span>
+            <span className="max-sm:hidden">{formatPriceDelta(m.delta24h, m.price)} / </span>
             {formatPct(m.change24h)}
           </>
         )}
       </td>
-      <td className="px-2 text-right max-sm:hidden">{formatRate(m.funding8h)}</td>
+      {funding && (
+        <td className="px-2 text-right max-sm:hidden">
+          {m.funding8h === null ? '–' : formatRate(m.funding8h)}
+        </td>
+      )}
       <td className="px-2 text-right max-sm:hidden">{formatCompact(m.volume24h)}</td>
-      <td className="px-2 pr-4 text-right max-md:hidden">{formatCompact(m.openInterest)}</td>
+      {interest && (
+        <td className="px-2 pr-4 text-right max-md:hidden">
+          {m.openInterest === null ? '–' : formatCompact(m.openInterest)}
+        </td>
+      )}
     </tr>
   );
 }

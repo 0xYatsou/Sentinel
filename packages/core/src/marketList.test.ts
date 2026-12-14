@@ -7,7 +7,7 @@ const row = (coin: string, over: Partial<MarketListing> = {}): MarketListing => 
   dex: null,
   category: 'crypto',
   maxLeverage: 10,
-  markPx: 1,
+  price: 1,
   delta24h: 0,
   change24h: 0,
   funding8h: 0,

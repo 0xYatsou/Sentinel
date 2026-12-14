@@ -48,7 +48,7 @@ export function toListing(
     dex: dex || null,
     category: CATEGORY[categories.get(ctx.coin) ?? (dex ? '' : 'crypto')] ?? 'other',
     maxLeverage: ctx.maxLeverage,
-    markPx: ctx.markPx,
+    price: ctx.markPx,
     delta24h: known ? ctx.markPx - ctx.prevDayPx : null,
     change24h: known ? ctx.markPx / ctx.prevDayPx - 1 : null,
     funding8h: ctx.funding * (8 / HL_FUNDING_INTERVAL_HOURS),

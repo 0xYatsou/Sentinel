@@ -10,20 +10,22 @@ export interface MarketListing {
   /** Opérateur du marché quand ce n'est pas la plateforme elle-même. */
   dex: string | null;
   category: MarketCategory;
-  maxLeverage: number;
-  markPx: number;
+  /** Levier maximal, nul en spot ou si la plateforme ne le publie pas. */
+  maxLeverage: number | null;
+  /** Prix en devise de cotation : mark sur Hyperliquid, dernier échange ailleurs. */
+  price: number;
   /** Variation sur 24 h glissantes, en prix et en fraction. */
   delta24h: number | null;
   change24h: number | null;
   /** Funding estimé, ramené à 8 heures sans capitalisation (fraction). */
-  funding8h: number;
+  funding8h: number | null;
   /** Volume 24 h et Open Interest, en devise de cotation. */
   volume24h: number;
-  openInterest: number;
+  openInterest: number | null;
 }
 
 export type MarketSortKey =
-  'label' | 'markPx' | 'change24h' | 'funding8h' | 'volume24h' | 'openInterest';
+  'label' | 'price' | 'change24h' | 'funding8h' | 'volume24h' | 'openInterest';
 export interface MarketSort {
   key: MarketSortKey;
   descending: boolean;

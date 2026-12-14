@@ -5,6 +5,7 @@ import {
   hlFundingHistorySchema,
   hlMetaAndAssetCtxsSchema,
   hlPerpCategoriesSchema,
+  hlSpotMetaAndAssetCtxsSchema,
   type HlAssetCtx,
   type HlCandle,
 } from './schemas.ts';
@@ -112,6 +113,14 @@ export async function fetchFundingHistory(
   if (!parsed.success)
     throw new SourceError('Historique de funding Hyperliquid invalide', 'hyperliquid');
   return parsed.data;
+}
+
+/** Cotations spot, par identifiant de paire (« @142 »). */
+export async function fetchSpotContexts(options: HlOpts = {}) {
+  const raw = await info({ type: 'spotMetaAndAssetCtxs' }, options.signal, options.fetchImpl);
+  const parsed = hlSpotMetaAndAssetCtxsSchema.safeParse(raw);
+  if (!parsed.success) throw new SourceError('Cotations spot Hyperliquid invalides', 'hyperliquid');
+  return new Map(parsed.data[1].map((c) => [c.coin, c]));
 }
 
 /** Catégories publiées pour les marchés d'opérateurs tiers : « stocks », « indices »… */

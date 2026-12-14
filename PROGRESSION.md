@@ -232,14 +232,23 @@ Limites connues :
 
 - Demande de l'utilisateur, capture d'Hyperliquid à l'appui : le titre du graphique (ou Ctrl + K) ouvre la liste de tous les perpétuels Hyperliquid, environ 370 : cryptos, actions, indices, matières premières. Recherche, catégories, colonnes triables (prix mark, 24 h, funding sur 8 h, volume, Open Interest), clavier.
 - Étoile : favoris (20 au plus, `sentinel.favorites.v1`), affichés dans le bandeau du haut à la place des quatre cryptos fixes, qui restent les favoris de départ.
-- Choisir un marché ouvre Hyperliquid en perpétuel. Les autres plateformes et le spot gardent BTC, ETH, SOL et HYPE : y passer depuis un autre actif revient à BTC. Liquidations et briefing inchangés.
+- Choisir un marché ouvre Hyperliquid en perpétuel. Les autres plateformes ont suivi (section suivante). Liquidations et briefing inchangés.
 - Actions, indices et matières premières sont des contrats synthétiques d'opérateurs tiers (xyz, io, para), signalés dans la liste et sous le prix. Marchés réglés dans une autre devise que l'USDC écartés.
 - Filtre et tri dans `packages/core/src/marketList.ts`, lecture dans `packages/adapters/src/hyperliquid/markets.ts`, interface dans `apps/web/src/features/picker`.
 - Vérifié dans Chrome, données réelles, de 360 à 1920 px : recherche, tri, favoris, clavier, NVDA, kPEPE, DOGE, rechargement, API coupée. Non testé : iPhone réel, lecteur d'écran.
 
+## Toutes les cryptos des cinq plateformes (14/12/2026)
+
+- Demande de l'utilisateur. La liste des marchés a maintenant un choix de plateforme et de type (perpétuel ou spot). Relevé du 14/12/2026, perpétuels USDT puis paires spot : Binance 769 et 538, Bybit 842 et 380, OKX 552 et 483, Bitget 922 et 3 578 (dont 488 cryptos). Hyperliquid : environ 370 perpétuels, toujours quatre paires spot.
+- Lecture dans `packages/adapters/src/marketList.ts`. Perpétuels en USDT seulement (ni USDC, ni contrats à terme). Les contrats sont gardés une heure, les prix relevés toutes les 20 s, fenêtre ouverte seulement.
+- Particularités affichées sous la liste : Binance ne publie ni levier ni Open Interest groupé (colonne retirée) ; volume OKX et Open Interest OKX et Bitget estimés au dernier prix ; Bitget ne distingue pas actions, indices et métaux (« Autres »). En spot, ses actions tokenisées (« rNVDA ») sont classées dans « Actions ». Symboles en caractères chinois écartés. Affichage limité à 1 000 lignes, la recherche porte sur tout.
+- Un favori désigne un marché précis : plateforme, type et actif (`marketRef.ts`). Le bandeau nomme la plateforme, sauf Hyperliquid, et un clic ouvre ce marché-là, au lieu de garder la plateforme affichée. Les anciens favoris restent valables.
+- Changer de plateforme garde l'actif s'il y est coté, sinon revient à BTC (exemple : 1000PEPE de Binance absent d'OKX).
+- Vérifié dans Chrome, données réelles, de 360 à 1920 px : LINK spot et XRP perpétuel sur les quatre plateformes, dérivés, favori OKX, actif absent, rechargement, Bybit coupé. Non testé : iPhone réel, lecteur d'écran, accès depuis un autre pays.
+
 ## Prochaine action
 
-Point d'arrêt du 13/12/2026 au soir : lots 1 à 3 livrés, refonte visuelle et liquidations de tout le marché terminées. `npm run check` passe (263 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 3 livrés, refonte visuelle, liquidations de tout le marché et choix parmi tous les marchés des cinq plateformes terminés. `npm run check` passe (284 tests).
 
 À faire ensuite :
 

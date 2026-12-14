@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Candle, Instrument, Interval } from '@sentinel/core';
+import { isPlainCoin } from '../coin.ts';
 import { SourceError } from '../errors.ts';
 import {
   closeTimeOf,
@@ -286,6 +287,7 @@ export const bitgetSource: MarketSource = {
   label: 'Bitget (USDT)',
   quote: 'USDT',
   coins: BG_PERPS,
+  accepts: isPlainCoin,
   intervals: ['5m', '15m', '1h', '4h', '1d'],
   instrument: bgPerpInstrument,
   fetchCandles: (coin, interval, count, opts) =>
@@ -325,6 +327,7 @@ export const bitgetSpotSource: MarketSource = {
   label: 'Bitget spot',
   quote: 'USDT',
   coins: BG_PERPS,
+  accepts: isPlainCoin,
   intervals: ['5m', '15m', '1h', '4h', '1d'],
   instrument: (coin) => ({
     exchange: 'bitget',

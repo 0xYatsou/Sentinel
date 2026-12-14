@@ -49,6 +49,11 @@ export const hlMetaAndAssetCtxsSchema = z.tuple([
   z.array(hlAssetCtxSchema),
 ]);
 
+export const hlSpotMetaAndAssetCtxsSchema = z.tuple([
+  z.unknown(),
+  z.array(z.object({ coin: z.string(), markPx: num, prevDayPx: num, dayNtlVlm: num })),
+]);
+
 export const hlPerpCategoriesSchema = z.array(z.tuple([z.string(), z.string()]));
 
 export const hlFundingHistorySchema = z.array(

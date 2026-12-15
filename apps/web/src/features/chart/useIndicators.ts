@@ -15,6 +15,7 @@ export const INDICATORS = [
   'stochRsi',
   'signalPro',
   'fiveMin',
+  'btc5m',
 ] as const;
 export type IndicatorId = (typeof INDICATORS)[number];
 export type IndicatorSet = Record<IndicatorId, boolean>;
@@ -27,6 +28,7 @@ export const INDICATOR_LABEL: Record<IndicatorId, string> = {
   stochRsi: 'Stoch RSI',
   signalPro: 'SignalPro (confluence)',
   fiveMin: '5Min (reprise après repli)',
+  btc5m: 'BTC5m (cassures et replis)',
 };
 
 /** Couleurs hors palette principale (turquoise et orange réservés à l'EMA 9/26). */
@@ -40,6 +42,8 @@ export const INDICATOR_COLOR: Record<IndicatorId, string> = {
   signalPro: '#F472B6',
   /** Repères de reprise de 5Min. */
   fiveMin: '#FACC15',
+  /** Ranges d'ouverture et repères dorés de BTC5m. */
+  btc5m: '#FFC107',
 };
 
 const KEY = 'sentinel.indicators.v1';
@@ -51,6 +55,7 @@ const NONE: IndicatorSet = {
   stochRsi: false,
   signalPro: false,
   fiveMin: false,
+  btc5m: false,
 };
 
 function load(): IndicatorSet {

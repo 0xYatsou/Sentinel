@@ -25,6 +25,7 @@ import {
   type Candle,
   type Interval,
   type Levels,
+  type Btc5m,
   type FiveMin,
   type SignalPro,
 } from '@sentinel/core';
@@ -126,6 +127,8 @@ interface PriceChartProps {
   signal: SignalPro | null;
   /** Reprises de 5Min, calculées en bougies de 5 min quand l'indicateur est affiché. */
   fiveMin: FiveMin | null;
+  /** Cassures et replis de BTC5m, en bougies de 5 min. */
+  btc5m: Btc5m | null;
   /** Niveaux (Opens, hauts et bas précédents) et groupes affichés. */
   levels: Levels | null;
   levelGroups: LevelGroupSet;
@@ -154,6 +157,7 @@ export function PriceChart({
   indicators,
   signal,
   fiveMin,
+  btc5m,
   levels,
   levelGroups,
   sessionLines,
@@ -481,6 +485,20 @@ export function PriceChart({
           mark(m.index, m.state, m.state === 'up' ? COLORS.up : COLORS.down),
         ),
         ...(fiveMin?.signals ?? []).map((m) => mark(m.index, m.side, INDICATOR_COLOR.fiveMin, 'R')),
+        ...(btc5m?.signals ?? []).map((m) =>
+          mark(
+            m.index,
+            m.side,
+            m.quality === 'gold'
+              ? INDICATOR_COLOR.btc5m
+              : m.quality === 'weak'
+                ? COLORS.neutral
+                : m.side === 'up'
+                  ? COLORS.up
+                  : COLORS.down,
+            `${m.kind === 'breakout' ? 'Cassure' : 'Repli'}${m.quality === 'gold' ? ' ★' : ''}`,
+          ),
+        ),
       ]
         .filter((m) => Number(m.time) >= Number(toTime((candles[start] as Candle).openTime)))
         .sort((a, b) => Number(a.time) - Number(b.time)),
@@ -495,7 +513,7 @@ export function PriceChart({
     };
     layer.current?.setAxis(axis);
     bandLayer.current?.setAxis(axis);
-  }, [candles, seriesKey, interval, warmup, indicatorsKey, signal, fiveMin]);
+  }, [candles, seriesKey, interval, warmup, indicatorsKey, signal, fiveMin, btc5m]);
 
   useEffect(() => {
     latestDrawings.current = drawings;

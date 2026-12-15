@@ -4,7 +4,9 @@ import {
   INTERVAL_LABEL,
   closedCandles,
   isCalendarInterval,
+  btc5m as readBtc5m,
   fiveMin as readFiveMin,
+  higherTrendFrom,
   signalPro,
   type ExchangeId,
   type Interval,
@@ -28,7 +30,9 @@ import { tradingViewSymbol } from './tradingView.ts';
 import { CHART_VIEWS, CHART_VIEW_LABEL, useChartView, type ChartView } from './useChartView.ts';
 import { DRAWING_HINT, DRAWING_LABEL, useDrawings } from './useDrawings.ts';
 import { INDICATORS, INDICATOR_COLOR, useIndicators, type IndicatorSet } from './useIndicators.ts';
+import { Btc5mPanel } from './Btc5mPanel.tsx';
 import { FiveMinPanel } from './FiveMinPanel.tsx';
+import { useHigherCandles } from './useHigherCandles.ts';
 import { SignalProPanel } from './SignalProPanel.tsx';
 import { IndicatorPanel } from './IndicatorPanel.tsx';
 import { indicatorLabel, overlayEmas } from './indicatorSettings.ts';
@@ -142,10 +146,39 @@ export function ChartCard({
     () => (fiveMinOn ? readFiveMin(candles, closedCount, settings.fiveMin) : null),
     [fiveMinOn, candles, closedCount, settings.fiveMin],
   );
+  // BTC5m aussi, avec la tendance d'une unité supérieure relue à part.
+  const btc5mOn = shown.btc5m && interval === '5m';
+  const { higherMs, higherLength } = settings.btc5m;
+  const higherInterval: Interval =
+    higherMs === 15 * 60_000 ? '15m' : higherMs === 4 * 3_600_000 ? '4h' : '1h';
+  const higherFeed = useHigherCandles(source, coin, higherInterval, btc5mOn);
+  const btc5m = useMemo(() => {
+    if (!btc5mOn) return null;
+    const higher = higherFeed.candles;
+    const trend = higher ? higherTrendFrom(candles, higher, higherLength) : candles.map(() => null);
+    return readBtc5m(candles, closedCount, trend, settings.btc5m);
+  }, [btc5mOn, higherFeed.candles, candles, closedCount, higherLength, settings.btc5m]);
+  const chartBands = useMemo(
+    () =>
+      btc5m
+        ? [
+            ...bands,
+            ...btc5m.ranges.map((r) => ({
+              start: r.start,
+              end: r.end,
+              label: r.session === 'london' ? 'Londres' : 'New York',
+              rgb: '255, 193, 7',
+              top: r.high,
+              bottom: r.low,
+            })),
+          ]
+        : bands,
+    [bands, btc5m],
+  );
   const emas = overlayEmas({ ...shown, fiveMin: fiveMinOn }, settings);
   const chartIndicators: ChartIndicators = {
     emas,
-    vwap: shown.vwap || fiveMinOn,
+    vwap: shown.vwap || fiveMinOn || btc5mOn,
     rsi: shown.rsi ? settings.rsi : null,
     stochRsi: shown.stochRsi ? settings.stochRsi : null,
   };
@@ -222,7 +255,17 @@ export function ChartCard({
           jaune « R » quand le prix a touché l’EMA 9 dans les 3 dernières bougies puis clôture
           au-delà, bougie de même sens et au-delà de l’extrême précédent, RSI 7 entre 50 et 75 (25
           et 50 à la baisse), volume au-dessus de sa moyenne sur 20 bougies, au moins 3 bougies
-          après la flèche précédente. Là encore, aucun conseil.
+          après la flèche précédente. Là encore, aucun conseil. BTC5m (cassures et replis) : reprise
+          de ton script Pine, en bougies de 5 min seulement. Range d’ouverture de Londres
+          (08:00-08:15, heure de Londres, fenêtre dorée jusqu’à 10:00) et de New York (09:30-09:45,
+          heure de New York, fenêtre jusqu’à 11:30), du lundi au vendredi, en rectangles dorés ;
+          hors de ces fenêtres, range des 12 dernières bougies. Taille du range contrôlée en ATR 14.
+          Cassure : clôture au-delà du range, bougie de même sens. Repli : retour sur le niveau
+          cassé dans les 12 bougies, à 0,2 ATR près, puis clôture du bon côté. Filtres : bougie
+          d’une heure close face à son EMA 50 (relevée sur cette plateforme), VWAP et volume. Flèche
+          dorée « ★ » : filtres alignés sur un range d’ouverture pendant sa fenêtre ; turquoise ou
+          rouge : filtres alignés ; grise : un filtre manque. Aucun conseil, ni entrée, ni stop, ni
+          objectif.
         </p>
       }
     >
@@ -430,10 +473,11 @@ export function ChartCard({
                   indicators={chartIndicators}
                   signal={signal}
                   fiveMin={fiveMin}
+                  btc5m={btc5m}
                   levels={levels}
                   levelGroups={groups.set}
                   sessionLines={sessions.lines}
-                  bands={bands}
+                  bands={chartBands}
                   drawings={drawings}
                   quote={instrument.quote}
                   seriesKey={`${marketKey}:${interval}`}
@@ -443,6 +487,17 @@ export function ChartCard({
               )}
             </div>
           </div>
+          {shown.btc5m && (
+            <Btc5mPanel
+              btc5m={btc5m}
+              options={settings.btc5m}
+              higherInterval={higherInterval}
+              higherFailed={higherFeed.failed}
+              candles={candles}
+              quote={instrument.quote}
+              interval={interval}
+            />
+          )}
           {shown.fiveMin && (
             <FiveMinPanel
               fiveMin={fiveMin}

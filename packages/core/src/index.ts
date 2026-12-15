@@ -4,6 +4,7 @@ export * from './marketList.ts';
 export * from './candles.ts';
 export * from './ema.ts';
 export * from './indicators.ts';
+export * from './btc5m.ts';
 export * from './fiveMin.ts';
 export * from './signalPro.ts';
 export * from './levels.ts';

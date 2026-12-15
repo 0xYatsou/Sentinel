@@ -18,6 +18,7 @@ const SECTIONS: readonly SectionId[] = [
   'stochRsi',
   'signalPro',
   'fiveMin',
+  'btc5m',
 ];
 const INPUT =
   'min-h-9 w-20 rounded-md border border-line bg-bg px-2 text-sm text-text tabular [color-scheme:dark] aria-invalid:border-down';

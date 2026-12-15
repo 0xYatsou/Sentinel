@@ -1,8 +1,10 @@
 import {
+  BTC5M_DEFAULTS,
   CHART_HISTORY_BARS,
   FIVE_MIN_DEFAULTS,
   SIGNAL_PRO_DEFAULTS,
   emaDisplayFrom,
+  type Btc5mOptions,
   type FiveMinOptions,
   type SignalProOptions,
 } from '@sentinel/core';
@@ -18,6 +20,7 @@ export interface IndicatorSettings {
   stochRsi: { rsi: number; stoch: number; k: number; d: number; high: number; low: number };
   signalPro: SignalProOptions;
   fiveMin: FiveMinOptions;
+  btc5m: Btc5mOptions;
 }
 
 export const DEFAULT_SETTINGS: IndicatorSettings = {
@@ -27,6 +30,7 @@ export const DEFAULT_SETTINGS: IndicatorSettings = {
   stochRsi: { rsi: 14, stoch: 14, k: 3, d: 3, high: 80, low: 20 },
   signalPro: SIGNAL_PRO_DEFAULTS,
   fiveMin: FIVE_MIN_DEFAULTS,
+  btc5m: BTC5M_DEFAULTS,
 };
 
 export type SectionId = keyof IndicatorSettings;
@@ -123,6 +127,31 @@ export const FIELDS: Record<SectionId, readonly Field[]> = {
     num('volumeFactor', 'Volume > moyenne ×', 0.5, 5, 0.1),
     num('cooldown', 'Bougies entre deux repères', 0, 50),
   ],
+  btc5m: [
+    num('boxLength', 'Range hors session (bougies)', 2, 48),
+    num('openingMinAtr', 'Range d’ouverture : taille min (× ATR)', 0, 10, 0.1),
+    num('openingMaxAtr', 'Range d’ouverture : taille max (× ATR)', 0.1, 20, 0.1),
+    num('boxMinAtr', 'Range hors session : taille min (× ATR)', 0, 10, 0.1),
+    num('boxMaxAtr', 'Range hors session : taille max (× ATR)', 0.1, 20, 0.1),
+    num('retestBars', 'Repli : délai max (bougies)', 2, 48),
+    num('retestTolerance', 'Repli : tolérance (× ATR)', 0, 2, 0.05),
+    num('cooldown', 'Bougies entre deux repères', 0, 50),
+    {
+      kind: 'choice',
+      key: 'higherMs',
+      label: 'Unité supérieure',
+      options: [
+        { value: 15 * 60_000, label: '15 min' },
+        { value: 60 * 60_000, label: '1 h' },
+        { value: 4 * 60 * 60_000, label: '4 h' },
+      ],
+    },
+    num('higherLength', 'EMA de l’unité supérieure', 2, 200),
+    bool('vwap', 'Filtre VWAP'),
+    num('volumeLength', 'Moyenne du volume', 2, 100),
+    num('volumeFactor', 'Volume > moyenne ×', 0.5, 5, 0.1),
+    bool('weak', 'Repères pâles (un filtre manque)'),
+  ],
 };
 
 export function validNumber(f: NumberField, v: number): boolean {
@@ -154,6 +183,7 @@ export function sanitizeSettings(raw: unknown): IndicatorSettings {
     stochRsi: section(d.stochRsi, src.stochRsi, FIELDS.stochRsi),
     signalPro: section(d.signalPro, src.signalPro, FIELDS.signalPro),
     fiveMin: section(d.fiveMin, src.fiveMin, FIELDS.fiveMin),
+    btc5m: section(d.btc5m, src.btc5m, FIELDS.btc5m),
   };
 }
 
@@ -184,6 +214,8 @@ export function indicatorLabel(id: SectionId | 'vwap', s: IndicatorSettings): st
       return 'SignalPro (confluence)';
     case 'fiveMin':
       return '5Min (reprise après repli)';
+    case 'btc5m':
+      return 'BTC5m (cassures et replis)';
   }
 }
 

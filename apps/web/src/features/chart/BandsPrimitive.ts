@@ -15,6 +15,9 @@ export interface Band {
   label: string;
   /** Couleur « r, g, b ». */
   rgb: string;
+  /** Bornes de prix : un rectangle au lieu d'une bande sur toute la hauteur. */
+  top?: number;
+  bottom?: number;
 }
 
 /** Bandes verticales derrière les bougies, repérées dans le temps. */
@@ -22,6 +25,7 @@ export class BandsPrimitive implements ISeriesPrimitive<Time> {
   private axis: TimeAxis = { times: [], step: 0 };
   private bands: readonly Band[] = [];
   private chart: IChartApi | null = null;
+  private series: SeriesAttachedParameter<Time>['series'] | null = null;
   private requestUpdate: (() => void) | null = null;
   /** Fond sous la grille, nom au-dessus : la grille ne doit pas le barrer. */
   private readonly views = [this.view('bottom'), this.view('normal')];
@@ -40,11 +44,13 @@ export class BandsPrimitive implements ISeriesPrimitive<Time> {
 
   attached(p: SeriesAttachedParameter<Time>) {
     this.chart = p.chart as IChartApi;
+    this.series = p.series;
     this.requestUpdate = p.requestUpdate;
   }
 
   detached() {
     this.chart = null;
+    this.series = null;
     this.requestUpdate = null;
   }
 
@@ -82,6 +88,24 @@ export class BandsPrimitive implements ISeriesPrimitive<Time> {
       const from = x(b.start);
       const to = x(b.end);
       if (from === null || to === null || to < 0 || from > width) continue;
+      if (b.top !== undefined && b.bottom !== undefined) {
+        const y1 = this.series?.priceToCoordinate(b.top);
+        const y2 = this.series?.priceToCoordinate(b.bottom);
+        if (y1 == null || y2 == null) continue;
+        if (layer === 'bottom') {
+          ctx.fillStyle = `rgba(${b.rgb}, 0.12)`;
+          ctx.fillRect(from, y1, to - from, y2 - y1);
+        } else {
+          ctx.strokeStyle = `rgb(${b.rgb})`;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(from + 0.5, y1 + 0.5, to - from - 1, y2 - y1 - 1);
+          if (ctx.measureText(b.label).width + 8 < to - from) {
+            ctx.fillStyle = `rgb(${b.rgb})`;
+            ctx.fillText(b.label, from + 4, y1 + 3);
+          }
+        }
+        continue;
+      }
       if (layer === 'bottom') {
         ctx.fillStyle = `rgba(${b.rgb}, 0.1)`;
         ctx.fillRect(from, 0, to - from, height);

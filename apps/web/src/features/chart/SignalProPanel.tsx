@@ -7,6 +7,7 @@ import {
   type Confluence,
   type Interval,
   type SignalPro,
+  type SignalProOptions,
 } from '@sentinel/core';
 import { formatDateTime } from '../market/format.ts';
 
@@ -42,11 +43,13 @@ function Item({ term, children }: { term: string; children: ReactNode }) {
 /** Tableau de SignalPro : lecture de la dernière bougie clôturée, sans recommandation. */
 export function SignalProPanel({
   signal,
+  options,
   candles,
   quote,
   interval,
 }: {
   signal: SignalPro;
+  options: SignalProOptions;
   candles: readonly Candle[];
   quote: string;
   interval: Interval;
@@ -77,14 +80,14 @@ export function SignalProPanel({
               </span>
             </Item>
             <Item term="Tendance de fond">
-              {last.trendUp ? 'Au-dessus de l’EMA 200' : 'Sous l’EMA 200'}
+              {last.trendUp ? 'Au-dessus' : 'En dessous'} de l’EMA {options.trend}
             </Item>
-            <Item term="RSI 14">{one(last.rsi)}</Item>
+            <Item term={`RSI ${options.rsi}`}>{one(last.rsi)}</Item>
             <Item term="MACD">{last.macdAbove ? 'Au-dessus du signal' : 'Sous le signal'}</Item>
-            <Item term="ADX 14">
+            <Item term={`ADX ${options.adx}`}>
               {one(last.adx)}, {last.diUp ? '+DI au-dessus' : '−DI au-dessus'}
             </Item>
-            <Item term="ATR 14">
+            <Item term={`ATR ${options.atr}`}>
               {atPrecisionOf(last.atr, candles[last.index]?.close ?? last.atr)} {quote}
             </Item>
           </dl>
@@ -97,8 +100,8 @@ export function SignalProPanel({
         </>
       ) : (
         <p className="mt-1 text-xs text-muted">
-          Historique insuffisant sur cet intervalle : il faut {emaDisplayFrom(200)} bougies
-          clôturées pour stabiliser l’EMA 200.
+          Historique insuffisant sur cet intervalle : il faut {emaDisplayFrom(options.trend)}{' '}
+          bougies clôturées pour stabiliser l’EMA {options.trend}.
         </p>
       )}
     </section>

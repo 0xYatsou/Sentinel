@@ -1,4 +1,10 @@
 import { useState } from 'react';
+import {
+  DEFAULT_SETTINGS,
+  sanitizeSettings,
+  type IndicatorSettings,
+  type SectionId,
+} from './indicatorSettings.ts';
 
 /** Indicateurs facultatifs du graphique (l'EMA 9/26 est toujours affichée). */
 export const INDICATORS = [
@@ -57,18 +63,46 @@ function load(): IndicatorSet {
   }
 }
 
-/** Choix des indicateurs, mémorisé dans le navigateur. */
+const SETTINGS_KEY = 'sentinel.indicators.settings.v1';
+
+function loadSettings(): IndicatorSettings {
+  try {
+    return sanitizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null'));
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Stockage indisponible : le choix vaut pour la session.
+  }
+}
+
+/** Choix et réglages des indicateurs, mémorisés dans le navigateur. */
 export function useIndicators() {
   const [set, setSet] = useState<IndicatorSet>(load);
+  const [settings, setSettings] = useState<IndicatorSettings>(loadSettings);
   const toggle = (id: IndicatorId) =>
     setSet((s) => {
       const next = { ...s, [id]: !s[id] };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // Stockage indisponible : le choix vaut pour la session.
-      }
+      save(KEY, next);
       return next;
     });
-  return { set, toggle };
+  const change = <K extends SectionId>(id: K, patch: Partial<IndicatorSettings[K]>) =>
+    setSettings((s) => {
+      const next = sanitizeSettings({ ...s, [id]: { ...s[id], ...patch } });
+      save(SETTINGS_KEY, next);
+      return next;
+    });
+  const reset = (id: SectionId) =>
+    setSettings((s) => {
+      const next = { ...s, [id]: DEFAULT_SETTINGS[id] };
+      save(SETTINGS_KEY, next);
+      return next;
+    });
+  return { set, toggle, settings, change, reset };
 }
+export type IndicatorsApi = ReturnType<typeof useIndicators>;

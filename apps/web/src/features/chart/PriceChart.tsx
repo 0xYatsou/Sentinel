@@ -33,7 +33,8 @@ import { BandsPrimitive, type Band } from './BandsPrimitive.ts';
 import { attachDrawingPointer, type DrawingPointer } from './drawingPointer.ts';
 import { DrawingsPrimitive } from './DrawingsPrimitive.ts';
 import type { DrawingsApi } from './useDrawings.ts';
-import { INDICATOR_COLOR, INDICATORS, type IndicatorSet } from './useIndicators.ts';
+import type { OverlayEma } from './indicatorSettings.ts';
+import { INDICATOR_COLOR } from './useIndicators.ts';
 import {
   GROUP_LEVELS,
   LEVEL_COLOR,
@@ -99,24 +100,28 @@ interface Series {
 
 /** Séries facultatives, recréées quand la sélection d'indicateurs change. */
 interface Extra {
-  ema50?: ISeriesApi<'Line'>;
-  ema200?: ISeriesApi<'Line'>;
+  emas: { period: number; series: ISeriesApi<'Line'> }[];
   vwap?: ISeriesApi<'Line'>;
   rsi?: ISeriesApi<'Line'>;
   stochK?: ISeriesApi<'Line'>;
   stochD?: ISeriesApi<'Line'>;
-  signalSlow?: ISeriesApi<'Line'>;
-  signalTrend?: ISeriesApi<'Line'>;
-  fiveEma50?: ISeriesApi<'Line'>;
-  fiveVwap?: ISeriesApi<'Line'>;
+}
+
+/** Indicateurs facultatifs à tracer, avec leurs réglages. */
+export interface ChartIndicators {
+  /** EMA en plus de l'EMA 9/26, une courbe par période. */
+  emas: OverlayEma[];
+  vwap: boolean;
+  rsi: { period: number; high: number; low: number } | null;
+  stochRsi: { rsi: number; stoch: number; k: number; d: number; high: number; low: number } | null;
 }
 
 type Point = number | null | undefined;
 
 interface PriceChartProps {
   candles: readonly Candle[];
-  /** Indicateurs facultatifs affichés (EMA 50/200, VWAP sur le graphique ; RSI et Stoch RSI en panneaux). */
-  indicators: IndicatorSet;
+  /** Indicateurs facultatifs : EMA et VWAP sur le graphique, RSI et Stoch RSI en panneaux. */
+  indicators: ChartIndicators;
   /** Confluence SignalPro, calculée quand l'indicateur est affiché. */
   signal: SignalPro | null;
   /** Reprises de 5Min, calculées en bougies de 5 min quand l'indicateur est affiché. */
@@ -165,14 +170,14 @@ export function PriceChart({
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const loadedKey = useRef<string | null>(null);
   const loadedLen = useRef(0);
-  const extra = useRef<Extra>({});
+  const extra = useRef<Extra>({ emas: [] });
   const levelLines = useRef<IPriceLine[]>([]);
   const layer = useRef<DrawingsPrimitive | null>(null);
   const bandLayer = useRef<BandsPrimitive | null>(null);
   const pointer = useRef<DrawingPointer | null>(null);
   const latestDrawings = useRef(drawings);
   const groupsKey = LEVEL_GROUPS.filter((g) => levelGroups[g]).join(',');
-  const indicatorsKey = INDICATORS.filter((id) => indicators[id]).join(',');
+  const indicatorsKey = JSON.stringify(indicators);
 
   useEffect(() => {
     const el = container.current;
@@ -252,7 +257,7 @@ export function PriceChart({
       series.current = null;
       markers.current = null;
       loadedKey.current = null;
-      extra.current = {};
+      extra.current = { emas: [] };
       levelLines.current = [];
     };
   }, []);
@@ -272,8 +277,9 @@ export function PriceChart({
   useEffect(() => {
     const c = chart.current;
     if (!c) return;
-    const on = new Set(indicatorsKey ? indicatorsKey.split(',') : []);
-    for (const old of Object.values(extra.current)) c.removeSeries(old);
+    const on = JSON.parse(indicatorsKey) as ChartIndicators;
+    const { emas, ...others } = extra.current;
+    for (const old of [...emas.map((e) => e.series), ...Object.values(others)]) c.removeSeries(old);
     while (c.panes().length > 1) c.removePane(c.panes().length - 1);
     const price = { type: 'custom' as const, minMove: 1e-8, formatter: formatPrice };
     const oscillator = {
@@ -303,29 +309,21 @@ export function PriceChart({
         axisLabelVisible: false,
         title: '',
       });
-    const next: Extra = {};
-    if (on.has('ema50')) next.ema50 = line(INDICATOR_COLOR.ema50, 'EMA 50');
-    if (on.has('ema200')) next.ema200 = line(INDICATOR_COLOR.ema200, 'EMA 200');
-    if (on.has('vwap')) next.vwap = line(INDICATOR_COLOR.vwap, 'VWAP');
-    // Courbes de SignalPro et 5Min, sans doublon avec celles déjà affichées.
-    if (on.has('signalPro') || on.has('fiveMin'))
-      next.signalSlow = line(INDICATOR_COLOR.signalPro, 'EMA 21');
-    if (on.has('signalPro') && !on.has('ema200'))
-      next.signalTrend = line(INDICATOR_COLOR.ema200, 'EMA 200');
-    if (on.has('fiveMin') && !on.has('ema50'))
-      next.fiveEma50 = line(INDICATOR_COLOR.ema50, 'EMA 50');
-    if (on.has('fiveMin') && !on.has('vwap')) next.fiveVwap = line(INDICATOR_COLOR.vwap, 'VWAP');
+    const next: Extra = {
+      emas: on.emas.map((e) => ({ period: e.period, series: line(e.color, `EMA ${e.period}`) })),
+    };
+    if (on.vwap) next.vwap = line(INDICATOR_COLOR.vwap, 'VWAP');
     let pane = 1;
-    if (on.has('rsi')) {
-      next.rsi = line(INDICATOR_COLOR.rsi, 'RSI 14', pane++);
-      level(next.rsi, 70);
-      level(next.rsi, 30);
+    if (on.rsi) {
+      next.rsi = line(INDICATOR_COLOR.rsi, `RSI ${on.rsi.period}`, pane++);
+      level(next.rsi, on.rsi.high);
+      level(next.rsi, on.rsi.low);
     }
-    if (on.has('stochRsi')) {
+    if (on.stochRsi) {
       next.stochK = line(INDICATOR_COLOR.stochRsi, '%K', pane);
       next.stochD = line(COLORS.ema26, '%D', pane);
-      level(next.stochK, 80);
-      level(next.stochK, 20);
+      level(next.stochK, on.stochRsi.high);
+      level(next.stochK, on.stochRsi.low);
       pane++;
     }
     const panes = c.panes();
@@ -367,7 +365,8 @@ export function PriceChart({
       s.volume.setData([]);
       s.ema9.setData([]);
       s.ema26.setData([]);
-      for (const x of Object.values(extra.current)) x.setData([]);
+      const { emas, ...others } = extra.current;
+      for (const x of [...emas.map((e) => e.series), ...Object.values(others)]) x.setData([]);
       markers.current?.setMarkers([]);
       loadedKey.current = null;
       loadedLen.current = 0;
@@ -377,17 +376,21 @@ export function PriceChart({
     const e9 = ema(closes, 9);
     const e26 = ema(closes, 26);
     const x = extra.current;
+    const ind = JSON.parse(indicatorsKey) as ChartIndicators;
     const cut = (values: Point[], from: number) => values.map((v, i) => (i < from ? null : v));
     const lines: [ISeriesApi<'Line'> | undefined, Point[]][] = [
-      [x.ema50, x.ema50 ? cut(ema(closes, 50), emaDisplayFrom(50)) : []],
-      [x.ema200, x.ema200 ? cut(ema(closes, 200), emaDisplayFrom(200)) : []],
+      ...x.emas.map((e): [ISeriesApi<'Line'>, Point[]] => [
+        e.series,
+        cut(ema(closes, e.period), emaDisplayFrom(e.period)),
+      ]),
       [x.vwap, x.vwap ? vwapDaily(candles) : []],
-      [x.rsi, x.rsi ? rsi(closes, 14) : []],
-      [x.signalSlow, x.signalSlow ? cut(ema(closes, 21), warmup) : []],
-      [x.signalTrend, signal ? cut(signal.emaTrend, emaDisplayFrom(200)) : []],
-      [x.fiveEma50, x.fiveEma50 ? cut(ema(closes, 50), emaDisplayFrom(50)) : []],
-      [x.fiveVwap, x.fiveVwap ? vwapDaily(candles) : []],
+      [x.rsi, x.rsi && ind.rsi ? rsi(closes, ind.rsi.period) : []],
     ];
+    if (x.stochK && x.stochD && ind.stochRsi) {
+      const o = ind.stochRsi;
+      const st = stochRsi(closes, o.rsi, o.stoch, o.k, o.d);
+      lines.push([x.stochK, st.k], [x.stochD, st.d]);
+    }
     const states = signal?.state ?? [];
     const tint = (i: number) => {
       const st = states[i];
@@ -395,10 +398,6 @@ export function PriceChart({
       const color = st === 'up' ? COLORS.up : st === 'down' ? COLORS.down : COLORS.neutral;
       return { color, wickColor: color, borderColor: color };
     };
-    if (x.stochK && x.stochD) {
-      const st = stochRsi(closes);
-      lines.push([x.stochK, st.k], [x.stochD, st.d]);
-    }
     const fullKey = `${seriesKey}|${indicatorsKey}`;
     const warm = Math.min(warmup, Math.max(0, candles.length - 50));
     // Peu de semaines et de mois existent : toutes les bougies sont montrées, seules les EMA attendent.

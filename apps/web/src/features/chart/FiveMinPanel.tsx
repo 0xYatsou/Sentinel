@@ -3,6 +3,7 @@ import {
   INTERVAL_LABEL,
   type Candle,
   type FiveMin,
+  type FiveMinOptions,
   type Interval,
   type Side,
 } from '@sentinel/core';
@@ -19,6 +20,9 @@ const TREND_CLASS: Record<Side | 'none', string> = {
   none: 'text-muted',
 };
 
+const durationLabel = (ms: number) =>
+  ms >= 3_600_000 ? `${ms / 3_600_000} h` : `${ms / 60_000} min`;
+
 function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div>
@@ -31,11 +35,13 @@ function Item({ term, children }: { term: string; children: ReactNode }) {
 /** Tableau de 5Min : lecture de la dernière bougie de 5 min clôturée, sans recommandation. */
 export function FiveMinPanel({
   fiveMin,
+  options,
   candles,
   interval,
 }: {
   /** `null` hors bougies de 5 min. */
   fiveMin: FiveMin | null;
+  options: FiveMinOptions;
   candles: readonly Candle[];
   interval: Interval;
 }) {
@@ -65,8 +71,10 @@ export function FiveMinPanel({
                 {TREND[last.trend]}
               </span>
             </Item>
-            <Item term="Tendance 15 min">
-              {last.higher ? (
+            <Item term={`Tendance ${durationLabel(options.higherMs)}`}>
+              {!options.higher ? (
+                'Filtre désactivé'
+              ) : last.higher ? (
                 <span className={TREND_CLASS[last.higher]}>{TREND[last.higher]}</span>
               ) : (
                 'Historique insuffisant'
@@ -75,7 +83,7 @@ export function FiveMinPanel({
             <Item term="Prix et VWAP">
               {last.aboveVwap === null ? '—' : last.aboveVwap ? 'Au-dessus' : 'En dessous'}
             </Item>
-            <Item term="RSI 7">
+            <Item term={`RSI ${options.rsi}`}>
               {last.rsi.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}
             </Item>
           </dl>
@@ -87,7 +95,7 @@ export function FiveMinPanel({
         </>
       ) : (
         <p className="mt-1 text-xs text-muted">
-          Historique insuffisant : il faut environ 200 bougies de 5 min clôturées.
+          Historique insuffisant : il faut au moins {4 * options.trend} bougies de 5 min clôturées.
         </p>
       )}
     </section>

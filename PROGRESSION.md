@@ -337,6 +337,12 @@ Limites connues :
 - Vérifié dans Chrome, version de production locale et données réelles : règle ajoutée par un second appareil simulé, alerte du service avec son et notification, lecture partagée, service arrêté puis relancé sans doublon, 390, 1440 et 1920 px sans débordement. Le franchissement a été provoqué en modifiant la mémoire de la règle.
 - Non testé : deux vrais appareils, croisement réel constaté par le service, fonctionnement pendant plusieurs jours, Cloudflare.
 
+## Réglage des indicateurs (15/12/2026)
+
+- Menu « Indicateurs » > « Régler les indicateurs » : périodes et seuils de l'EMA 50, de l'EMA 200, du RSI, du Stoch RSI, de SignalPro et de 5Min (filtres compris), pour les indicateurs cochés. Bouton « Valeurs d'origine » par indicateur. Réglages gardés dans ce navigateur (`sentinel.indicators.settings.v1`), valeurs hors bornes ramenées à l'origine.
+- L'EMA 9/26 reste fixe : scanner et alertes la suivent. Les EMA sont limitées à 200 (affichées après 4 × leur période, sur 1 000 bougies chargées) ; une seule courbe par période, même si plusieurs indicateurs la demandent.
+- Vérifié dans Chrome (390, 1440, 1920 px, sans débordement) : changement de périodes reporté sur le graphique, la légende et les tableaux, saisie hors bornes refusée avec message, retour aux valeurs d'origine.
+
 ## Indicateur 5Min (reprise après repli) (15/12/2026)
 
 - Reprise neutre du script Pine `5Min.pine` de l'utilisateur, en bougies de 5 min seulement (sur les autres intervalles, le tableau invite à passer en 5m et rien n'est tracé). Calculs dans `packages/core/src/fiveMin.ts`, avec tests.
@@ -354,7 +360,7 @@ Limites connues :
 
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (369 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (372 tests).
 
 À faire ensuite, avec l'accord de l'utilisateur :
 

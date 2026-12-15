@@ -27,15 +27,12 @@ import { TradingViewChart } from './TradingViewChart.tsx';
 import { tradingViewSymbol } from './tradingView.ts';
 import { CHART_VIEWS, CHART_VIEW_LABEL, useChartView, type ChartView } from './useChartView.ts';
 import { DRAWING_HINT, DRAWING_LABEL, useDrawings } from './useDrawings.ts';
-import {
-  INDICATORS,
-  INDICATOR_COLOR,
-  INDICATOR_LABEL,
-  useIndicators,
-  type IndicatorSet,
-} from './useIndicators.ts';
+import { INDICATORS, INDICATOR_COLOR, useIndicators, type IndicatorSet } from './useIndicators.ts';
 import { FiveMinPanel } from './FiveMinPanel.tsx';
 import { SignalProPanel } from './SignalProPanel.tsx';
+import { IndicatorPanel } from './IndicatorPanel.tsx';
+import { indicatorLabel, overlayEmas } from './indicatorSettings.ts';
+import type { ChartIndicators } from './PriceChart.tsx';
 import { ZonePanel } from './ZonePanel.tsx';
 import { useKillzoneBands, useSessionLines, useZoneSettings } from './useZones.ts';
 import { LEVEL_GROUPS, LEVEL_GROUP_LABEL, useLevelGroups, useLevels } from './useLevels.ts';
@@ -118,6 +115,7 @@ export function ChartCard({
   const zoneApi = useZoneSettings();
   const zones = zoneApi.settings;
   const [tuning, setTuning] = useState(false);
+  const [tuningIndicators, setTuningIndicators] = useState(false);
   // Une bande de deux heures n'a pas de sens sur des bougies de 4 h ou d'un jour.
   const daily = interval === '1d' || isCalendarInterval(interval);
   const bandsAvailable = interval !== '4h' && !daily;
@@ -131,18 +129,26 @@ export function ChartCard({
   // Le VWAP est ancré sur la journée UTC : sans objet à partir des bougies d'un jour.
   const vwapAvailable = !daily;
   const shown: IndicatorSet = { ...indicators.set, vwap: indicators.set.vwap && vwapAvailable };
+  const { settings } = indicators;
   const closedCount = closedCandles(candles, now).length;
   const lastClosed = candles[closedCount - 1];
   const signal = useMemo(
-    () => (shown.signalPro ? signalPro(candles, closedCount) : null),
-    [shown.signalPro, candles, closedCount],
+    () => (shown.signalPro ? signalPro(candles, closedCount, settings.signalPro) : null),
+    [shown.signalPro, candles, closedCount, settings.signalPro],
   );
   // 5Min est prévu pour des bougies de 5 minutes : rien n'est tracé sur les autres intervalles.
   const fiveMinOn = shown.fiveMin && interval === '5m';
   const fiveMin = useMemo(
-    () => (fiveMinOn ? readFiveMin(candles, closedCount) : null),
-    [fiveMinOn, candles, closedCount],
+    () => (fiveMinOn ? readFiveMin(candles, closedCount, settings.fiveMin) : null),
+    [fiveMinOn, candles, closedCount, settings.fiveMin],
   );
+  const emas = overlayEmas({ ...shown, fiveMin: fiveMinOn }, settings);
+  const chartIndicators: ChartIndicators = {
+    emas,
+    vwap: shown.vwap || fiveMinOn,
+    rsi: shown.rsi ? settings.rsi : null,
+    stochRsi: shown.stochRsi ? settings.stochRsi : null,
+  };
   const current = candles.at(-1);
   const closesIn = current && current.closeTime >= now ? current.closeTime + 1 - now : null;
   const instrument = source.instrument(coin);
@@ -208,14 +214,15 @@ export function ChartCard({
           signal et l’ADX 14 au-dessus de 20 avec +DI au-dessus de −DI ; baissière, l’inverse avec
           RSI entre 30 et 50. Flèche au début de chaque confluence, bougies clôturées colorées selon
           l’état (gris : aucune). Ce n’est pas un conseil : ni achat, ni vente, ni entrée, ni stop,
-          ni objectif. 5Min (reprise après repli) : reprise de ton script Pine, en bougies de 5 min
-          seulement. Tendance haussière si la clôture est au-dessus de l’EMA 50 et du VWAP, l’EMA 9
-          au-dessus de l’EMA 21, et la dernière bougie de 15 min clôturée au-dessus de son EMA 50
-          (15 min reconstituées avec les bougies de 5 min, alignées sur l’heure UTC). Flèche jaune «
-          R » quand le prix a touché l’EMA 9 dans les 3 dernières bougies puis clôture au-delà,
-          bougie de même sens et au-delà de l’extrême précédent, RSI 7 entre 50 et 75 (25 et 50 à la
-          baisse), volume au-dessus de sa moyenne sur 20 bougies, au moins 3 bougies après la flèche
-          précédente. Là encore, aucun conseil.
+          ni objectif. Les valeurs citées ici sont celles d’origine, modifiables avec « Régler les
+          indicateurs ». 5Min (reprise après repli) : reprise de ton script Pine, en bougies de 5
+          min seulement. Tendance haussière si la clôture est au-dessus de l’EMA 50 et du VWAP,
+          l’EMA 9 au-dessus de l’EMA 21, et la dernière bougie de 15 min clôturée au-dessus de son
+          EMA 50 (15 min reconstituées avec les bougies de 5 min, alignées sur l’heure UTC). Flèche
+          jaune « R » quand le prix a touché l’EMA 9 dans les 3 dernières bougies puis clôture
+          au-delà, bougie de même sens et au-delà de l’extrême précédent, RSI 7 entre 50 et 75 (25
+          et 50 à la baisse), volume au-dessus de sa moyenne sur 20 bougies, au moins 3 bougies
+          après la flèche précédente. Là encore, aucun conseil.
         </p>
       }
     >
@@ -284,23 +291,39 @@ export function ChartCard({
               dense
             />
             <Menu label="Indicateurs" count={INDICATORS.filter((id) => shown[id]).length}>
-              {() =>
-                INDICATORS.map((id) => {
-                  const disabled = id === 'vwap' && !vwapAvailable;
-                  return (
-                    <MenuToggle
-                      key={id}
-                      checked={shown[id]}
-                      disabled={disabled}
-                      color={INDICATOR_COLOR[id]}
-                      hint={disabled ? 'Sans objet à partir des bougies d’un jour' : undefined}
-                      onChange={() => indicators.toggle(id)}
-                    >
-                      {INDICATOR_LABEL[id]}
-                    </MenuToggle>
-                  );
-                })
-              }
+              {(close) => (
+                <>
+                  {INDICATORS.map((id) => {
+                    const disabled = id === 'vwap' && !vwapAvailable;
+                    return (
+                      <MenuToggle
+                        key={id}
+                        checked={shown[id]}
+                        disabled={disabled}
+                        color={INDICATOR_COLOR[id]}
+                        hint={disabled ? 'Sans objet à partir des bougies d’un jour' : undefined}
+                        onChange={() => indicators.toggle(id)}
+                      >
+                        {indicatorLabel(id, settings)}
+                      </MenuToggle>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    aria-expanded={tuningIndicators}
+                    aria-controls="indicator-settings"
+                    onClick={() => {
+                      setTuningIndicators((v) => !v);
+                      close();
+                    }}
+                    className="mt-1 min-h-10 w-full rounded-lg border-t border-line/60 px-2.5 text-left text-sm text-muted hover:bg-line/60 hover:text-text"
+                  >
+                    {tuningIndicators
+                      ? 'Fermer le réglage des indicateurs'
+                      : 'Régler les indicateurs'}
+                  </button>
+                </>
+              )}
             </Menu>
             <Menu label="Niveaux" count={levelCount}>
               {(close) => (
@@ -341,21 +364,14 @@ export function ChartCard({
             <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted sm:ml-auto">
               <Key color="var(--color-mint)">EMA 9</Key>
               <Key color="var(--color-warn)">EMA 26</Key>
-              {INDICATORS.filter((id) => shown[id] && id !== 'signalPro' && id !== 'fiveMin').map(
-                (id) => (
-                  <Key key={id} color={INDICATOR_COLOR[id]}>
-                    {INDICATOR_LABEL[id]}
-                  </Key>
-                ),
+              {emas.map((e) => (
+                <Key key={e.period} color={e.color}>{`EMA ${e.period}`}</Key>
+              ))}
+              {chartIndicators.vwap && <Key color={INDICATOR_COLOR.vwap}>VWAP</Key>}
+              {shown.rsi && (
+                <Key color={INDICATOR_COLOR.rsi}>{indicatorLabel('rsi', settings)}</Key>
               )}
-              {(shown.signalPro || fiveMinOn) && (
-                <Key color={INDICATOR_COLOR.signalPro}>EMA 21</Key>
-              )}
-              {shown.signalPro && !shown.ema200 && (
-                <Key color={INDICATOR_COLOR.ema200}>EMA 200</Key>
-              )}
-              {fiveMinOn && !shown.ema50 && <Key color={INDICATOR_COLOR.ema50}>EMA 50</Key>}
-              {fiveMinOn && !shown.vwap && <Key color={INDICATOR_COLOR.vwap}>VWAP</Key>}
+              {shown.stochRsi && <Key color={INDICATOR_COLOR.stochRsi}>Stoch RSI</Key>}
             </p>
           </>
         )}
@@ -374,6 +390,7 @@ export function ChartCard({
       )}
       {!external && (
         <>
+          {tuningIndicators && <IndicatorPanel api={indicators} shown={shown} />}
           {tuning && <ZonePanel api={zoneApi} />}
           {(sessions.failed || sessions.missing.length > 0) && (
             <p role="status" className="mb-2 text-xs text-warn">
@@ -410,7 +427,7 @@ export function ChartCard({
               ) : (
                 <PriceChart
                   candles={candles}
-                  indicators={{ ...shown, fiveMin: fiveMinOn }}
+                  indicators={chartIndicators}
                   signal={signal}
                   fiveMin={fiveMin}
                   levels={levels}
@@ -427,11 +444,17 @@ export function ChartCard({
             </div>
           </div>
           {shown.fiveMin && (
-            <FiveMinPanel fiveMin={fiveMin} candles={candles} interval={interval} />
+            <FiveMinPanel
+              fiveMin={fiveMin}
+              options={settings.fiveMin}
+              candles={candles}
+              interval={interval}
+            />
           )}
           {signal && (
             <SignalProPanel
               signal={signal}
+              options={settings.signalPro}
               candles={candles}
               quote={instrument.quote}
               interval={interval}

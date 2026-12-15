@@ -6,8 +6,11 @@ import {
   HistogramSeries,
   LineSeries,
   createChart,
+  createSeriesMarkers,
   LineStyle,
   type IChartApi,
+  type ISeriesMarkersPluginApi,
+  type Time,
   type IPriceLine,
   type ISeriesApi,
   type UTCTimestamp,
@@ -22,6 +25,7 @@ import {
   type Candle,
   type Interval,
   type Levels,
+  type SignalPro,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
 import { BandsPrimitive, type Band } from './BandsPrimitive.ts';
@@ -48,6 +52,8 @@ const COLORS = {
   down: '#F06B78',
   ema9: '#50D2C1',
   ema26: '#F5A524',
+  /** Bougie clôturée sans confluence SignalPro. */
+  neutral: '#64748B',
 };
 
 const toTime = (ms: number) => Math.floor(ms / 1000) as UTCTimestamp;
@@ -98,6 +104,8 @@ interface Extra {
   rsi?: ISeriesApi<'Line'>;
   stochK?: ISeriesApi<'Line'>;
   stochD?: ISeriesApi<'Line'>;
+  signalSlow?: ISeriesApi<'Line'>;
+  signalTrend?: ISeriesApi<'Line'>;
 }
 
 type Point = number | null | undefined;
@@ -106,6 +114,8 @@ interface PriceChartProps {
   candles: readonly Candle[];
   /** Indicateurs facultatifs affichés (EMA 50/200, VWAP sur le graphique ; RSI et Stoch RSI en panneaux). */
   indicators: IndicatorSet;
+  /** Confluence SignalPro, calculée quand l'indicateur est affiché. */
+  signal: SignalPro | null;
   /** Niveaux (Opens, hauts et bas précédents) et groupes affichés. */
   levels: Levels | null;
   levelGroups: LevelGroupSet;
@@ -132,6 +142,7 @@ interface PriceChartProps {
 export function PriceChart({
   candles,
   indicators,
+  signal,
   levels,
   levelGroups,
   sessionLines,
@@ -145,6 +156,7 @@ export function PriceChart({
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<Series | null>(null);
+  const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const loadedKey = useRef<string | null>(null);
   const loadedLen = useRef(0);
   const extra = useRef<Extra>({});
@@ -213,6 +225,7 @@ export function PriceChart({
       }),
     };
     c.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    markers.current = createSeriesMarkers(s.candles, []);
     const zones = new BandsPrimitive();
     s.candles.attachPrimitive(zones);
     bandLayer.current = zones;
@@ -231,6 +244,7 @@ export function PriceChart({
       pointer.current = null;
       chart.current = null;
       series.current = null;
+      markers.current = null;
       loadedKey.current = null;
       extra.current = {};
       levelLines.current = [];
@@ -287,6 +301,11 @@ export function PriceChart({
     if (on.has('ema50')) next.ema50 = line(INDICATOR_COLOR.ema50, 'EMA 50');
     if (on.has('ema200')) next.ema200 = line(INDICATOR_COLOR.ema200, 'EMA 200');
     if (on.has('vwap')) next.vwap = line(INDICATOR_COLOR.vwap, 'VWAP');
+    if (on.has('signalPro')) {
+      next.signalSlow = line(INDICATOR_COLOR.signalPro, 'EMA 21');
+      // L'EMA 200 de fond, si elle n'est pas déjà affichée.
+      if (!on.has('ema200')) next.signalTrend = line(INDICATOR_COLOR.ema200, 'EMA 200');
+    }
     let pane = 1;
     if (on.has('rsi')) {
       next.rsi = line(INDICATOR_COLOR.rsi, 'RSI 14', pane++);
@@ -340,6 +359,7 @@ export function PriceChart({
       s.ema9.setData([]);
       s.ema26.setData([]);
       for (const x of Object.values(extra.current)) x.setData([]);
+      markers.current?.setMarkers([]);
       loadedKey.current = null;
       loadedLen.current = 0;
       return;
@@ -354,7 +374,16 @@ export function PriceChart({
       [x.ema200, x.ema200 ? cut(ema(closes, 200), emaDisplayFrom(200)) : []],
       [x.vwap, x.vwap ? vwapDaily(candles) : []],
       [x.rsi, x.rsi ? rsi(closes, 14) : []],
+      [x.signalSlow, signal ? cut(signal.emaSlow, warmup) : []],
+      [x.signalTrend, signal ? cut(signal.emaTrend, emaDisplayFrom(200)) : []],
     ];
+    const states = signal?.state ?? [];
+    const tint = (i: number) => {
+      const st = states[i];
+      if (st == null) return {};
+      const color = st === 'up' ? COLORS.up : st === 'down' ? COLORS.down : COLORS.neutral;
+      return { color, wickColor: color, borderColor: color };
+    };
     if (x.stochK && x.stochD) {
       const st = stochRsi(closes);
       lines.push([x.stochK, st.k], [x.stochD, st.d]);
@@ -373,6 +402,7 @@ export function PriceChart({
           high: c.high,
           low: c.low,
           close: c.close,
+          ...tint(i),
         },
         volume: {
           time: toTime(c.openTime),
@@ -426,6 +456,17 @@ export function PriceChart({
         });
       }
     }
+    // Début de chaque confluence, sur bougie clôturée : flèche, sans conseil d'achat ou de vente.
+    markers.current?.setMarkers(
+      (signal?.starts ?? [])
+        .filter((m) => m.index >= start)
+        .map((m) => ({
+          time: toTime((candles[m.index] as Candle).openTime),
+          position: m.state === 'up' ? ('belowBar' as const) : ('aboveBar' as const),
+          shape: m.state === 'up' ? ('arrowUp' as const) : ('arrowDown' as const),
+          color: m.state === 'up' ? COLORS.up : COLORS.down,
+        })),
+    );
     loadedKey.current = fullKey;
     loadedLen.current = candles.length;
     // Les dessins se repèrent sur les bougies réellement affichées.
@@ -436,7 +477,7 @@ export function PriceChart({
     };
     layer.current?.setAxis(axis);
     bandLayer.current?.setAxis(axis);
-  }, [candles, seriesKey, interval, warmup, indicatorsKey]);
+  }, [candles, seriesKey, interval, warmup, indicatorsKey, signal]);
 
   useEffect(() => {
     latestDrawings.current = drawings;

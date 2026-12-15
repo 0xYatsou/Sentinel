@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 /** Indicateurs facultatifs du graphique (l'EMA 9/26 est toujours affichée). */
-export const INDICATORS = ['ema50', 'ema200', 'vwap', 'rsi', 'stochRsi'] as const;
+export const INDICATORS = ['ema50', 'ema200', 'vwap', 'rsi', 'stochRsi', 'signalPro'] as const;
 export type IndicatorId = (typeof INDICATORS)[number];
 export type IndicatorSet = Record<IndicatorId, boolean>;
 
@@ -11,6 +11,7 @@ export const INDICATOR_LABEL: Record<IndicatorId, string> = {
   vwap: 'VWAP',
   rsi: 'RSI 14',
   stochRsi: 'Stoch RSI',
+  signalPro: 'SignalPro (confluence)',
 };
 
 /** Couleurs hors palette principale (turquoise et orange réservés à l'EMA 9/26). */
@@ -20,6 +21,8 @@ export const INDICATOR_COLOR: Record<IndicatorId, string> = {
   vwap: '#60A5FA',
   rsi: '#A78BFA',
   stochRsi: '#60A5FA',
+  /** EMA 21 de SignalPro. */
+  signalPro: '#F472B6',
 };
 
 const KEY = 'sentinel.indicators.v1';
@@ -29,6 +32,7 @@ const NONE: IndicatorSet = {
   vwap: false,
   rsi: false,
   stochRsi: false,
+  signalPro: false,
 };
 
 function load(): IndicatorSet {

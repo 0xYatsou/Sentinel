@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   EMA_WARMUP_BARS,
   INTERVAL_LABEL,
   closedCandles,
   isCalendarInterval,
+  signalPro,
   type ExchangeId,
   type Interval,
   type MarketKind,
@@ -32,6 +33,7 @@ import {
   useIndicators,
   type IndicatorSet,
 } from './useIndicators.ts';
+import { SignalProPanel } from './SignalProPanel.tsx';
 import { ZonePanel } from './ZonePanel.tsx';
 import { useKillzoneBands, useSessionLines, useZoneSettings } from './useZones.ts';
 import { LEVEL_GROUPS, LEVEL_GROUP_LABEL, useLevelGroups, useLevels } from './useLevels.ts';
@@ -127,7 +129,12 @@ export function ChartCard({
   // Le VWAP est ancré sur la journée UTC : sans objet à partir des bougies d'un jour.
   const vwapAvailable = !daily;
   const shown: IndicatorSet = { ...indicators.set, vwap: indicators.set.vwap && vwapAvailable };
-  const lastClosed = closedCandles(candles, now).at(-1);
+  const closedCount = closedCandles(candles, now).length;
+  const lastClosed = candles[closedCount - 1];
+  const signal = useMemo(
+    () => (shown.signalPro ? signalPro(candles, closedCount) : null),
+    [shown.signalPro, candles, closedCount],
+  );
   const current = candles.at(-1);
   const closesIn = current && current.closeTime >= now ? current.closeTime + 1 - now : null;
   const instrument = source.instrument(coin);
@@ -187,6 +194,13 @@ export function ChartCard({
           Charts™. Vue TradingView : graphique et données fournis par TradingView, chargés seulement
           si tu l’ouvres ; niveaux, Killzones et dessins de SENTINEL n’y figurent pas. Ses
           indicateurs et dessins s’effacent au rechargement de la page ou au changement de marché.
+          SignalPro (confluence) : reprise de ton script Pine en lecture de tendance seulement, sur
+          bougies clôturées. Confluence haussière si la clôture est au-dessus de l’EMA 200, l’EMA 9
+          au-dessus de l’EMA 21, le RSI 14 entre 50 et 70, le MACD (12, 26, 9) au-dessus de son
+          signal et l’ADX 14 au-dessus de 20 avec +DI au-dessus de −DI ; baissière, l’inverse avec
+          RSI entre 30 et 50. Flèche au début de chaque confluence, bougies clôturées colorées selon
+          l’état (gris : aucune). Ce n’est pas un conseil : ni achat, ni vente, ni entrée, ni stop,
+          ni objectif.
         </p>
       }
     >
@@ -312,11 +326,17 @@ export function ChartCard({
             <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted sm:ml-auto">
               <Key color="var(--color-mint)">EMA 9</Key>
               <Key color="var(--color-warn)">EMA 26</Key>
-              {INDICATORS.filter((id) => shown[id]).map((id) => (
+              {INDICATORS.filter((id) => shown[id] && id !== 'signalPro').map((id) => (
                 <Key key={id} color={INDICATOR_COLOR[id]}>
                   {INDICATOR_LABEL[id]}
                 </Key>
               ))}
+              {shown.signalPro && (
+                <>
+                  <Key color={INDICATOR_COLOR.signalPro}>EMA 21</Key>
+                  {!shown.ema200 && <Key color={INDICATOR_COLOR.ema200}>EMA 200</Key>}
+                </>
+              )}
             </p>
           </>
         )}
@@ -372,6 +392,7 @@ export function ChartCard({
                 <PriceChart
                   candles={candles}
                   indicators={shown}
+                  signal={signal}
                   levels={levels}
                   levelGroups={groups.set}
                   sessionLines={sessions.lines}
@@ -385,6 +406,14 @@ export function ChartCard({
               )}
             </div>
           </div>
+          {signal && (
+            <SignalProPanel
+              signal={signal}
+              candles={candles}
+              quote={instrument.quote}
+              interval={interval}
+            />
+          )}
         </>
       )}
     </Card>

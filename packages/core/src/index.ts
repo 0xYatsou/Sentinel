@@ -4,6 +4,7 @@ export * from './marketList.ts';
 export * from './candles.ts';
 export * from './ema.ts';
 export * from './indicators.ts';
+export * from './signalPro.ts';
 export * from './levels.ts';
 export * from './calendarBars.ts';
 export * from './drawings.ts';

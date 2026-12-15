@@ -337,9 +337,17 @@ Limites connues :
 - Vérifié dans Chrome, version de production locale et données réelles : règle ajoutée par un second appareil simulé, alerte du service avec son et notification, lecture partagée, service arrêté puis relancé sans doublon, 390, 1440 et 1920 px sans débordement. Le franchissement a été provoqué en modifiant la mémoire de la règle.
 - Non testé : deux vrais appareils, croisement réel constaté par le service, fonctionnement pendant plusieurs jours, Cloudflare.
 
+## Indicateur SignalPro (confluence) (15/12/2026)
+
+- Reprise du script Pine de l'utilisateur (`SignalPro.pine`) dans le graphique Sentinel, menu « Indicateurs ». Calculs dans `packages/core/src/signalPro.ts` (EMA 9/21/200, RSI 14, MACD 12/26/9, ADX et DI 14, ATR 14, filtre de volume facultatif), avec tests.
+- Version neutre, à la demande de l'utilisateur et conformément aux règles du projet : état de confluence haussière, baissière ou aucune, sur bougies clôturées ; flèche au début de chaque confluence ; bougies clôturées colorées selon l'état ; tableau sous le graphique. Ni signal d'achat ou de vente, ni entrée, ni stop, ni objectif, ni position.
+- Différence avec le script : sans notion de position, une flèche marque chaque début de confluence, même si le script l'aurait ignoré pendant une « position » ouverte.
+- Vérifié dans Chrome (BTC Hyperliquid, 1 h) à 390, 1440 et 1920 px, sans débordement. Sur 1 semaine et 1 mois, l'historique ne suffit pas pour l'EMA 200 : le tableau l'indique. Valeurs non comparées une à une avec TradingView.
+- Possible ensuite : une règle d'alerte « changement de confluence SignalPro ».
+
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (354 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (363 tests).
 
 À faire ensuite, avec l'accord de l'utilisateur :
 

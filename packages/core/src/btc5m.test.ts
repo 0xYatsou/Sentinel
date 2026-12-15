@@ -6,6 +6,7 @@ import type { Candle } from './market.ts';
 const M5 = 5 * 60_000;
 /** Mardi 15 décembre 2026, 00:00 UTC (Londres à l'heure d'hiver, UTC+0). */
 const DAY = Date.UTC(2026, 11, 15);
+const at = (h: number, m: number, day = DAY) => day + (h * 60 + m) * 60_000;
 
 interface Spec {
   open: number;
@@ -26,65 +27,97 @@ const candle = (t: number, s: Spec): Candle => ({
 const calm = (k: number, base = 100): Spec =>
   k % 2 === 0 ? { open: base + 0.2, close: base - 0.2 } : { open: base - 0.2, close: base + 0.2 };
 
-/** Matinée de Londres : range d'ouverture 99-101, cassure à 08:30, repli à 08:45. */
-function london(day = DAY): Candle[] {
-  const at = (h: number, m: number) => day + (h * 60 + m) * 60_000;
+/**
+ * Matinée de Londres : range d'ouverture 99-101, cassure à 08:30, bougie de 08:35 au choix,
+ * puis un retour sur 101 à 08:45.
+ */
+function london(day = DAY, at835?: Spec): Candle[] {
   const out: Candle[] = [];
-  for (let t = day; t < at(8, 0); t += M5) out.push(candle(t, calm(out.length)));
+  for (let t = day; t < at(8, 0, day); t += M5) out.push(candle(t, calm(out.length)));
   for (let k = 0; k < 3; k++)
-    out.push(candle(at(8, 5 * k), { open: 100, close: 100, high: 101, low: 99 }));
-  for (let k = 0; k < 3; k++) out.push(candle(at(8, 15 + 5 * k), calm(k)));
-  out.push(candle(at(8, 30), { open: 100.2, close: 101.5, high: 101.6, low: 100.1, volume: 30 }));
-  out.push(candle(at(8, 35), { open: 101.6, close: 101.4, high: 101.7, low: 101.3 }));
-  out.push(candle(at(8, 40), { open: 101.5, close: 101.3, high: 101.6, low: 101.2 }));
-  out.push(candle(at(8, 45), { open: 101.1, close: 101.6, high: 101.7, low: 100.9, volume: 30 }));
-  for (let k = 0; k < 4; k++) out.push(candle(at(8, 50 + 5 * k), calm(k, 101.4)));
+    out.push(candle(at(8, 5 * k, day), { open: 100, close: 100, high: 101, low: 99 }));
+  for (let k = 0; k < 3; k++) out.push(candle(at(8, 15 + 5 * k, day), calm(k)));
+  out.push(
+    candle(at(8, 30, day), { open: 100.2, close: 101.5, high: 101.6, low: 100.1, volume: 30 }),
+  );
+  out.push(candle(at(8, 35, day), at835 ?? { open: 101.6, close: 101.4, high: 101.7, low: 101.3 }));
+  out.push(candle(at(8, 40, day), { open: 101.5, close: 101.3, high: 101.6, low: 101.2 }));
+  out.push(
+    candle(at(8, 45, day), { open: 101.1, close: 101.6, high: 101.7, low: 100.9, volume: 30 }),
+  );
+  for (let k = 0; k < 4; k++) out.push(candle(at(8, 50 + 5 * k, day), calm(k, 101.4)));
   return out;
 }
 const all = (cs: Candle[], side: Side | null = 'up') => cs.map(() => side);
+const idx = (cs: Candle[], h: number, m: number) => cs.findIndex((c) => c.openTime === at(h, m));
 
-describe('BTC5m, cassures et replis', () => {
-  it('range d’ouverture de Londres, cassure puis repli, qualité dorée', () => {
+describe('BTC5m, traduction du script', () => {
+  it('cassure dorée du range de Londres : entrée, stop, objectif et taille', () => {
     const cs = london();
     const r = btc5m(cs, cs.length, all(cs));
-    expect(r.ranges).toHaveLength(1);
-    expect(r.ranges[0]).toMatchObject({ session: 'london', high: 101, low: 99 });
-    const at = (h: number, m: number) =>
-      cs.findIndex((c) => c.openTime === DAY + (h * 60 + m) * 60_000);
-    expect(r.signals).toEqual([
-      { index: at(8, 30), side: 'up', kind: 'breakout', quality: 'gold', range: 'london' },
-      { index: at(8, 45), side: 'up', kind: 'retest', quality: 'gold', range: 'london' },
-    ]);
-    expect(r.last?.session).toEqual({ name: 'london', phase: 'window' });
+    expect(r.signals).toHaveLength(1);
+    const s = r.signals[0];
+    expect(s).toMatchObject({ index: idx(cs, 8, 30), side: 'up', breakout: true, quality: 2 });
+    expect(s?.entry).toBe(101.5);
+    const risk = (s?.entry ?? 0) - (s?.sl ?? 0);
+    expect(risk).toBeGreaterThan(0);
+    expect(s?.tp).toBeCloseTo((s?.entry ?? 0) + 2 * risk, 9);
+    // Taille arrondie au pas de 0,00001 BTC, pour 50 $ de risque.
+    expect((s?.qty ?? 0) * risk).toBeLessThanOrEqual(50);
+    expect(((s?.qty ?? 0) + 0.00001) * risk).toBeGreaterThan(50);
   });
 
-  it('tendance contraire : repères pâles, masqués sur demande', () => {
+  it('trade suivi : pas de repli dans le même sens, alerte de temps après 3 bougies', () => {
     const cs = london();
-    const r = btc5m(cs, cs.length, all(cs, 'down'));
-    expect(r.signals.map((s) => s.quality)).toEqual(['weak', 'weak']);
+    const r = btc5m(cs, cs.length, all(cs));
+    expect(r.exits).toEqual([{ index: idx(cs, 8, 45), kind: 'TEMPS', price: 101.6, side: 'up' }]);
+    expect(r.dashboard?.trade).toEqual({ side: 'up', qty: r.signals[0]?.qty });
+    // Lignes prolongées jusqu'à la dernière bougie tant que le trade est suivi.
+    expect(r.signals[0]?.end).toBe(cs.length - 1);
+  });
+
+  it('stop touché, puis repli doré sur le niveau cassé', () => {
+    const cs = london(DAY, { open: 101.6, close: 101.0, high: 101.7, low: 100.0 });
+    const r = btc5m(cs, cs.length, all(cs));
+    expect(r.exits[0]).toMatchObject({ index: idx(cs, 8, 35), kind: 'SL', side: 'up' });
+    expect(r.exits[0]?.price).toBe(r.signals[0]?.sl);
+    expect(r.signals[0]?.end).toBe(idx(cs, 8, 35));
+    expect(r.signals[1]).toMatchObject({ index: idx(cs, 8, 45), breakout: false, quality: 2 });
+  });
+
+  it('tendance contraire : signaux pâles, masqués sur demande', () => {
+    const cs = london();
+    expect(btc5m(cs, cs.length, all(cs, 'down')).signals.map((s) => s.quality)).toEqual([0]);
     expect(btc5m(cs, cs.length, all(cs, 'down'), { weak: false }).signals).toEqual([]);
   });
 
-  it('respecte le délai entre deux repères et ignore la bougie en cours', () => {
+  it('rectangle de Londres, tableau de bord, bougie en cours sans signal', () => {
     const cs = london();
-    const spaced = btc5m(cs, cs.length, all(cs), { cooldown: 5 }).signals;
-    // Le repli de 08:45 est trop proche ; le suivant, dans le délai, est repéré.
-    expect(spaced.map((x) => x.kind)).toEqual(['breakout', 'retest']);
-    expect((spaced[1]?.index ?? 0) - (spaced[0]?.index ?? 0)).toBeGreaterThanOrEqual(5);
-    const breakout = btc5m(cs, cs.length, all(cs)).signals[0]?.index ?? 0;
+    const r = btc5m(cs, cs.length, all(cs));
+    expect(r.boxes).toEqual([
+      { session: 'london', start: at(8, 0), end: at(9, 5), high: 101, low: 99 },
+    ]);
+    expect(r.dashboard).toMatchObject({
+      session: 'Londres ★',
+      goldWindow: true,
+      higher: 'up',
+      rangeName: 'range Londres',
+    });
+    const breakout = idx(cs, 8, 30);
     expect(btc5m(cs, breakout, all(cs)).signals).toEqual([]);
   });
 
-  it('pas de range d’ouverture le week-end : range de la dernière heure, qualité normale', () => {
+  it('week-end : ni range d’ouverture ni signal doré', () => {
     const saturday = DAY + 4 * 86_400_000;
     const cs = london(saturday);
     const r = btc5m(cs, cs.length, all(cs));
-    expect(r.ranges).toEqual([]);
-    expect(r.signals.every((s) => s.range === 'hour' && s.quality !== 'gold')).toBe(true);
+    expect(r.boxes).toEqual([]);
+    expect(r.signals.every((s) => s.quality !== 2)).toBe(true);
+    expect(r.dashboard?.session).toBe('Hors session');
   });
 });
 
-describe('unité supérieure fournie', () => {
+describe('unité supérieure', () => {
   it('lit la dernière bougie close avant l’ouverture, après 4 × la période', () => {
     const H = 3_600_000;
     const higher = Array.from({ length: 30 }, (_, k) => ({
@@ -98,7 +131,6 @@ describe('unité supérieure fournie', () => {
     }));
     const five = Array.from({ length: 12 * 30 }, (_, k) => candle(k * M5, calm(k)));
     const t = higherTrendFrom(five, higher, 5);
-    // Période 5 : valeur à partir de la 20e bougie horaire, lue pendant l'heure suivante.
     expect(t[12 * 20]).toBeNull();
     expect(t[12 * 21]).toBe('up');
     expect(t[12 * 21 + 11]).toBe('up');

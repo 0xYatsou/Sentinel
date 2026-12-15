@@ -37,3 +37,4 @@ Monorepo npm : `apps/web` (React 19, Vite, Tailwind, Lightweight Charts), `apps/
 - Worker et déploiement : `cloudflare:workers-best-practices`, `cloudflare:wrangler`.
 - Sécurité : `security-review` avant chaque étape qui touche aux secrets, au Worker ou aux alertes.
 - Skills de finance (`equity-research`, `finance`, conseillers) : seulement pour structurer des faits (calendrier d'événements, briefing de 9 h 30). SENTINEL ne donne jamais de conseil d'investissement, de recommandation d'achat ou de vente, ni d'ordre.
+- Exception décidée par l'utilisateur le 15/12/2026 : l'indicateur BTC5m du graphique reproduit à l'identique son script Pine `BTC5m.pine`, signaux ACHAT / VENTE, entrée, SL, TP et taille compris. Affichage seulement : aucun ordre, aucune connexion à une plateforme. Les autres indicateurs restent neutres.

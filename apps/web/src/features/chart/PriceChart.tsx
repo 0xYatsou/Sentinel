@@ -22,15 +22,16 @@ import {
   rsi,
   stochRsi,
   vwapDaily,
+  BTC5M_COLORS,
   type Candle,
   type Interval,
   type Levels,
-  type Btc5m,
   type FiveMin,
   type SignalPro,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
 import { BandsPrimitive, type Band } from './BandsPrimitive.ts';
+import { Btc5mPrimitive, type Btc5mDrawing } from './Btc5mPrimitive.ts';
 import { attachDrawingPointer, type DrawingPointer } from './drawingPointer.ts';
 import { DrawingsPrimitive } from './DrawingsPrimitive.ts';
 import type { DrawingsApi } from './useDrawings.ts';
@@ -103,6 +104,7 @@ interface Series {
 interface Extra {
   emas: { period: number; series: ISeriesApi<'Line'> }[];
   vwap?: ISeriesApi<'Line'>;
+  btc5mVwap?: ISeriesApi<'Line'>;
   rsi?: ISeriesApi<'Line'>;
   stochK?: ISeriesApi<'Line'>;
   stochD?: ISeriesApi<'Line'>;
@@ -113,6 +115,10 @@ export interface ChartIndicators {
   /** EMA en plus de l'EMA 9/26, une courbe par période. */
   emas: OverlayEma[];
   vwap: boolean;
+  /** VWAP de BTC5m : points violets (`plot.style_circles`). */
+  btc5mVwap: boolean;
+  /** Masque l'EMA 9/26, que le script BTC5m ne trace pas. */
+  hideBaseEmas: boolean;
   rsi: { period: number; high: number; low: number } | null;
   stochRsi: { rsi: number; stoch: number; k: number; d: number; high: number; low: number } | null;
 }
@@ -127,8 +133,8 @@ interface PriceChartProps {
   signal: SignalPro | null;
   /** Reprises de 5Min, calculées en bougies de 5 min quand l'indicateur est affiché. */
   fiveMin: FiveMin | null;
-  /** Cassures et replis de BTC5m, en bougies de 5 min. */
-  btc5m: Btc5m | null;
+  /** Dessins de BTC5m (flèches, lignes Entrée / SL / TP, sorties). */
+  btc5m: Btc5mDrawing | null;
   /** Niveaux (Opens, hauts et bas précédents) et groupes affichés. */
   levels: Levels | null;
   levelGroups: LevelGroupSet;
@@ -178,6 +184,7 @@ export function PriceChart({
   const levelLines = useRef<IPriceLine[]>([]);
   const layer = useRef<DrawingsPrimitive | null>(null);
   const bandLayer = useRef<BandsPrimitive | null>(null);
+  const btcLayer = useRef<Btc5mPrimitive | null>(null);
   const pointer = useRef<DrawingPointer | null>(null);
   const latestDrawings = useRef(drawings);
   const groupsKey = LEVEL_GROUPS.filter((g) => levelGroups[g]).join(',');
@@ -241,6 +248,9 @@ export function PriceChart({
     };
     c.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     markers.current = createSeriesMarkers(s.candles, []);
+    const btc = new Btc5mPrimitive();
+    s.candles.attachPrimitive(btc);
+    btcLayer.current = btc;
     const zones = new BandsPrimitive();
     s.candles.attachPrimitive(zones);
     bandLayer.current = zones;
@@ -256,6 +266,7 @@ export function PriceChart({
       c.remove();
       layer.current = null;
       bandLayer.current = null;
+      btcLayer.current = null;
       pointer.current = null;
       chart.current = null;
       series.current = null;
@@ -317,6 +328,21 @@ export function PriceChart({
       emas: on.emas.map((e) => ({ period: e.period, series: line(e.color, `EMA ${e.period}`) })),
     };
     if (on.vwap) next.vwap = line(INDICATOR_COLOR.vwap, 'VWAP');
+    if (on.btc5mVwap)
+      next.btc5mVwap = c.addSeries(LineSeries, {
+        color: BTC5M_COLORS.vwap,
+        lineWidth: 2,
+        lineVisible: false,
+        pointMarkersVisible: true,
+        pointMarkersRadius: 1.5,
+        title: 'VWAP',
+        priceLineVisible: false,
+        crosshairMarkerVisible: false,
+        priceFormat: price,
+      });
+    const base = series.current;
+    base?.ema9.applyOptions({ visible: !on.hideBaseEmas });
+    base?.ema26.applyOptions({ visible: !on.hideBaseEmas });
     let pane = 1;
     if (on.rsi) {
       next.rsi = line(INDICATOR_COLOR.rsi, `RSI ${on.rsi.period}`, pane++);
@@ -388,6 +414,7 @@ export function PriceChart({
         cut(ema(closes, e.period), emaDisplayFrom(e.period)),
       ]),
       [x.vwap, x.vwap ? vwapDaily(candles) : []],
+      [x.btc5mVwap, x.btc5mVwap ? vwapDaily(candles) : []],
       [x.rsi, x.rsi && ind.rsi ? rsi(closes, ind.rsi.period) : []],
     ];
     if (x.stochK && x.stochD && ind.stochRsi) {
@@ -485,20 +512,6 @@ export function PriceChart({
           mark(m.index, m.state, m.state === 'up' ? COLORS.up : COLORS.down),
         ),
         ...(fiveMin?.signals ?? []).map((m) => mark(m.index, m.side, INDICATOR_COLOR.fiveMin, 'R')),
-        ...(btc5m?.signals ?? []).map((m) =>
-          mark(
-            m.index,
-            m.side,
-            m.quality === 'gold'
-              ? INDICATOR_COLOR.btc5m
-              : m.quality === 'weak'
-                ? COLORS.neutral
-                : m.side === 'up'
-                  ? COLORS.up
-                  : COLORS.down,
-            `${m.kind === 'breakout' ? 'Cassure' : 'Repli'}${m.quality === 'gold' ? ' ★' : ''}`,
-          ),
-        ),
       ]
         .filter((m) => Number(m.time) >= Number(toTime((candles[start] as Candle).openTime)))
         .sort((a, b) => Number(a.time) - Number(b.time)),
@@ -513,7 +526,10 @@ export function PriceChart({
     };
     layer.current?.setAxis(axis);
     bandLayer.current?.setAxis(axis);
-  }, [candles, seriesKey, interval, warmup, indicatorsKey, signal, fiveMin, btc5m]);
+    btcLayer.current?.setAxis(axis);
+  }, [candles, seriesKey, interval, warmup, indicatorsKey, signal, fiveMin]);
+
+  useEffect(() => btcLayer.current?.setDrawing(btc5m), [btc5m]);
 
   useEffect(() => {
     latestDrawings.current = drawings;

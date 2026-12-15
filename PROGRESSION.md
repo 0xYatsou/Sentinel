@@ -337,13 +337,15 @@ Limites connues :
 - Vérifié dans Chrome, version de production locale et données réelles : règle ajoutée par un second appareil simulé, alerte du service avec son et notification, lecture partagée, service arrêté puis relancé sans doublon, 390, 1440 et 1920 px sans débordement. Le franchissement a été provoqué en modifiant la mémoire de la règle.
 - Non testé : deux vrais appareils, croisement réel constaté par le service, fonctionnement pendant plusieurs jours, Cloudflare.
 
-## Indicateur BTC5m (cassures et replis) (15/12/2026)
+## Indicateur BTC5m, traduction exacte du script (15/12/2026)
 
-- Reprise neutre du script Pine `BTC5m.pine` de l'utilisateur, en bougies de 5 min seulement (tout marché, pas seulement BTC). Calculs dans `packages/core/src/btc5m.ts`, avec tests.
-- Ranges d'ouverture de Londres (08:00-08:15 heure de Londres, fenêtre dorée jusqu'à 10:00) et de New York (09:30-09:45 heure de New York, fenêtre jusqu'à 11:30), du lundi au vendredi, en rectangles dorés ; hors fenêtre, range des 12 dernières bougies. Cassures et replis sur le niveau cassé, taille du range en ATR 14, délai entre repères. Qualité : dorée (filtres alignés sur range d'ouverture pendant sa fenêtre), normale, pâle (un filtre manque, masquable).
-- Tendance d'unité supérieure (1 h par défaut, 15 min ou 4 h) relevée à part sur la même plateforme, chaque minute, sans repeint (dernière bougie close avant l'ouverture de la bougie de 5 min).
-- Laissé de côté : achat, vente, entrée, stop, objectif, taille en BTC, risque en dollars, suivi du trade et alertes de sortie (TP, SL, temps écoulé). Horaires des sessions non réglables pour l'instant.
-- Réglages dans « Régler les indicateurs ». Vérifié dans Chrome (BTC Hyperliquid, 5 min) à 390, 1440 et 1920 px, sans débordement. Valeurs non comparées une à une avec TradingView.
+- Décision de l'utilisateur (15/12/2026) : BTC5m reproduit à l'identique son script Pine `BTC5m.pine`, signaux ACHAT / VENTE, entrée, SL, TP et taille compris. Exception notée dans `CLAUDE.md`. Affichage seulement : aucun ordre, aucune connexion à une plateforme. Les autres indicateurs restent neutres.
+- Calculs dans `packages/core/src/btc5m.ts`, ligne à ligne et dans l'ordre du script : ranges d'ouverture de Londres et New York (lundi au vendredi, heure locale), range des 12 dernières bougies hors fenêtre, taille en ATR 14, cassures, replis, qualité (dorée, normale, pâle), délai entre signaux, suivi du trade (SL, TP, alerte de temps après 3 bougies, fin du suivi après 24), stop borné entre 0,3 et 1 ATR, objectif 2 R, taille arrondie au pas de 0,00001 BTC pour 50 $ de risque.
+- Dessin (`Btc5mPrimitive.ts`) : flèches dorées, vertes, rouges ou grises « ACHAT / VENTE » et « Cassure / Repli », lignes pointillées Entrée / SL / TP avec étiquettes, repères « SL ✗ », « TP ✓ » et « ⏱ 15 min », rectangles dorés « Londres » et « New York », VWAP en points violets, range 1h facultatif. Tableau de bord du script en haut à droite (`Btc5mDashboard.tsx`). EMA 9/26 masquées tant que BTC5m est affiché. Tous les réglages du script dans « Régler les indicateurs », sauf les horaires de session et les couleurs.
+- Le calcul tourne sur toutes les unités, comme dans TradingView ; hors 5 min, le tableau affiche « ⚠ passer en 5 min ».
+- Différences connues : 1 000 bougies chargées (les états du script partent de la première) ; alertes TradingView (`alert`, `alertcondition`) non reprises ; la tendance s'affiche « - » quelques secondes, le temps de charger l'unité supérieure.
+- Installation dans TradingView : code collé dans l'éditeur Pine et vérifié identique au fichier, mais non enregistré (offre gratuite limitée à un script, déjà occupé par « Mon perso »), ni ajouté au graphique.
+- Vérifié dans Chrome (BTC Hyperliquid, 5 min) à 390, 1440 et 1920 px, sans débordement. Valeurs non comparées une à une avec TradingView.
 
 ## Réglage des indicateurs (15/12/2026)
 
@@ -368,7 +370,7 @@ Limites connues :
 
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (377 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (379 tests).
 
 À faire ensuite, avec l'accord de l'utilisateur :
 

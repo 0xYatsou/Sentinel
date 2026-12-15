@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   EMA_WARMUP_BARS,
+  BTC5M_COLORS,
   INTERVAL_LABEL,
   closedCandles,
   isCalendarInterval,
@@ -30,7 +31,8 @@ import { tradingViewSymbol } from './tradingView.ts';
 import { CHART_VIEWS, CHART_VIEW_LABEL, useChartView, type ChartView } from './useChartView.ts';
 import { DRAWING_HINT, DRAWING_LABEL, useDrawings } from './useDrawings.ts';
 import { INDICATORS, INDICATOR_COLOR, useIndicators, type IndicatorSet } from './useIndicators.ts';
-import { Btc5mPanel } from './Btc5mPanel.tsx';
+import { Btc5mDashboard } from './Btc5mDashboard.tsx';
+import { btc5mDrawing } from './Btc5mPrimitive.ts';
 import { FiveMinPanel } from './FiveMinPanel.tsx';
 import { useHigherCandles } from './useHigherCandles.ts';
 import { SignalProPanel } from './SignalProPanel.tsx';
@@ -146,8 +148,8 @@ export function ChartCard({
     () => (fiveMinOn ? readFiveMin(candles, closedCount, settings.fiveMin) : null),
     [fiveMinOn, candles, closedCount, settings.fiveMin],
   );
-  // BTC5m aussi, avec la tendance d'une unité supérieure relue à part.
-  const btc5mOn = shown.btc5m && interval === '5m';
+  // BTC5m tourne sur toutes les unités, comme le script : son tableau signale l'unité attendue.
+  const btc5mOn = shown.btc5m;
   const { higherMs, higherLength } = settings.btc5m;
   const higherInterval: Interval =
     higherMs === 15 * 60_000 ? '15m' : higherMs === 4 * 3_600_000 ? '4h' : '1h';
@@ -158,12 +160,13 @@ export function ChartCard({
     const trend = higher ? higherTrendFrom(candles, higher, higherLength) : candles.map(() => null);
     return readBtc5m(candles, closedCount, trend, settings.btc5m);
   }, [btc5mOn, higherFeed.candles, candles, closedCount, higherLength, settings.btc5m]);
+  const btc5mBoxes = btc5m && settings.btc5m.boxes ? btc5m.boxes : null;
   const chartBands = useMemo(
     () =>
-      btc5m
+      btc5mBoxes
         ? [
             ...bands,
-            ...btc5m.ranges.map((r) => ({
+            ...btc5mBoxes.map((r) => ({
               start: r.start,
               end: r.end,
               label: r.session === 'london' ? 'Londres' : 'New York',
@@ -173,12 +176,18 @@ export function ChartCard({
             })),
           ]
         : bands,
-    [bands, btc5m],
+    [bands, btc5mBoxes],
+  );
+  const btc5mDraw = useMemo(
+    () => (btc5m ? btc5mDrawing(btc5m, candles, settings.btc5m) : null),
+    [btc5m, candles, settings.btc5m],
   );
   const emas = overlayEmas({ ...shown, fiveMin: fiveMinOn }, settings);
   const chartIndicators: ChartIndicators = {
     emas,
-    vwap: shown.vwap || fiveMinOn || btc5mOn,
+    vwap: shown.vwap || fiveMinOn,
+    btc5mVwap: btc5mOn && settings.btc5m.vwapLine,
+    hideBaseEmas: btc5mOn,
     rsi: shown.rsi ? settings.rsi : null,
     stochRsi: shown.stochRsi ? settings.stochRsi : null,
   };
@@ -405,12 +414,17 @@ export function ChartCard({
               )}
             </Menu>
             <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted sm:ml-auto">
-              <Key color="var(--color-mint)">EMA 9</Key>
-              <Key color="var(--color-warn)">EMA 26</Key>
+              {!btc5mOn && (
+                <>
+                  <Key color="var(--color-mint)">EMA 9</Key>
+                  <Key color="var(--color-warn)">EMA 26</Key>
+                </>
+              )}
               {emas.map((e) => (
                 <Key key={e.period} color={e.color}>{`EMA ${e.period}`}</Key>
               ))}
               {chartIndicators.vwap && <Key color={INDICATOR_COLOR.vwap}>VWAP</Key>}
+              {chartIndicators.btc5mVwap && <Key color={BTC5M_COLORS.vwap}>VWAP BTC5m</Key>}
               {shown.rsi && (
                 <Key color={INDICATOR_COLOR.rsi}>{indicatorLabel('rsi', settings)}</Key>
               )}
@@ -473,7 +487,7 @@ export function ChartCard({
                   indicators={chartIndicators}
                   signal={signal}
                   fiveMin={fiveMin}
-                  btc5m={btc5m}
+                  btc5m={btc5mDraw}
                   levels={levels}
                   levelGroups={groups.set}
                   sessionLines={sessions.lines}
@@ -485,18 +499,22 @@ export function ChartCard({
                   warmup={EMA_WARMUP_BARS}
                 />
               )}
+              {btc5m?.dashboard && settings.btc5m.dashboard && (
+                <Btc5mDashboard
+                  dashboard={btc5m.dashboard}
+                  options={settings.btc5m}
+                  fiveMinutes={interval === '5m'}
+                />
+              )}
             </div>
           </div>
           {shown.btc5m && (
-            <Btc5mPanel
-              btc5m={btc5m}
-              options={settings.btc5m}
-              higherInterval={higherInterval}
-              higherFailed={higherFeed.failed}
-              candles={candles}
-              quote={instrument.quote}
-              interval={interval}
-            />
+            <p className="text-xs text-muted">
+              BTC5m : traduction de ton script Pine, affichage seulement (aucun ordre).{' '}
+              {higherFeed.failed
+                ? `${source.label} n’a pas renvoyé les bougies ${INTERVAL_LABEL[higherInterval]} : tendance non lue.`
+                : `Tendance lue en ${INTERVAL_LABEL[higherInterval]} sur ${source.label}.`}
+            </p>
           )}
           {shown.fiveMin && (
             <FiveMinPanel

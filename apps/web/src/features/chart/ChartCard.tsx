@@ -4,6 +4,7 @@ import {
   INTERVAL_LABEL,
   closedCandles,
   isCalendarInterval,
+  fiveMin as readFiveMin,
   signalPro,
   type ExchangeId,
   type Interval,
@@ -33,6 +34,7 @@ import {
   useIndicators,
   type IndicatorSet,
 } from './useIndicators.ts';
+import { FiveMinPanel } from './FiveMinPanel.tsx';
 import { SignalProPanel } from './SignalProPanel.tsx';
 import { ZonePanel } from './ZonePanel.tsx';
 import { useKillzoneBands, useSessionLines, useZoneSettings } from './useZones.ts';
@@ -135,6 +137,12 @@ export function ChartCard({
     () => (shown.signalPro ? signalPro(candles, closedCount) : null),
     [shown.signalPro, candles, closedCount],
   );
+  // 5Min est prévu pour des bougies de 5 minutes : rien n'est tracé sur les autres intervalles.
+  const fiveMinOn = shown.fiveMin && interval === '5m';
+  const fiveMin = useMemo(
+    () => (fiveMinOn ? readFiveMin(candles, closedCount) : null),
+    [fiveMinOn, candles, closedCount],
+  );
   const current = candles.at(-1);
   const closesIn = current && current.closeTime >= now ? current.closeTime + 1 - now : null;
   const instrument = source.instrument(coin);
@@ -200,7 +208,14 @@ export function ChartCard({
           signal et l’ADX 14 au-dessus de 20 avec +DI au-dessus de −DI ; baissière, l’inverse avec
           RSI entre 30 et 50. Flèche au début de chaque confluence, bougies clôturées colorées selon
           l’état (gris : aucune). Ce n’est pas un conseil : ni achat, ni vente, ni entrée, ni stop,
-          ni objectif.
+          ni objectif. 5Min (reprise après repli) : reprise de ton script Pine, en bougies de 5 min
+          seulement. Tendance haussière si la clôture est au-dessus de l’EMA 50 et du VWAP, l’EMA 9
+          au-dessus de l’EMA 21, et la dernière bougie de 15 min clôturée au-dessus de son EMA 50
+          (15 min reconstituées avec les bougies de 5 min, alignées sur l’heure UTC). Flèche jaune «
+          R » quand le prix a touché l’EMA 9 dans les 3 dernières bougies puis clôture au-delà,
+          bougie de même sens et au-delà de l’extrême précédent, RSI 7 entre 50 et 75 (25 et 50 à la
+          baisse), volume au-dessus de sa moyenne sur 20 bougies, au moins 3 bougies après la flèche
+          précédente. Là encore, aucun conseil.
         </p>
       }
     >
@@ -326,17 +341,21 @@ export function ChartCard({
             <p className="flex flex-wrap gap-x-4 gap-y-1 px-2 text-xs text-muted sm:ml-auto">
               <Key color="var(--color-mint)">EMA 9</Key>
               <Key color="var(--color-warn)">EMA 26</Key>
-              {INDICATORS.filter((id) => shown[id] && id !== 'signalPro').map((id) => (
-                <Key key={id} color={INDICATOR_COLOR[id]}>
-                  {INDICATOR_LABEL[id]}
-                </Key>
-              ))}
-              {shown.signalPro && (
-                <>
-                  <Key color={INDICATOR_COLOR.signalPro}>EMA 21</Key>
-                  {!shown.ema200 && <Key color={INDICATOR_COLOR.ema200}>EMA 200</Key>}
-                </>
+              {INDICATORS.filter((id) => shown[id] && id !== 'signalPro' && id !== 'fiveMin').map(
+                (id) => (
+                  <Key key={id} color={INDICATOR_COLOR[id]}>
+                    {INDICATOR_LABEL[id]}
+                  </Key>
+                ),
               )}
+              {(shown.signalPro || fiveMinOn) && (
+                <Key color={INDICATOR_COLOR.signalPro}>EMA 21</Key>
+              )}
+              {shown.signalPro && !shown.ema200 && (
+                <Key color={INDICATOR_COLOR.ema200}>EMA 200</Key>
+              )}
+              {fiveMinOn && !shown.ema50 && <Key color={INDICATOR_COLOR.ema50}>EMA 50</Key>}
+              {fiveMinOn && !shown.vwap && <Key color={INDICATOR_COLOR.vwap}>VWAP</Key>}
             </p>
           </>
         )}
@@ -391,8 +410,9 @@ export function ChartCard({
               ) : (
                 <PriceChart
                   candles={candles}
-                  indicators={shown}
+                  indicators={{ ...shown, fiveMin: fiveMinOn }}
                   signal={signal}
+                  fiveMin={fiveMin}
                   levels={levels}
                   levelGroups={groups.set}
                   sessionLines={sessions.lines}
@@ -406,6 +426,9 @@ export function ChartCard({
               )}
             </div>
           </div>
+          {shown.fiveMin && (
+            <FiveMinPanel fiveMin={fiveMin} candles={candles} interval={interval} />
+          )}
           {signal && (
             <SignalProPanel
               signal={signal}

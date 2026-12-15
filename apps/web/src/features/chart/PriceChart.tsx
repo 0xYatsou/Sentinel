@@ -25,6 +25,7 @@ import {
   type Candle,
   type Interval,
   type Levels,
+  type FiveMin,
   type SignalPro,
 } from '@sentinel/core';
 import { formatPrice } from '../market/format.ts';
@@ -106,6 +107,8 @@ interface Extra {
   stochD?: ISeriesApi<'Line'>;
   signalSlow?: ISeriesApi<'Line'>;
   signalTrend?: ISeriesApi<'Line'>;
+  fiveEma50?: ISeriesApi<'Line'>;
+  fiveVwap?: ISeriesApi<'Line'>;
 }
 
 type Point = number | null | undefined;
@@ -116,6 +119,8 @@ interface PriceChartProps {
   indicators: IndicatorSet;
   /** Confluence SignalPro, calculée quand l'indicateur est affiché. */
   signal: SignalPro | null;
+  /** Reprises de 5Min, calculées en bougies de 5 min quand l'indicateur est affiché. */
+  fiveMin: FiveMin | null;
   /** Niveaux (Opens, hauts et bas précédents) et groupes affichés. */
   levels: Levels | null;
   levelGroups: LevelGroupSet;
@@ -143,6 +148,7 @@ export function PriceChart({
   candles,
   indicators,
   signal,
+  fiveMin,
   levels,
   levelGroups,
   sessionLines,
@@ -301,11 +307,14 @@ export function PriceChart({
     if (on.has('ema50')) next.ema50 = line(INDICATOR_COLOR.ema50, 'EMA 50');
     if (on.has('ema200')) next.ema200 = line(INDICATOR_COLOR.ema200, 'EMA 200');
     if (on.has('vwap')) next.vwap = line(INDICATOR_COLOR.vwap, 'VWAP');
-    if (on.has('signalPro')) {
+    // Courbes de SignalPro et 5Min, sans doublon avec celles déjà affichées.
+    if (on.has('signalPro') || on.has('fiveMin'))
       next.signalSlow = line(INDICATOR_COLOR.signalPro, 'EMA 21');
-      // L'EMA 200 de fond, si elle n'est pas déjà affichée.
-      if (!on.has('ema200')) next.signalTrend = line(INDICATOR_COLOR.ema200, 'EMA 200');
-    }
+    if (on.has('signalPro') && !on.has('ema200'))
+      next.signalTrend = line(INDICATOR_COLOR.ema200, 'EMA 200');
+    if (on.has('fiveMin') && !on.has('ema50'))
+      next.fiveEma50 = line(INDICATOR_COLOR.ema50, 'EMA 50');
+    if (on.has('fiveMin') && !on.has('vwap')) next.fiveVwap = line(INDICATOR_COLOR.vwap, 'VWAP');
     let pane = 1;
     if (on.has('rsi')) {
       next.rsi = line(INDICATOR_COLOR.rsi, 'RSI 14', pane++);
@@ -374,8 +383,10 @@ export function PriceChart({
       [x.ema200, x.ema200 ? cut(ema(closes, 200), emaDisplayFrom(200)) : []],
       [x.vwap, x.vwap ? vwapDaily(candles) : []],
       [x.rsi, x.rsi ? rsi(closes, 14) : []],
-      [x.signalSlow, signal ? cut(signal.emaSlow, warmup) : []],
+      [x.signalSlow, x.signalSlow ? cut(ema(closes, 21), warmup) : []],
       [x.signalTrend, signal ? cut(signal.emaTrend, emaDisplayFrom(200)) : []],
+      [x.fiveEma50, x.fiveEma50 ? cut(ema(closes, 50), emaDisplayFrom(50)) : []],
+      [x.fiveVwap, x.fiveVwap ? vwapDaily(candles) : []],
     ];
     const states = signal?.state ?? [];
     const tint = (i: number) => {
@@ -456,16 +467,24 @@ export function PriceChart({
         });
       }
     }
-    // Début de chaque confluence, sur bougie clôturée : flèche, sans conseil d'achat ou de vente.
+    // Repères sur bougies clôturées, sans conseil d'achat ou de vente : flèche turquoise ou
+    // rouge au début d'une confluence SignalPro, flèche jaune « R » à une reprise de 5Min.
+    const mark = (index: number, side: 'up' | 'down', color: string, text?: string) => ({
+      time: toTime((candles[index] as Candle).openTime),
+      position: side === 'up' ? ('belowBar' as const) : ('aboveBar' as const),
+      shape: side === 'up' ? ('arrowUp' as const) : ('arrowDown' as const),
+      color,
+      ...(text ? { text } : {}),
+    });
     markers.current?.setMarkers(
-      (signal?.starts ?? [])
-        .filter((m) => m.index >= start)
-        .map((m) => ({
-          time: toTime((candles[m.index] as Candle).openTime),
-          position: m.state === 'up' ? ('belowBar' as const) : ('aboveBar' as const),
-          shape: m.state === 'up' ? ('arrowUp' as const) : ('arrowDown' as const),
-          color: m.state === 'up' ? COLORS.up : COLORS.down,
-        })),
+      [
+        ...(signal?.starts ?? []).map((m) =>
+          mark(m.index, m.state, m.state === 'up' ? COLORS.up : COLORS.down),
+        ),
+        ...(fiveMin?.signals ?? []).map((m) => mark(m.index, m.side, INDICATOR_COLOR.fiveMin, 'R')),
+      ]
+        .filter((m) => Number(m.time) >= Number(toTime((candles[start] as Candle).openTime)))
+        .sort((a, b) => Number(a.time) - Number(b.time)),
     );
     loadedKey.current = fullKey;
     loadedLen.current = candles.length;
@@ -477,7 +496,7 @@ export function PriceChart({
     };
     layer.current?.setAxis(axis);
     bandLayer.current?.setAxis(axis);
-  }, [candles, seriesKey, interval, warmup, indicatorsKey, signal]);
+  }, [candles, seriesKey, interval, warmup, indicatorsKey, signal, fiveMin]);
 
   useEffect(() => {
     latestDrawings.current = drawings;

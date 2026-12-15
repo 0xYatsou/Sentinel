@@ -337,6 +337,13 @@ Limites connues :
 - Vérifié dans Chrome, version de production locale et données réelles : règle ajoutée par un second appareil simulé, alerte du service avec son et notification, lecture partagée, service arrêté puis relancé sans doublon, 390, 1440 et 1920 px sans débordement. Le franchissement a été provoqué en modifiant la mémoire de la règle.
 - Non testé : deux vrais appareils, croisement réel constaté par le service, fonctionnement pendant plusieurs jours, Cloudflare.
 
+## Indicateur 5Min (reprise après repli) (15/12/2026)
+
+- Reprise neutre du script Pine `5Min.pine` de l'utilisateur, en bougies de 5 min seulement (sur les autres intervalles, le tableau invite à passer en 5m et rien n'est tracé). Calculs dans `packages/core/src/fiveMin.ts`, avec tests.
+- Tendance 5 min (EMA 50, EMA 9/21, VWAP de la journée UTC) et tendance 15 min (dernière période de 15 min complète face à son EMA 50, reconstituée avec les bougies de 5 min, sans repeint). Flèche jaune « R » à chaque reprise après repli vers l'EMA 9, avec filtres RSI 7, volume et délai de 3 bougies.
+- Laissé de côté : achat, vente, entrée, stop, objectifs, break-even, taille de position, risque en dollars, statistiques de trades, restriction horaire. `5Min_Auto.pine` (stratégie qui passe des ordres et prépare des messages pour un robot) n'est pas repris : contraire aux règles du projet.
+- Vérifié dans Chrome (BTC Hyperliquid, 5 min et 1 h) à 390, 1440 et 1920 px, sans débordement. Valeurs non comparées une à une avec TradingView.
+
 ## Indicateur SignalPro (confluence) (15/12/2026)
 
 - Reprise du script Pine de l'utilisateur (`SignalPro.pine`) dans le graphique Sentinel, menu « Indicateurs ». Calculs dans `packages/core/src/signalPro.ts` (EMA 9/21/200, RSI 14, MACD 12/26/9, ADX et DI 14, ATR 14, filtre de volume facultatif), avec tests.
@@ -347,7 +354,7 @@ Limites connues :
 
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (363 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (369 tests).
 
 À faire ensuite, avec l'accord de l'utilisateur :
 

@@ -47,7 +47,7 @@ export function Btc5mDashboard({
   return (
     <table
       aria-label="Tableau de bord BTC5m"
-      className="tabular pointer-events-none absolute top-1 right-16 z-10 border-separate border-spacing-px bg-black/80 text-[11px] leading-tight"
+      className="tabular border-separate border-spacing-px bg-black/80 text-[11px] leading-tight"
     >
       <tbody>
         <tr>

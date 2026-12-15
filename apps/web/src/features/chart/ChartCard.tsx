@@ -3,6 +3,8 @@ import {
   EMA_WARMUP_BARS,
   BTC5M_COLORS,
   INTERVAL_LABEL,
+  labSignals,
+  labTrades,
   closedCandles,
   isCalendarInterval,
   btc5m as readBtc5m,
@@ -30,9 +32,17 @@ import { TradingViewChart } from './TradingViewChart.tsx';
 import { tradingViewSymbol } from './tradingView.ts';
 import { CHART_VIEWS, CHART_VIEW_LABEL, useChartView, type ChartView } from './useChartView.ts';
 import { DRAWING_HINT, DRAWING_LABEL, useDrawings } from './useDrawings.ts';
-import { INDICATORS, INDICATOR_COLOR, useIndicators, type IndicatorSet } from './useIndicators.ts';
+import {
+  INDICATORS,
+  INDICATOR_COLOR,
+  INDICATOR_LABEL,
+  useIndicators,
+  type IndicatorSet,
+} from './useIndicators.ts';
 import { Btc5mBacktest } from './Btc5mBacktest.tsx';
 import { Btc5mDashboard } from './Btc5mDashboard.tsx';
+import { LabDashboard, LabPanel } from './LabPanel.tsx';
+import { labDrawing, mergeDrawings, useLabTracking } from './labDrawing.ts';
 import { btc5mDrawing } from './Btc5mPrimitive.ts';
 import { FiveMinPanel } from './FiveMinPanel.tsx';
 import { useHigherCandles } from './useHigherCandles.ts';
@@ -179,9 +189,27 @@ export function ChartCard({
         : bands,
     [bands, btc5mBoxes],
   );
+  // Suivi papier du labo : trades rejoués sur les bougies du graphique (Hyperliquid, en direct).
+  const lab = useLabTracking();
+  const labLive = useMemo(() => {
+    const t = lab.tracking;
+    if (!shown.lab || !t || t.tf !== interval || t.coin !== coin) return null;
+    const trades = labTrades(
+      candles,
+      closedCount,
+      labSignals(candles, t.method, t.p),
+      t.stopAtr,
+      t.feeRate,
+    );
+    return { tracking: t, trades, drawing: labDrawing(trades, candles, t) };
+  }, [shown.lab, lab.tracking, interval, coin, candles, closedCount]);
   const btc5mDraw = useMemo(
     () => (btc5m ? btc5mDrawing(btc5m, candles, settings.btc5m) : null),
     [btc5m, candles, settings.btc5m],
+  );
+  const chartDrawing = useMemo(
+    () => mergeDrawings(btc5mDraw, labLive?.drawing ?? null),
+    [btc5mDraw, labLive],
   );
   const emas = overlayEmas({ ...shown, fiveMin: fiveMinOn }, settings);
   const chartIndicators: ChartIndicators = {
@@ -357,7 +385,7 @@ export function ChartCard({
                         hint={disabled ? 'Sans objet à partir des bougies d’un jour' : undefined}
                         onChange={() => indicators.toggle(id)}
                       >
-                        {indicatorLabel(id, settings)}
+                        {id === 'lab' ? INDICATOR_LABEL.lab : indicatorLabel(id, settings)}
                       </MenuToggle>
                     );
                   })}
@@ -488,7 +516,7 @@ export function ChartCard({
                   indicators={chartIndicators}
                   signal={signal}
                   fiveMin={fiveMin}
-                  btc5m={btc5mDraw}
+                  btc5m={chartDrawing}
                   levels={levels}
                   levelGroups={groups.set}
                   sessionLines={sessions.lines}
@@ -500,13 +528,16 @@ export function ChartCard({
                   warmup={EMA_WARMUP_BARS}
                 />
               )}
-              {btc5m?.dashboard && settings.btc5m.dashboard && (
-                <Btc5mDashboard
-                  dashboard={btc5m.dashboard}
-                  options={settings.btc5m}
-                  fiveMinutes={interval === '5m'}
-                />
-              )}
+              <div className="pointer-events-none absolute top-1 right-16 z-10 flex flex-col items-end gap-1">
+                {btc5m?.dashboard && settings.btc5m.dashboard && (
+                  <Btc5mDashboard
+                    dashboard={btc5m.dashboard}
+                    options={settings.btc5m}
+                    fiveMinutes={interval === '5m'}
+                  />
+                )}
+                {labLive && <LabDashboard tracking={labLive.tracking} trades={labLive.trades} />}
+              </div>
             </div>
           </div>
           {shown.btc5m && (
@@ -516,6 +547,9 @@ export function ChartCard({
                 ? `${source.label} n’a pas renvoyé les bougies ${INTERVAL_LABEL[higherInterval]} : tendance non lue.`
                 : `Tendance lue en ${INTERVAL_LABEL[higherInterval]} sur ${source.label}.`}
             </p>
+          )}
+          {shown.lab && (
+            <LabPanel coin={coin} tracking={lab.tracking} onTrack={lab.set} interval={interval} />
           )}
           {shown.btc5m && (
             <Btc5mBacktest

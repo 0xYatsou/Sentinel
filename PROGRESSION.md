@@ -337,6 +337,13 @@ Limites connues :
 - Vérifié dans Chrome, version de production locale et données réelles : règle ajoutée par un second appareil simulé, alerte du service avec son et notification, lecture partagée, service arrêté puis relancé sans doublon, 390, 1440 et 1920 px sans débordement. Le franchissement a été provoqué en modifiant la mémoire de la règle.
 - Non testé : deux vrais appareils, croisement réel constaté par le service, fonctionnement pendant plusieurs jours, Cloudflare.
 
+## Labo 2 pour 1 (15/12/2026)
+
+- Indicateur « Labo 2 pour 1 (1 h / 4 h) », décidé avec l'utilisateur (exception notée dans `CLAUDE.md`). Moteur dans `packages/core/src/lab.ts`, avec tests : 5 méthodes publiques fixées à l'avance (croisement d'EMA, cassure de Donchian, repli RSI dans la tendance, Supertrend, croisement MACD), chacune avec 3 valeurs de réglage (2 pour MACD) et 4 stops (1 à 3 ATR 14), objectif 2 R, une position à la fois, sortie au stop ou à l'objectif, frais par côté.
+- Étude sur l'historique Binance (contrat USDT) depuis le 1er janvier 2021, en 1 h et 4 h : réglage choisi sur 2021-2024 (au moins 30 trades), jugé sur 2025 à aujourd'hui. Critère fixé à l'avance : « tient » si le test est positif après frais sur chacune de ses deux moitiés. Tableau de toutes les méthodes, courbe en R, tous les réglages essayés.
+- Suivi papier : bouton « Suivre ce réglage en papier » ; trades rejoués sur les bougies Hyperliquid du graphique, dessinés comme BTC5m, tableau de bord sous celui de BTC5m ; seuls les trades entrés après le départ comptent. Réglage gardé dans ce navigateur (`sentinel.lab.paper.v1`).
+- Premier résultat (BTC, 15/12/2026, frais 0,045 %) : aucune méthode ne tient. Meilleur test : Donchian 20 en 1 h, +18,3 R sur 306 trades (+0,06 R par trade), mais +31,7 R puis -13,3 R ; ses voisins de réglage sont négatifs. Vérifié dans Chrome (étude, choix d'une ligne, suivi en 1 h), sans débordement.
+
 ## Backtest BTC5m (15/12/2026)
 
 - Panneau « Backtest BTC5m » sous le graphique quand BTC5m est coché : rejoue le script sur les 5 000 dernières bougies de 5 min de la plateforme affichée (environ 17 jours sur Hyperliquid), avec les réglages de l'indicateur. Calculs dans `packages/core/src/btc5mBacktest.ts`, avec tests ; chaque signal note sa fin de suivi (`exit`).
@@ -380,7 +387,7 @@ Limites connues :
 
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (384 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (391 tests).
 
 À faire ensuite, avec l'accord de l'utilisateur :
 

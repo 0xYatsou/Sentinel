@@ -73,7 +73,7 @@ function Tile({
 }
 
 /** Courbe du résultat net cumulé, verte au-dessus de zéro, rouge en dessous. */
-function EquityChart({ points }: { points: { time: number; value: number }[] }) {
+export function EquityChart({ points }: { points: { time: number; value: number }[] }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Baseline'> | null>(null);

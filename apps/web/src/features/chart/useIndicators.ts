@@ -16,6 +16,7 @@ export const INDICATORS = [
   'signalPro',
   'fiveMin',
   'btc5m',
+  'lab',
 ] as const;
 export type IndicatorId = (typeof INDICATORS)[number];
 export type IndicatorSet = Record<IndicatorId, boolean>;
@@ -29,6 +30,7 @@ export const INDICATOR_LABEL: Record<IndicatorId, string> = {
   signalPro: 'SignalPro (confluence)',
   fiveMin: '5Min (reprise après repli)',
   btc5m: 'BTC5m (cassures et replis)',
+  lab: 'Labo 2 pour 1 (1 h / 4 h)',
 };
 
 /** Couleurs hors palette principale (turquoise et orange réservés à l'EMA 9/26). */
@@ -44,6 +46,8 @@ export const INDICATOR_COLOR: Record<IndicatorId, string> = {
   fiveMin: '#FACC15',
   /** Ranges d'ouverture et repères dorés de BTC5m. */
   btc5m: '#FFC107',
+  /** Labo 2 pour 1. */
+  lab: '#38BDF8',
 };
 
 const KEY = 'sentinel.indicators.v1';
@@ -56,6 +60,7 @@ const NONE: IndicatorSet = {
   signalPro: false,
   fiveMin: false,
   btc5m: false,
+  lab: false,
 };
 
 function load(): IndicatorSet {

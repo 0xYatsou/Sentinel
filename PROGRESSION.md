@@ -337,6 +337,13 @@ Limites connues :
 - Vérifié dans Chrome, version de production locale et données réelles : règle ajoutée par un second appareil simulé, alerte du service avec son et notification, lecture partagée, service arrêté puis relancé sans doublon, 390, 1440 et 1920 px sans débordement. Le franchissement a été provoqué en modifiant la mémoire de la règle.
 - Non testé : deux vrais appareils, croisement réel constaté par le service, fonctionnement pendant plusieurs jours, Cloudflare.
 
+## Backtest BTC5m (15/12/2026)
+
+- Panneau « Backtest BTC5m » sous le graphique quand BTC5m est coché : rejoue le script sur les 5 000 dernières bougies de 5 min de la plateforme affichée (environ 17 jours sur Hyperliquid), avec les réglages de l'indicateur. Calculs dans `packages/core/src/btc5mBacktest.ts`, avec tests ; chaque signal note sa fin de suivi (`exit`).
+- Règles : entrée à la clôture du signal ; sortie au SL ou au TP (SL d'abord si les deux sont touchés dans la même bougie), à la clôture si le suivi s'arrête ou si un signal inverse arrive ; frais par côté réglables (0,045 % par défaut, palier de base « taker » d'Hyperliquid) ; sans glissement de prix. Le trade encore suivi n'est pas compté.
+- Affiche : résultat net, trades, taux de gagnants, facteur de profit, moyenne en R, baisse max, gain et perte moyens, meilleur et pire trade, frais, pertes d'affilée, durée moyenne ; courbe du résultat cumulé ; détail par qualité, type et sens ; liste des trades.
+- Premier essai (BTC Hyperliquid, 28/11 au 15/12/2026) : 406 trades, 37,7 % gagnants, -4 553 USDC net dont 7 412 USDC de frais. Vérifié dans Chrome à 390, 1440 et 1920 px, sans débordement.
+
 ## Indicateur BTC5m, traduction exacte du script (15/12/2026)
 
 - Décision de l'utilisateur (15/12/2026) : BTC5m reproduit à l'identique son script Pine `BTC5m.pine`, signaux ACHAT / VENTE, entrée, SL, TP et taille compris. Exception notée dans `CLAUDE.md`. Affichage seulement : aucun ordre, aucune connexion à une plateforme. Les autres indicateurs restent neutres.
@@ -370,7 +377,7 @@ Limites connues :
 
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (379 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (381 tests).
 
 À faire ensuite, avec l'accord de l'utilisateur :
 

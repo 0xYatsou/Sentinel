@@ -133,6 +133,19 @@ export interface Btc5mSignal {
   qty: number;
   /** Dernière bougie jusqu'où les lignes Entrée / SL / TP sont prolongées. */
   end: number;
+  /** Fin du suivi du trade ; `null` s'il est encore suivi. */
+  exit: Btc5mTradeEnd | null;
+}
+
+/**
+ * Fin d'un trade suivi par le script : SL ou TP touché (SL d'abord si les deux le sont dans la
+ * même bougie), suivi arrêté après N bougies, ou remplacé par un signal de sens inverse.
+ * Ces deux derniers cas se lisent à la clôture de la bougie.
+ */
+export interface Btc5mTradeEnd {
+  index: number;
+  price: number;
+  reason: 'SL' | 'TP' | 'Fin du suivi' | 'Signal inverse';
 }
 
 export interface Btc5mExit {
@@ -345,6 +358,11 @@ export function btc5m(
         side,
       });
     }
+    if (endTrade && current)
+      current.exit =
+        exitMsg === 'SL' || exitMsg === 'TP'
+          ? { index: i, price: exitMsg === 'SL' ? tSl : tTp, reason: exitMsg }
+          : { index: i, price: c.close, reason: 'Fin du suivi' };
     if (endTrade) {
       tDir = 0;
       current = null;
@@ -399,6 +417,7 @@ export function btc5m(
     // Nouveau signal (lignes 213 à 248).
     if (fireLong || fireShort) {
       const dir = fireLong ? 1 : -1;
+      if (current) current.exit = { index: i, price: c.close, reason: 'Signal inverse' };
       const isBrk = dir === 1 ? brkUp : brkDn;
       const midLvl = isBrk ? rngMid : retMid;
       const slMax = c.close - dir * o.slAtr * a;
@@ -428,6 +447,7 @@ export function btc5m(
         tp: tTp,
         qty: tQty,
         end: i + 1,
+        exit: null,
       };
       signals.push(current);
     }

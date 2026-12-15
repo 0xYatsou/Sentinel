@@ -31,6 +31,7 @@ import { tradingViewSymbol } from './tradingView.ts';
 import { CHART_VIEWS, CHART_VIEW_LABEL, useChartView, type ChartView } from './useChartView.ts';
 import { DRAWING_HINT, DRAWING_LABEL, useDrawings } from './useDrawings.ts';
 import { INDICATORS, INDICATOR_COLOR, useIndicators, type IndicatorSet } from './useIndicators.ts';
+import { Btc5mBacktest } from './Btc5mBacktest.tsx';
 import { Btc5mDashboard } from './Btc5mDashboard.tsx';
 import { btc5mDrawing } from './Btc5mPrimitive.ts';
 import { FiveMinPanel } from './FiveMinPanel.tsx';
@@ -515,6 +516,15 @@ export function ChartCard({
                 ? `${source.label} n’a pas renvoyé les bougies ${INTERVAL_LABEL[higherInterval]} : tendance non lue.`
                 : `Tendance lue en ${INTERVAL_LABEL[higherInterval]} sur ${source.label}.`}
             </p>
+          )}
+          {shown.btc5m && (
+            <Btc5mBacktest
+              source={source}
+              coin={coin}
+              options={settings.btc5m}
+              higherInterval={higherInterval}
+              quote={instrument.quote}
+            />
           )}
           {shown.fiveMin && (
             <FiveMinPanel

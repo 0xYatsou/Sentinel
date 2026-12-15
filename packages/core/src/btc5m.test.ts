@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { btc5m, higherTrendFrom } from './btc5m.ts';
+import { backtestStats, btc5mBacktest } from './btc5mBacktest.ts';
 import type { Side } from './fiveMin.ts';
 import type { Candle } from './market.ts';
 
@@ -134,5 +135,38 @@ describe('unité supérieure', () => {
     expect(t[12 * 20]).toBeNull();
     expect(t[12 * 21]).toBe('up');
     expect(t[12 * 21 + 11]).toBe('up');
+  });
+});
+
+describe('fin des trades et backtest', () => {
+  it('SL touché : trade clos au stop, perte d’environ 1 R plus les frais', () => {
+    const cs = london(DAY, { open: 101.6, close: 101.0, high: 101.7, low: 100.0 });
+    const r = btc5m(cs, cs.length, all(cs));
+    const first = r.signals[0];
+    expect(first?.exit).toEqual({ index: idx(cs, 8, 35), price: first?.sl, reason: 'SL' });
+    const b = btc5mBacktest(r, cs, 0.00045);
+    const t = b.trades[0];
+    expect(t?.reason).toBe('SL');
+    expect(t?.gross).toBeCloseTo(-((first?.entry ?? 0) - (first?.sl ?? 0)) * (first?.qty ?? 0), 9);
+    expect(t?.fees).toBeCloseTo(
+      (first?.qty ?? 0) * ((first?.entry ?? 0) + (first?.sl ?? 0)) * 0.00045,
+      9,
+    );
+    expect(t?.r).toBeLessThan(-1);
+    // Le repli suivant reste suivi : il n'est pas compté.
+    expect(b.open?.index).toBe(idx(cs, 8, 45));
+    expect(b.stats).toMatchObject({ trades: 1, wins: 0, losses: 1, winRate: 0 });
+    expect(b.stats.maxDrawdown).toBeCloseTo(-(t?.net ?? 0), 9);
+  });
+
+  it('statistiques : taux de réussite, facteur de profit, série perdante', () => {
+    const mk = (net: number) => ({ net, gross: net, fees: 0, r: net / 50, bars: 2 }) as never;
+    const s = backtestStats([mk(100), mk(-50), mk(-50), mk(100)]);
+    expect(s.winRate).toBe(0.5);
+    expect(s.profitFactor).toBe(2);
+    expect(s.net).toBe(100);
+    expect(s.maxDrawdown).toBe(100);
+    expect(s.longestLosingStreak).toBe(2);
+    expect(s.expectancy).toBe(25);
   });
 });

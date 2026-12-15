@@ -342,6 +342,9 @@ Limites connues :
 - Panneau « Backtest BTC5m » sous le graphique quand BTC5m est coché : rejoue le script sur les 5 000 dernières bougies de 5 min de la plateforme affichée (environ 17 jours sur Hyperliquid), avec les réglages de l'indicateur. Calculs dans `packages/core/src/btc5mBacktest.ts`, avec tests ; chaque signal note sa fin de suivi (`exit`).
 - Règles : entrée à la clôture du signal ; sortie au SL ou au TP (SL d'abord si les deux sont touchés dans la même bougie), à la clôture si le suivi s'arrête ou si un signal inverse arrive ; frais par côté réglables (0,045 % par défaut, palier de base « taker » d'Hyperliquid) ; sans glissement de prix. Le trade encore suivi n'est pas compté.
 - Affiche : résultat net, trades, taux de gagnants, facteur de profit, moyenne en R, baisse max, gain et perte moyens, meilleur et pire trade, frais, pertes d'affilée, durée moyenne ; courbe du résultat cumulé ; détail par qualité, type et sens ; liste des trades.
+- Historique au choix : la plateforme affichée (5 000 bougies), ou 1, 3 ou 6 mois du contrat Binance (BTCUSDT, réglé en USDT, prix différents d'Hyperliquid, signalé à l'écran), lus par pages (`fetchKlineHistory`, avec tests). 6 mois se chargent en 15 s environ.
+- « Comparer des variantes » : 10 variantes rejouées sur les mêmes bougies (`btc5mVariants`, avec tests), avec résultat avant frais, frais, net, facteur, baisse max et résultat par moitié de période. Le calcul bloque l'écran environ 3,5 s sur 6 mois. Heure locale des sessions mise en cache par heure UTC.
+- Essai sur 6 mois de Binance (18/06 au 15/12/2026) : 4 143 trades, -2 168 USDT avant frais et -178 609 USDT après ; aucune variante positive après frais, ni sur les deux moitiés.
 - Premier essai (BTC Hyperliquid, 28/11 au 15/12/2026) : 406 trades, 37,7 % gagnants, -4 553 USDC net dont 7 412 USDC de frais. Vérifié dans Chrome à 390, 1440 et 1920 px, sans débordement.
 
 ## Indicateur BTC5m, traduction exacte du script (15/12/2026)
@@ -377,7 +380,7 @@ Limites connues :
 
 ## Prochaine action
 
-Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (381 tests).
+Point d'arrêt du 14/12/2026 : lots 1 à 4 livrés sans Telegram, lot 5 prêt en local. `npm run check` passe (384 tests).
 
 À faire ensuite, avec l'accord de l'utilisateur :
 

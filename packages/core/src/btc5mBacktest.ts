@@ -1,4 +1,11 @@
-import type { Btc5m, Btc5mSignal, Btc5mTradeEnd, Quality } from './btc5m.ts';
+import {
+  btc5m,
+  type Btc5m,
+  type Btc5mOptions,
+  type Btc5mSignal,
+  type Btc5mTradeEnd,
+  type Quality,
+} from './btc5m.ts';
 import type { Candle } from './market.ts';
 import type { Side } from './fiveMin.ts';
 
@@ -65,6 +72,8 @@ export interface Btc5mBacktest {
   byReason: Record<Btc5mTradeEnd['reason'], number>;
   /** Résultat net cumulé à chaque sortie. */
   equity: { time: number; value: number }[];
+  /** Résultat net des trades entrés dans la 1re, puis la 2e moitié de la période. */
+  halves: [number, number];
   from: number | null;
   to: number | null;
 }
@@ -150,9 +159,15 @@ export function btc5mBacktest(
   const where = (f: (t: BacktestTrade) => boolean) => backtestStats(trades.filter(f));
   const byReason = { SL: 0, TP: 0, 'Fin du suivi': 0, 'Signal inverse': 0 };
   for (const t of trades) byReason[t.reason]++;
+  const first = candles[0]?.openTime ?? 0;
+  const last = candles.at(-1)?.closeTime ?? 0;
+  const mid = first + (last - first) / 2;
+  const halves: [number, number] = [0, 0];
+  for (const t of trades) halves[t.entryTime < mid ? 0 : 1] += t.net;
   return {
     trades,
     open,
+    halves,
     stats: backtestStats(trades),
     byQuality: {
       2: where((t) => t.quality === 2),
@@ -166,4 +181,54 @@ export function btc5mBacktest(
     from: candles[0]?.openTime ?? null,
     to: candles.at(-1) ? (candles.at(-1) as Candle).closeTime + 1 : null,
   };
+}
+
+/** Variante testée : réglages changés par-dessus ceux de l'indicateur, frais, qualités gardées. */
+export interface Btc5mVariant {
+  label: string;
+  options?: Partial<Btc5mOptions>;
+  /** Frais par côté ; par défaut, ceux du backtest. */
+  feeRate?: number;
+  /** Qualités gardées ; par défaut toutes. */
+  keep?: readonly Quality[];
+}
+
+export const BTC5M_VARIANTS: readonly Btc5mVariant[] = [
+  { label: 'Réglages actuels' },
+  { label: 'Sans signaux pâles', options: { weak: false } },
+  { label: 'Dorés seulement', keep: [2] },
+  { label: 'Stop entre 1 et 1,5 ATR', options: { slMinAtr: 1, slAtr: 1.5 } },
+  { label: 'Stop à 1,5 ATR', options: { slMinAtr: 1.5, slAtr: 1.5 } },
+  { label: 'Objectif 1,5 R', options: { tpR: 1.5 } },
+  { label: 'Objectif 3 R', options: { tpR: 3 } },
+  { label: '12 bougies entre deux signaux', options: { cooldown: 12 } },
+  { label: 'Frais 0,015 % (ordres limites exécutés)', feeRate: 0.00015 },
+  { label: 'Sans frais', feeRate: 0 },
+];
+
+export interface Btc5mVariantResult {
+  variant: Btc5mVariant;
+  stats: BacktestStats;
+  halves: [number, number];
+}
+
+/**
+ * Rejoue le script pour chaque variante sur les mêmes bougies. Les signaux écartés par `keep`
+ * ne sont pas tradés ; ceux qui restent gardent la fin de suivi calculée par le script.
+ */
+export function btc5mVariants(
+  candles: readonly Candle[],
+  closed: number,
+  higher: readonly (Side | null)[],
+  base: Btc5mOptions,
+  feeRate: number,
+  variants: readonly Btc5mVariant[] = BTC5M_VARIANTS,
+): Btc5mVariantResult[] {
+  return variants.map((variant) => {
+    const r = btc5m(candles, closed, higher, { ...base, ...variant.options });
+    const keep = variant.keep;
+    const kept = keep ? { ...r, signals: r.signals.filter((x) => keep.includes(x.quality)) } : r;
+    const b = btc5mBacktest(kept, candles, variant.feeRate ?? feeRate);
+    return { variant, stats: b.stats, halves: b.halves };
+  });
 }

@@ -218,10 +218,26 @@ export function higherTrendFrom(
 
 const within = (m: number, [a, b]: [number, number]) => m >= a && m < b;
 
+const HOUR = 3_600_000;
+/** Heure murale par heure UTC : Londres et New York changent d'heure à l'heure pile. */
+const wallCache = new Map<string, { weekday: number; minutes: number }>();
+function localMinutes(t: number, timeZone: string): { weekday: number; minutes: number } {
+  const start = Math.floor(t / HOUR) * HOUR;
+  const key = `${timeZone}:${start}`;
+  let base = wallCache.get(key);
+  if (!base) {
+    const w = wallTime(start, timeZone);
+    base = { weekday: w.weekday, minutes: w.hour * 60 + w.minute };
+    if (wallCache.size > 200_000) wallCache.clear();
+    wallCache.set(key, base);
+  }
+  return { weekday: base.weekday, minutes: base.minutes + Math.floor((t - start) / 60_000) };
+}
+
 /** `time(timeframe.period, session, tz)` non nul : bougie ouverte dans la plage, lundi à vendredi. */
 function inSession(openTime: number, timeZone: string, range: [number, number]): boolean {
-  const w = wallTime(openTime, timeZone);
-  return w.weekday >= 1 && w.weekday <= 5 && within(w.hour * 60 + w.minute, range);
+  const w = localMinutes(openTime, timeZone);
+  return w.weekday >= 1 && w.weekday <= 5 && within(w.minutes, range);
 }
 
 /**

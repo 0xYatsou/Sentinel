@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { btc5m, higherTrendFrom } from './btc5m.ts';
-import { backtestStats, btc5mBacktest } from './btc5mBacktest.ts';
+import { backtestStats, btc5mBacktest, btc5mVariants } from './btc5mBacktest.ts';
+import { BTC5M_DEFAULTS } from './btc5m.ts';
 import type { Side } from './fiveMin.ts';
 import type { Candle } from './market.ts';
 
@@ -168,5 +169,23 @@ describe('fin des trades et backtest', () => {
     expect(s.maxDrawdown).toBe(100);
     expect(s.longestLosingStreak).toBe(2);
     expect(s.expectancy).toBe(25);
+  });
+});
+
+describe('variantes du backtest', () => {
+  it('mêmes trades bruts quel que soit le taux de frais ; filtre de qualité', () => {
+    const cs = london(DAY, { open: 101.6, close: 101.0, high: 101.7, low: 100.0 });
+    const rows = btc5mVariants(cs, cs.length, all(cs), BTC5M_DEFAULTS, 0.00045, [
+      { label: 'base' },
+      { label: 'sans frais', feeRate: 0 },
+      { label: 'dorés', keep: [2] },
+      { label: 'pâles', keep: [0] },
+    ]);
+    const [base, free, gold, weak] = rows;
+    expect(base?.stats.gross).toBeCloseTo(free?.stats.gross ?? 0, 9);
+    expect(free?.stats.fees).toBe(0);
+    expect(gold?.stats.trades).toBe(1);
+    expect(weak?.stats.trades).toBe(0);
+    expect((base?.halves[0] ?? 0) + (base?.halves[1] ?? 0)).toBeCloseTo(base?.stats.net ?? 0, 9);
   });
 });

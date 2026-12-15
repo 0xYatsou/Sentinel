@@ -11,15 +11,17 @@ import {
   BTC5M_COLORS,
   btc5m,
   btc5mBacktest,
+  btc5mVariants,
   higherTrendFrom,
   priceDigits,
   type BacktestStats,
   type BacktestTrade,
+  type Btc5mVariantResult,
   type Btc5mOptions,
   type Candle,
   type Interval,
 } from '@sentinel/core';
-import type { MarketSource } from '@sentinel/adapters';
+import { binance, type MarketSource } from '@sentinel/adapters';
 import { formatAmount, formatDateTime, formatDuration, formatSigned } from '../market/format.ts';
 import { CANVAS_FONT } from '../../ui/font.ts';
 
@@ -28,7 +30,18 @@ const BARS = 5000;
 const HIGHER_BARS = 1000;
 const QUALITY = { 2: 'Doré ★', 1: 'Normal', 0: 'Faible' } as const;
 
-type Loaded = { candles: Candle[]; higher: Candle[]; at: number };
+/** Historique rejoué : la plateforme affichée, ou plusieurs mois du contrat Binance en USDT. */
+type History = 'platform' | 1 | 3 | 6;
+const MONTH_BARS = (30 * 24 * 60) / 5;
+
+type Loaded = {
+  candles: Candle[];
+  higher: Candle[];
+  at: number;
+  /** Origine des prix, affichée avec la période. */
+  origin: string;
+  quote: string;
+};
 
 const money = (v: number | null, quote: string) =>
   v === null ? '–' : `${formatSigned(v, 2)} ${quote}`;
@@ -181,9 +194,12 @@ export function Btc5mBacktest({
   quote: string;
 }) {
   const [fee, setFee] = useState('0,045');
+  const [history, setHistory] = useState<History>('platform');
+  const [compare, setCompare] = useState(false);
+  const binanceOk = (binance.BN_PERPS as readonly string[]).includes(coin);
   const [state, setState] = useState<
     | { status: 'idle' }
-    | { status: 'loading' }
+    | { status: 'loading'; what: string }
     | { status: 'error'; message: string }
     | ({ status: 'done' } & Loaded)
   >({ status: 'idle' });
@@ -200,13 +216,37 @@ export function Btc5mBacktest({
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    setState({ status: 'loading' });
     const opts = { signal: controller.signal };
-    Promise.all([
-      source.fetchCandles(coin, '5m', BARS, opts),
-      source.fetchCandles(coin, higherInterval, HIGHER_BARS, opts),
-    ])
-      .then(([candles, higher]) => setState({ status: 'done', candles, higher, at: Date.now() }))
+    const months = history === 'platform' || !binanceOk ? null : history;
+    let job: Promise<[Candle[], Candle[]]>;
+    let origin: string;
+    let loadedQuote: string;
+    if (months === null) {
+      setState({ status: 'loading', what: `${formatAmount(BARS, 0)} bougies de ${source.label}` });
+      job = Promise.all([
+        source.fetchCandles(coin, '5m', BARS, opts),
+        source.fetchCandles(coin, higherInterval, HIGHER_BARS, opts),
+      ]);
+      origin = `${source.label}, prix du dernier échange en ${quote}`;
+      loadedQuote = quote;
+    } else {
+      const bars = months * MONTH_BARS;
+      const higherBars = Math.ceil((bars * 300_000) / options.higherMs) + HIGHER_BARS;
+      setState({
+        status: 'loading',
+        what: `${months} mois de Binance (${formatAmount(bars, 0)} bougies)`,
+      });
+      job = Promise.all([
+        binance.fetchKlineHistory(coin, '5m', bars, opts),
+        binance.fetchKlineHistory(coin, higherInterval, higherBars, opts),
+      ]);
+      origin = `Binance, contrat ${binance.bnSymbol(coin)} réglé en USDT : ce ne sont pas les prix de ${source.label}`;
+      loadedQuote = 'USDT';
+    }
+    job
+      .then(([candles, higher]) =>
+        setState({ status: 'done', candles, higher, at: Date.now(), origin, quote: loadedQuote }),
+      )
       .catch((e: unknown) => {
         if (controller.signal.aborted) return;
         setState({
@@ -218,13 +258,23 @@ export function Btc5mBacktest({
 
   const feeValue = Number(fee.replace(',', '.'));
   const feeOk = Number.isFinite(feeValue) && feeValue >= 0 && feeValue <= 1;
-  const result = useMemo(() => {
+  const computed = useMemo(() => {
     if (state.status !== 'done' || !feeOk) return null;
     const { candles, higher, at } = state;
     const closed = candles.filter((c) => c.closeTime < at).length;
     const trend = higherTrendFrom(candles, higher, options.higherLength);
-    return btc5mBacktest(btc5m(candles, closed, trend, options), candles, feeValue / 100);
+    return {
+      closed,
+      trend,
+      backtest: btc5mBacktest(btc5m(candles, closed, trend, options), candles, feeValue / 100),
+    };
   }, [state, options, feeOk, feeValue]);
+  const variants = useMemo<Btc5mVariantResult[] | null>(() => {
+    if (!compare || !computed || state.status !== 'done') return null;
+    return btc5mVariants(state.candles, computed.closed, computed.trend, options, feeValue / 100);
+  }, [compare, computed, state, options, feeValue]);
+  const result = computed?.backtest;
+  const shownQuote = state.status === 'done' ? state.quote : quote;
 
   const s = result?.stats;
   const recent = result ? [...result.trades].reverse() : [];
@@ -248,6 +298,26 @@ export function Btc5mBacktest({
             className="tabular w-20 rounded-md border border-line bg-bg px-2 py-1 text-sm text-text"
           />
         </label>
+        <label className="flex items-center gap-2 text-xs text-muted">
+          Historique
+          <select
+            value={String(history)}
+            onChange={(e) =>
+              setHistory(
+                e.target.value === 'platform' ? 'platform' : (Number(e.target.value) as 1 | 3 | 6),
+              )
+            }
+            className="rounded-md border border-line bg-bg px-2 py-1 text-sm text-text"
+          >
+            <option value="platform">{source.label}, 5 000 bougies</option>
+            {binanceOk &&
+              [1, 3, 6].map((m) => (
+                <option key={m} value={m}>
+                  Binance {binance.bnSymbol(coin)} (USDT), {m} mois
+                </option>
+              ))}
+          </select>
+        </label>
         <button
           type="button"
           onClick={run}
@@ -255,20 +325,19 @@ export function Btc5mBacktest({
           className="rounded-md border border-line px-3 py-1.5 text-sm text-text hover:bg-raised disabled:opacity-60"
         >
           {state.status === 'loading'
-            ? 'Chargement…'
+            ? `Chargement de ${state.what}…`
             : state.status === 'done'
               ? 'Relancer'
               : 'Lancer le backtest'}
         </button>
       </div>
       <p className="text-xs text-muted">
-        Rejoue le script sur les {formatAmount(BARS, 0)} dernières bougies de 5 min de{' '}
-        {source.label} (prix du dernier échange, en {quote}), avec les réglages de l’indicateur.
-        Entrée à la clôture du signal ; sortie au SL ou au TP (le SL d’abord si les deux sont
-        touchés dans la même bougie), à la clôture si le suivi s’arrête ({options.maxBars} bougies)
-        ou si un signal inverse arrive. Frais à l’entrée et à la sortie (0,045 % : palier de base «
-        taker » d’Hyperliquid), sans glissement de prix. Résultats passés : ils ne disent rien des
-        résultats futurs.
+        Rejoue le script sur l’historique choisi, en bougies de 5 min, avec les réglages de
+        l’indicateur. Entrée à la clôture du signal ; sortie au SL ou au TP (le SL d’abord si les
+        deux sont touchés dans la même bougie), à la clôture si le suivi s’arrête ({options.maxBars}{' '}
+        bougies) ou si un signal inverse arrive. Frais à l’entrée et à la sortie (0,045 % : palier
+        de base « taker » d’Hyperliquid), sans glissement de prix. Résultats passés : ils ne disent
+        rien des résultats futurs.
       </p>
       {!feeOk && <p className="text-xs text-down">Frais : un nombre entre 0 et 1 %.</p>}
       {state.status === 'error' && (
@@ -279,7 +348,8 @@ export function Btc5mBacktest({
       {result && s && (
         <>
           <p className="text-xs text-muted">
-            Période : du {result.from === null ? '–' : formatDateTime(result.from)} au{' '}
+            {state.status === 'done' && `${state.origin}. `}Période : du{' '}
+            {result.from === null ? '–' : formatDateTime(result.from)} au{' '}
             {result.to === null ? '–' : formatDateTime(result.to)} (
             {formatAmount(state.status === 'done' ? state.candles.length : 0, 0)} bougies).
             {result.open &&
@@ -290,8 +360,20 @@ export function Btc5mBacktest({
           ) : (
             <>
               <dl className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @4xl:grid-cols-6">
-                <Tile label={`Résultat net (${quote})`} className={tone(s.net)}>
+                <Tile label={`Résultat net (${shownQuote})`} className={tone(s.net)}>
                   {formatSigned(s.net, 2)}
+                </Tile>
+                <Tile label={`Avant frais (${shownQuote})`} className={tone(s.gross)}>
+                  {formatSigned(s.gross, 2)}
+                </Tile>
+                <Tile label={`1re / 2e moitié (${shownQuote})`}>
+                  <span className={tone(result.halves[0])}>
+                    {formatSigned(result.halves[0], 0)}
+                  </span>{' '}
+                  /{' '}
+                  <span className={tone(result.halves[1])}>
+                    {formatSigned(result.halves[1], 0)}
+                  </span>
                 </Tile>
                 <Tile label="Trades clos">{s.trades}</Tile>
                 <Tile label="Gagnants">
@@ -305,22 +387,22 @@ export function Btc5mBacktest({
                   {s.avgR === null ? '–' : `${formatSigned(s.avgR, 2)} R`}
                 </Tile>
                 <Tile
-                  label={`Baisse max (${quote})`}
+                  label={`Baisse max (${shownQuote})`}
                   className={s.maxDrawdown > 0 ? 'text-down' : 'text-text'}
                 >
                   {formatAmount(s.maxDrawdown, 2)}
                 </Tile>
-                <Tile label={`Gain moyen (${quote})`} className="text-mint">
+                <Tile label={`Gain moyen (${shownQuote})`} className="text-mint">
                   {num(s.avgWin)}
                 </Tile>
-                <Tile label={`Perte moyenne (${quote})`} className="text-down">
+                <Tile label={`Perte moyenne (${shownQuote})`} className="text-down">
                   {num(s.avgLoss)}
                 </Tile>
-                <Tile label={`Meilleur / pire (${quote})`}>
+                <Tile label={`Meilleur / pire (${shownQuote})`}>
                   <span className="text-mint">{num(s.best)}</span> /{' '}
                   <span className="text-down">{num(s.worst)}</span>
                 </Tile>
-                <Tile label={`Frais payés (${quote})`}>{formatAmount(s.fees, 2)}</Tile>
+                <Tile label={`Frais payés (${shownQuote})`}>{formatAmount(s.fees, 2)}</Tile>
                 <Tile label="Pertes d’affilée (max)">{s.longestLosingStreak}</Tile>
                 <Tile label="Durée moyenne">
                   {s.avgBars === null ? '–' : formatDuration(s.avgBars * 5 * 60_000)}
@@ -358,15 +440,91 @@ export function Btc5mBacktest({
                     </tr>
                   </thead>
                   <tbody>
-                    <BreakdownRow label="Doré ★" s={result.byQuality[2]} quote={quote} />
-                    <BreakdownRow label="Normal" s={result.byQuality[1]} quote={quote} />
-                    <BreakdownRow label="Faible" s={result.byQuality[0]} quote={quote} />
-                    <BreakdownRow label="Cassure" s={result.byKind.breakout} quote={quote} />
-                    <BreakdownRow label="Repli" s={result.byKind.retest} quote={quote} />
-                    <BreakdownRow label="LONG" s={result.bySide.up} quote={quote} />
-                    <BreakdownRow label="SHORT" s={result.bySide.down} quote={quote} />
+                    <BreakdownRow label="Doré ★" s={result.byQuality[2]} quote={shownQuote} />
+                    <BreakdownRow label="Normal" s={result.byQuality[1]} quote={shownQuote} />
+                    <BreakdownRow label="Faible" s={result.byQuality[0]} quote={shownQuote} />
+                    <BreakdownRow label="Cassure" s={result.byKind.breakout} quote={shownQuote} />
+                    <BreakdownRow label="Repli" s={result.byKind.retest} quote={shownQuote} />
+                    <BreakdownRow label="LONG" s={result.bySide.up} quote={shownQuote} />
+                    <BreakdownRow label="SHORT" s={result.bySide.down} quote={shownQuote} />
                   </tbody>
                 </table>
+              </div>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  aria-expanded={compare}
+                  onClick={() => setCompare((v) => !v)}
+                  className="self-start rounded-md border border-line px-3 py-1.5 text-sm text-text hover:bg-raised"
+                >
+                  {compare ? 'Masquer la comparaison' : 'Comparer des variantes'}
+                </button>
+                {variants && (
+                  <>
+                    <p className="text-xs text-muted">
+                      Chaque ligne change un réglage par rapport aux réglages actuels, sur les mêmes
+                      bougies. Une variante n’est solide que si elle tient sur les deux moitiés de
+                      la période ; choisir la meilleure ligne après coup surestime ce qu’elle aurait
+                      donné.
+                    </p>
+                    <div className="overflow-x-auto">
+                      <table className="tabular w-full min-w-[46rem] text-xs text-muted">
+                        <caption className="sr-only">Comparaison des variantes</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col" className="pb-1 pr-3 text-left font-normal">
+                              Variante
+                            </th>
+                            {[
+                              'Trades',
+                              'Gagnants',
+                              'Avant frais',
+                              'Frais',
+                              'Net',
+                              'Facteur',
+                              'Baisse max',
+                              '1re moitié',
+                              '2e moitié',
+                            ].map((h) => (
+                              <th key={h} scope="col" className="pb-1 pr-3 text-right font-normal">
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="text-text">
+                          {variants.map(({ variant, stats: v, halves }) => (
+                            <tr key={variant.label} className="border-t border-line">
+                              <th scope="row" className="py-1 pr-3 text-left font-normal">
+                                {variant.label}
+                              </th>
+                              <td className="py-1 pr-3 text-right">{v.trades}</td>
+                              <td className="py-1 pr-3 text-right">{pct(v.winRate)}</td>
+                              <td className={`py-1 pr-3 text-right ${tone(v.gross)}`}>
+                                {formatSigned(v.gross, 0)}
+                              </td>
+                              <td className="py-1 pr-3 text-right">{formatAmount(v.fees, 0)}</td>
+                              <td className={`py-1 pr-3 text-right font-semibold ${tone(v.net)}`}>
+                                {formatSigned(v.net, 0)}
+                              </td>
+                              <td className="py-1 pr-3 text-right">{num(v.profitFactor)}</td>
+                              <td className="py-1 pr-3 text-right">
+                                {formatAmount(v.maxDrawdown, 0)}
+                              </td>
+                              <td className={`py-1 pr-3 text-right ${tone(halves[0])}`}>
+                                {formatSigned(halves[0], 0)}
+                              </td>
+                              <td className={`py-1 pr-3 text-right ${tone(halves[1])}`}>
+                                {formatSigned(halves[1], 0)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-xs text-muted">Montants en {shownQuote}.</p>
+                  </>
+                )}
               </div>
               <div className="max-h-96 overflow-auto">
                 <table className="tabular w-full min-w-[52rem] text-xs text-muted">
@@ -403,7 +561,7 @@ export function Btc5mBacktest({
                   </thead>
                   <tbody className="text-text">
                     {recent.map((t) => (
-                      <TradeRow key={t.entryTime} t={t} quote={quote} />
+                      <TradeRow key={t.entryTime} t={t} quote={shownQuote} />
                     ))}
                   </tbody>
                 </table>

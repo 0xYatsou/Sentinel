@@ -44,6 +44,8 @@ interface Opts {
   fetchImpl?: Fetch | undefined;
   /** Hôte REST : USDⓈ-M par défaut, spot sinon. */
   base?: string | undefined;
+  /** Dernière bougie ouverte au plus tard à cet instant (ms). */
+  endTime?: number | undefined;
 }
 
 async function get(path: string, opts: Opts = {}): Promise<unknown> {
@@ -90,7 +92,8 @@ export async function fetchKlines(
   const limit = Math.min(count, BN_MAX_KLINES);
   const prefix = opts.base === BN_SPOT_REST_URL ? '/api/v3' : '/fapi/v1';
   const raw = await get(
-    `${prefix}/klines?symbol=${bnSymbol(coin)}&interval=${interval}&limit=${limit}`,
+    `${prefix}/klines?symbol=${bnSymbol(coin)}&interval=${interval}&limit=${limit}` +
+      (opts.endTime === undefined ? '' : `&endTime=${opts.endTime}`),
     opts,
   );
   return parse(bnKlinesSchema, raw, 'bougies').map((k) => ({
@@ -102,6 +105,34 @@ export async function fetchKlines(
     volume: k[5],
     closeTime: k[6],
   }));
+}
+
+/**
+ * Long historique : pages de 1 500 bougies en remontant le temps, jusqu'à `count` bougies ou au
+ * début de la cotation. Bougies dans l'ordre chronologique, sans doublon.
+ */
+export async function fetchKlineHistory(
+  coin: string,
+  interval: Interval,
+  count: number,
+  opts: Omit<Opts, 'endTime'> = {},
+): Promise<Candle[]> {
+  const pages: Candle[][] = [];
+  let total = 0;
+  let endTime: number | undefined;
+  while (total < count) {
+    const page = await fetchKlines(coin, interval, Math.min(BN_MAX_KLINES, count - total), {
+      ...opts,
+      endTime,
+    });
+    const first = page[0];
+    if (!first) break;
+    pages.unshift(page);
+    total += page.length;
+    if (page.length < Math.min(BN_MAX_KLINES, count - total + page.length)) break;
+    endTime = first.openTime - 1;
+  }
+  return pages.flat();
 }
 
 /** Vérifie au démarrage que les contrats suivis existent et sont actifs. */

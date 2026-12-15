@@ -3,6 +3,7 @@ import fx from '../../fixtures/binance-usdm.json' with { type: 'json' };
 import { SourceError } from '../errors.ts';
 import {
   BinanceStream,
+  fetchKlineHistory,
   fetchKlines,
   fetchRatios,
   fetchRealizedFunding,
@@ -115,5 +116,34 @@ describe('Binance : erreurs réseau', () => {
     const err = await fetchKlines('BTC', '1h', 2, { fetchImpl: failing }).catch((e) => e);
     expect(err).toBeInstanceOf(SourceError);
     expect(err.message).toContain('injoignable');
+  });
+});
+
+describe('Binance : long historique', () => {
+  /** 4 000 bougies de 5 min servies par pages, comme l'API (`endTime`, `limit`). */
+  const M5 = 300_000;
+  const fake = vi.fn(async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    const limit = Number(url.searchParams.get('limit'));
+    const end = Number(url.searchParams.get('endTime') ?? 4000 * M5);
+    const last = Math.min(3999, Math.floor(end / M5));
+    const rows = [];
+    for (let i = Math.max(0, last - limit + 1); i <= last; i++)
+      rows.push([i * M5, '1', '2', '0.5', '1.5', '10', (i + 1) * M5 - 1, '0', 1, '0', '0', '0']);
+    return new Response(JSON.stringify(rows));
+  }) as unknown as typeof fetch;
+
+  it('remonte page par page, dans l’ordre et sans doublon', async () => {
+    const c = await fetchKlineHistory('BTC', '5m', 3500, { fetchImpl: fake });
+    expect(c).toHaveLength(3500);
+    expect(c[0]?.openTime).toBe(500 * M5);
+    expect(c.at(-1)?.openTime).toBe(3999 * M5);
+    expect(c.every((k, i) => i === 0 || k.openTime - (c[i - 1]?.openTime ?? 0) === M5)).toBe(true);
+  });
+
+  it('s’arrête au début de la cotation', async () => {
+    const c = await fetchKlineHistory('BTC', '5m', 10_000, { fetchImpl: fake });
+    expect(c).toHaveLength(4000);
+    expect(c[0]?.openTime).toBe(0);
   });
 });

@@ -1,0 +1,147 @@
+//@version=6
+indicator("Donchian 1h · Labo 2 pour 1", shorttitle = "Donchian Labo", overlay = true, max_labels_count = 500, max_lines_count = 500)
+
+// Traduction de la méthode « Cassure de Donchian » du Labo 2 pour 1 de SENTINEL
+// (packages/core/src/lab.ts), réglage 20 bougies, stop 3 ATR, objectif 2 R.
+// Règles : signal lu à la clôture, entrée à la clôture, une position à la fois, sortie au stop
+// ou à l'objectif seulement (le stop d'abord si les deux sont touchés dans la même bougie),
+// frais à l'entrée et à la sortie. Étude et suivi seulement : aucun ordre, aucun conseil.
+// Les résultats passés ne disent rien des résultats futurs.
+
+G1 = "Méthode"
+G2 = "Taille"
+G3 = "Affichage"
+len       = input.int(20, "Bougies du canal", minval = 2, group = G1)
+atrLen    = input.int(14, "Période ATR", minval = 1, group = G1)
+stopAtr   = input.float(3.0, "Stop (× ATR)", minval = 0.1, step = 0.5, group = G1)
+tpR       = input.float(2.0, "Objectif (× risque)", minval = 0.5, step = 0.5, group = G1)
+feePct    = input.float(0.045, "Frais par côté (%)", minval = 0.0, step = 0.005, group = G1)
+riskCash  = input.float(50.0, "Risque par trade (devise du graphique)", minval = 1.0, group = G2)
+qtyStep   = input.float(0.00001, "Pas de quantité", minval = 0.0, group = G2)
+showChan  = input.bool(true, "Canal de Donchian", group = G3)
+showLines = input.bool(true, "Lignes entrée / SL / TP", group = G3)
+showDash  = input.bool(true, "Tableau de bord", group = G3)
+
+C_BUY   = #00C853
+C_SELL  = #FF1744
+C_ENTRY = #2196F3
+C_CHAN  = #38BDF8
+C_WARN  = #FF9800
+C_TEXT  = #D1D4DC
+C_MUTED = #787B86
+
+// Canal des N bougies précédentes (la bougie du signal n'en fait pas partie).
+hi = ta.highest(high, len)[1]
+lo = ta.lowest(low, len)[1]
+a  = ta.atr(atrLen)
+
+plot(showChan ? hi : na, "Haut du canal", color.new(C_CHAN, 40), 1, plot.style_stepline)
+plot(showChan ? lo : na, "Bas du canal", color.new(C_CHAN, 40), 1, plot.style_stepline)
+
+// Cassure : la clôture passe au-dessus du haut (ou sous le bas) alors que la précédente n'y était pas.
+longSig  = close > hi and close[1] <= hi
+shortSig = close < lo and close[1] >= lo
+
+var int   pos      = 0
+var float entry    = na
+var float sl       = na
+var float tp       = na
+var float qty      = na
+var int   entryBar = na
+var line  lEntry   = na
+var line  lSl      = na
+var line  lTp      = na
+
+var int   nTrades  = 0
+var int   nWins    = 0
+var float sumR     = 0.0
+var float sumGross = 0.0
+var float sumFee   = 0.0
+var float won      = 0.0
+var float lost     = 0.0
+var float peak     = 0.0
+var float maxDd    = 0.0
+var int   firstTime = time
+
+fee = feePct / 100
+
+fmtR(float v) =>
+    (v >= 0 ? "+" : "") + str.tostring(v, "#.##") + " R"
+
+// Bougies clôturées seulement : la bougie en cours ne déclenche rien et ne clôt rien.
+if barstate.isconfirmed
+    // 1. Sortie (jamais sur la bougie d'entrée).
+    if pos != 0 and bar_index > entryBar
+        hitSl = pos > 0 ? low <= sl : high >= sl
+        hitTp = pos > 0 ? high >= tp : low <= tp
+        if hitSl or hitTp
+            exitPx = hitSl ? sl : tp
+            riskX  = math.abs(entry - sl)
+            gross  = hitSl ? -1.0 : tpR
+            feeR   = fee * (entry + exitPx) / riskX
+            net    = gross - feeR
+            nTrades  += 1
+            nWins    += net > 0 ? 1 : 0
+            sumR     += net
+            sumGross += gross
+            sumFee   += feeR
+            if net > 0
+                won += net
+            else
+                lost -= net
+            peak  := math.max(peak, sumR)
+            maxDd := math.max(maxDd, peak - sumR)
+            if showLines
+                line.set_x2(lEntry, bar_index)
+                line.set_x2(lSl, bar_index)
+                line.set_x2(lTp, bar_index)
+            label.new(bar_index, exitPx, (hitSl ? "SL " : "TP ") + fmtR(net), color = color.new(hitSl ? C_SELL : C_BUY, 20), textcolor = color.white, style = label.style_label_left, size = size.small)
+            pos := 0
+
+    // 2. Entrée à la clôture, une position à la fois.
+    if pos == 0 and (longSig or shortSig) and a > 0
+        dir   = longSig ? 1 : -1
+        riskE = stopAtr * a
+        pos      := dir
+        entry    := close
+        sl       := close - dir * riskE
+        tp       := close + dir * riskE * tpR
+        qty      := qtyStep > 0 ? math.floor(riskCash / riskE / qtyStep) * qtyStep : riskCash / riskE
+        entryBar := bar_index
+        txt = (dir > 0 ? "ACHAT" : "VENTE") + "\nDonchian " + str.tostring(len) + "\nEntrée " + str.tostring(entry, format.mintick) + "\nSL " + str.tostring(sl, format.mintick) + "\nTP " + str.tostring(tp, format.mintick) + "\nTaille " + str.tostring(qty, "#.#####")
+        label.new(bar_index, dir > 0 ? low : high, txt, color = dir > 0 ? C_BUY : C_SELL, textcolor = color.white, style = dir > 0 ? label.style_label_up : label.style_label_down, size = size.small)
+        if showLines
+            lEntry := line.new(bar_index, entry, bar_index + 1, entry, color = C_ENTRY, style = line.style_dashed)
+            lSl    := line.new(bar_index, sl, bar_index + 1, sl, color = C_SELL, style = line.style_dashed)
+            lTp    := line.new(bar_index, tp, bar_index + 1, tp, color = C_BUY, style = line.style_dashed)
+
+// Prolonge les lignes du trade encore ouvert.
+if pos != 0 and showLines
+    line.set_x2(lEntry, bar_index + 1)
+    line.set_x2(lSl, bar_index + 1)
+    line.set_x2(lTp, bar_index + 1)
+
+// Tableau de bord.
+var table dash = table.new(position.top_right, 2, 15, bgcolor = color.new(#0B0F14, 10), border_color = color.new(C_MUTED, 70), border_width = 1)
+
+row(int r, string k, string v, color c) =>
+    table.cell(dash, 0, r, k, text_color = C_MUTED, text_size = size.small, text_halign = text.align_left)
+    table.cell(dash, 1, r, v, text_color = c, text_size = size.small, text_halign = text.align_right)
+
+if showDash and barstate.islast
+    is1h = timeframe.period == "60"
+    row(0, "Méthode", "Donchian " + str.tostring(len) + " · stop " + str.tostring(stopAtr) + " ATR · " + str.tostring(tpR) + " R", C_TEXT)
+    row(1, "Unité", is1h ? "1 h" : timeframe.period + " (étudiée en 1 h)", is1h ? C_TEXT : C_WARN)
+    row(2, "Données", syminfo.prefix + ":" + syminfo.ticker + " · " + syminfo.currency, C_TEXT)
+    row(3, "Position", pos > 0 ? "ACHAT" : pos < 0 ? "VENTE" : "Aucune", pos > 0 ? C_BUY : pos < 0 ? C_SELL : C_MUTED)
+    row(4, "Entrée", pos != 0 ? str.tostring(entry, format.mintick) : "-", C_ENTRY)
+    row(5, "SL", pos != 0 ? str.tostring(sl, format.mintick) : "-", C_SELL)
+    row(6, "TP", pos != 0 ? str.tostring(tp, format.mintick) : "-", C_BUY)
+    row(7, "Taille", pos != 0 ? str.tostring(qty, "#.#####") + " " + syminfo.basecurrency : "-", C_TEXT)
+    row(8, "Trades clos", str.tostring(nTrades) + " depuis le " + str.format_time(firstTime, "dd/MM/yyyy", syminfo.timezone), C_TEXT)
+    row(9, "Réussite", nTrades > 0 ? str.tostring(100.0 * nWins / nTrades, "#.#") + " %" : "-", C_TEXT)
+    row(10, "Net", fmtR(sumR) + " ≈ " + str.tostring(sumR * riskCash, "#,###") + " " + syminfo.currency, sumR >= 0 ? C_BUY : C_SELL)
+    row(11, "Avant frais", fmtR(sumGross), C_TEXT)
+    row(12, "Frais", "-" + str.tostring(sumFee, "#.##") + " R", C_WARN)
+    row(13, "Facteur de profit", lost > 0 ? str.tostring(won / lost, "#.##") : "-", C_TEXT)
+    row(14, "Baisse max", "-" + str.tostring(maxDd, "#.##") + " R", C_SELL)
